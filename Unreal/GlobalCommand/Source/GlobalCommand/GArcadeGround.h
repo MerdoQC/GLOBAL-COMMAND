@@ -5,6 +5,7 @@
 class USceneComponent;
 class UStaticMeshComponent;
 class UCameraComponent;
+class UAudioComponent;
 
 UCLASS()
 class GLOBALCOMMAND_API AGArcadeGround : public APawn
@@ -57,6 +58,7 @@ public:
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
     bool bImportedVisual=false;
+    UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
 
     void RefreshVehicleVisual();
     UPROPERTY() TObjectPtr<USceneComponent> Root;
