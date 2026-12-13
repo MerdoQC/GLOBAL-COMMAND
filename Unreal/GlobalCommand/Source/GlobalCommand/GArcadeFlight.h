@@ -57,12 +57,15 @@ public:
     bool OrbCollected(int32 Index) const { return Collected.Contains(Index); }
     static const TArray<FVector>& OrbOffsets();
 public:
+    void StartVariableChallenge(int32 Seed);
+    const FString& ScenarioName() const { return ScenarioLabel; }
     bool HasImportedVisual() const { return bImportedVisual; }
     void SelectAircraft(int32 Index);
     int32 AircraftModel() const { return VisualModel; }
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
     bool bImportedVisual=false;
+    FString ScenarioLabel;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
     bool bEngineLoopAvailable=false;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CosmeticPulse;
