@@ -620,6 +620,15 @@ FReply AGCommandController::StartFlight()
             for(int32 I=0;I<5;++I)
                 AddBlock(FVector(-3500+I*1700,Side*5700,-1250),FVector(12,12,5),FLinearColor(.18f,.24f,.18f));
 
+        // Low-cost runway edge markings and terminal silhouette.
+        for(float Side:{-1.f,1.f})
+        {
+            AddBlock(FVector(0,Side*575,-1427),FVector(85,.08,.025),FLinearColor(.82f,.82f,.73f));
+            for(int32 I=0;I<8;++I)
+                AddBlock(FVector(-3900+I*1100,Side*640,-1420),FVector(.14,.14,.18),FLinearColor(.35f,.67f,.85f));
+        }
+        AddBlock(FVector(-2500,2300,-1250),FVector(16,8,4),FLinearColor(.31f,.36f,.40f));
+        AddBlock(FVector(-2500,2300,-1040),FVector(16.4,8.4,.2),FLinearColor(.13f,.18f,.21f));
         for(float X:{-4200.f,4200.f}) for(float Y:{-4200.f,4200.f})
             AddBlock(FVector(X,Y,-1180),FVector(0.6,0.6,5));
         // Visible checkpoint frames. Decorative only; scoring uses the pawn's ordered checkpoint logic.
@@ -851,6 +860,13 @@ FReply AGCommandController::StartSea()
             Block(FVector(X,4850,286),FVector(5.8,3.8,.15),FLinearColor(.12f,.15f,.17f));
             Block(FVector(X,4668,100),FVector(2.7,.08,1.5),FLinearColor(.09f,.12f,.14f));
         }
+        // Port facade bands and dock edge markings, entirely decorative.
+        for(int32 I=0;I<5;++I)
+        {
+            const float X=-1400.f+I*700.f;
+            Block(FVector(X,4665,225),FVector(4.5,.09,.55),FLinearColor(.12f,.29f,.37f));
+        }
+        Block(FVector(0,4050,48),FVector(21,.12,.04),FLinearColor(.88f,.64f,.16f));
         const FVector Dock=AGArcadeSea::DockPoint();
         for(float Side:{-1.f,1.f})
         {
@@ -1034,6 +1050,20 @@ FReply AGCommandController::StartGround()
                 Block(FVector(X,Side*5100,110),FVector(9,7,3.6),FLinearColor(.33f,.35f,.31f));
                 Block(FVector(X,Side*5100,300),FVector(9.4,7.4,.22),FLinearColor(.15f,.18f,.19f));
             }
+        // Road edges and simple contrasting warehouse facades.
+        for(float Side:{-1.f,1.f})
+        {
+            for(int32 I=0;I<6;++I)
+            {
+                const float X=-4000.f+I*1600.f;
+                Block(FVector(X,Side*4750,110),FVector(5,.1,1.7),FLinearColor(.13f,.19f,.22f));
+            }
+            for(float Sign:{-1.f,1.f})
+            {
+                Block(FVector(Sign*2475,Side*445,-61),FVector(40.5,.075,.02),FLinearColor(.70f,.72f,.66f));
+                Block(FVector(Side*445,Sign*2475,-61),FVector(.075,40.5,.02),FLinearColor(.70f,.72f,.66f));
+            }
+        }
         for(const FVector& P:AGArcadeGround::Stops()) Block(P+FVector(0,0,-60),FVector(6,6,0.1),FLinearColor(0.8f,0.55f,0.1f));
         Block(AGArcadeGround::Garage()+FVector(0,0,-60),FVector(7,7,0.1),FLinearColor(0.15f,0.65f,0.25f));
         for(const FVector& P:AGArcadeGround::ContestZones())
