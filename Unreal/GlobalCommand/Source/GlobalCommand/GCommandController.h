@@ -16,7 +16,11 @@ protected:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 private:
     TMap<FString, FGCivilState> Campaign;
-    TArray<TSharedPtr<FString>> CountryOptions;
+    TArray<TSharedPtr<FString>> RegionOptions;
+    FString RegionFilter;
+    FString CountryQuery;
+    TSharedPtr<SVerticalBox> CountryList;
+    void RefreshCountryList();
     FString SelectedCode = TEXT("TR");
     FString Notice;
     TSharedPtr<SWidget> CommandWidget;
