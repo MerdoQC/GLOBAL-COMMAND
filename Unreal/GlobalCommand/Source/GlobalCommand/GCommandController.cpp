@@ -815,6 +815,7 @@ FReply AGCommandController::StartSea()
           [SNew(STextBlock).Text_Lambda([this](){
               if(!IsValid(Sea.Get())) return FText::GetEmpty();
               if(Sea->MissionMode()==0) return FText::FromString(TEXT("Serbest seyir"));
+              if(Sea->MissionMode()==3)return FText::FromString(FString::Printf(TEXT("Filo rekabeti | Tur %d/5 | %d sn"),Sea->PointsPassed(),FMath::CeilToInt(Sea->TimeRemaining())));
               const TCHAR* Status=Sea->MissionWon()?TEXT("Tamamlandı"):Sea->MissionActive()?TEXT("Devam ediyor"):Sea->HullCondition()<=0.f?TEXT("Gemi devre dışı"):TEXT("Süre doldu");
               return FText::FromString(FString::Printf(TEXT("%s | %d/5 | Puan %d | %d sn"),Status,Sea->PointsPassed(),Sea->Score(),FMath::CeilToInt(Sea->TimeRemaining())));
           })]
@@ -840,6 +841,19 @@ FReply AGCommandController::StartSea()
                   }
               return FText::FromString(TEXT("Rakip başlatılamadı"));
           })]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Filo rekabeti"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartFleetContest();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SVerticalBox).Visibility_Lambda([this](){return IsValid(Sea.Get())&&Sea->MissionMode()==3?EVisibility::Visible:EVisibility::Collapsed;})
+            + SVerticalBox::Slot().AutoHeight()
+            [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString::Printf(TEXT("Sen %d | Rakip %d | Jeton %d/4 | Rezerv %d/2"),Sea->FleetPoints(),Sea->FleetOpponentPoints(),Sea->FleetTokens(),Sea->FleetReserve())):FText::GetEmpty();})]
+            + SVerticalBox::Slot().AutoHeight()
+            [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(Sea->FleetNotice()):FText::GetEmpty();})]
+            + SVerticalBox::Slot().AutoHeight()
+            [SNew(SHorizontalBox)
+              + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Puan topla"))).IsEnabled_Lambda([this](){return IsValid(Sea.Get())&&Sea->MissionActive();}).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->FleetChoice(0);return FReply::Handled();})]
+              + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Rezerv"))).IsEnabled_Lambda([this](){return IsValid(Sea.Get())&&Sea->MissionActive();}).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->FleetChoice(1);return FReply::Handled();})]
+              + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Yenile"))).IsEnabled_Lambda([this](){return IsValid(Sea.Get())&&Sea->MissionActive();}).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->FleetChoice(2);return FReply::Handled();})]]]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Limana yanaşma"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartDocking();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
