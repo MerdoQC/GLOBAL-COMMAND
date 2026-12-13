@@ -311,6 +311,61 @@ void AGCommandController::PickCountry(const FString& Code)
     bSandboxView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bHangarView=false;bDiplomacyView=true;
     Refresh();
 }
+FString AGCommandController::CountryLabel(const FString& Code) const
+{
+    for(const auto& C:FGCivilStrategy::PlayableEntities())if(C.Code==Code)return C.Name;
+    return Code;
+}
+void AGCommandController::ApplyDiplomaticDecision(int32 Decision)
+{
+    auto* State=Campaign.Find(SelectedCode);
+    if(!State||SelectedCode==PartnerCode||!Campaign.Contains(PartnerCode)||Decision<0||Decision>2)return;
+    const int32 Before=Diplomacy.Get(SelectedCode,PartnerCode).Trust;
+    const FString Partner=CountryLabel(PartnerCode);
+    const FString Player=CountryLabel(SelectedCode);
+    if(Decision==0)
+    {
+        if(!Diplomacy.Improve(Campaign,SelectedCode,PartnerCode)){Notice=TEXT("İşbirliği işlemi reddedildi.");return;}
+        RecordEvent(Partner+TEXT(" işbirliği teklifini kabul etti."));
+    }
+    else if(Decision==1)
+    {
+        if(Before<=0){Notice=TEXT("İlişki zaten en düşük seviyede.");return;}
+        Diplomacy.AdjustTrust(SelectedCode,PartnerCode,-15);
+        RecordEvent(Player+TEXT(" diplomatik protesto yayınladı. ")+Partner+TEXT(" karşı açıklama yaptı."));
+    }
+    else
+    {
+        if(Before>=90){Notice=TEXT("Arabuluculuğa ihtiyaç yok.");return;}
+        if(State->Treasury<2500){Notice=TEXT("Yetersiz bütçe.");return;}
+        State->Treasury-=2500;
+        Diplomacy.AdjustTrust(SelectedCode,PartnerCode,8);
+        RecordEvent(Partner+TEXT(" arabuluculuk görüşmesine katıldı."));
+    }
+    // Abstract, fictional civilian reactions derived only from simulated trust.
+    TArray<FString> Codes;Campaign.GetKeys(Codes);Codes.Sort();
+    int32 Count=0;
+    for(const auto& Other:Codes)
+    {
+        if(Other==SelectedCode||Other==PartnerCode)continue;
+        const int32 Bias=Diplomacy.Get(Other,PartnerCode).Trust-Diplomacy.Get(Other,SelectedCode).Trust;
+        if(FMath::Abs(Bias)<15)continue;
+        if(Decision==1)
+        {
+            const int32 Change=Bias>0?-3:2;
+            Diplomacy.AdjustTrust(Other,SelectedCode,Change);
+            RecordEvent(CountryLabel(Other)+(Change<0?TEXT(" protestoyu eleştirdi."):TEXT(" açıklamaya diplomatik destek verdi.")));
+        }
+        else
+        {
+            Diplomacy.AdjustTrust(Other,SelectedCode,1);
+            RecordEvent(CountryLabel(Other)+TEXT(" görüşmeleri olumlu karşıladı."));
+        }
+        if(++Count>=3)break;
+    }
+    Notice=TEXT("Diplomatik olay günlüğü güncellendi.");
+    Refresh();
+}
 void AGCommandController::RecordEvent(const FString& Message)
 {
     const auto* State=Campaign.Find(SelectedCode);
@@ -480,6 +535,7 @@ FReply AGCommandController::AdvanceDay()
         auto NextDiplomacy=Diplomacy;
         const auto Report=FGCivilAI::Advance(Next,NextDiplomacy,SelectedCode);
         Campaign=MoveTemp(Next);Diplomacy=MoveTemp(NextDiplomacy);
+        RecordEvent(FString::Printf(TEXT("Dünya ekonomisi: %d ticaret, %d yeni anlaşma."),Report.Trades,Report.Agreements));
         Notice=FString::Printf(TEXT("Gün ilerledi | AI: %d yatırım, %d inşaat, %d ticaret, %d ilişki, %d anlaşma"),Report.Investments,Report.Builds,Report.Trades,Report.Relations,Report.Agreements);
     }
     else Notice=TEXT("Takvim ilerletilemedi.");
@@ -582,11 +638,24 @@ void AGCommandController::ShowDiplomacy()
     Details->AddSlot().AutoHeight().Padding(0,6)
     [ SNew(SButton).Text(FText::FromString(TEXT("Sivil işbirliği geliştir (+10 güven / 5.000 kredi)")))
       .IsEnabled_Lambda([this](){const auto* A=Campaign.Find(SelectedCode);return A&&Campaign.Contains(PartnerCode)&&SelectedCode!=PartnerCode&&A->Treasury>=5000&&Diplomacy.Get(SelectedCode,PartnerCode).Trust<100;})
-      .OnClicked_Lambda([this](){Notice=Diplomacy.Improve(Campaign,SelectedCode,PartnerCode)?TEXT("İlişkiler geliştirildi."):TEXT("İşlem reddedildi.");return FReply::Handled();}) ];
+      .OnClicked_Lambda([this](){ApplyDiplomaticDecision(0);return FReply::Handled();}) ];
     Details->AddSlot().AutoHeight().Padding(0,6)
     [ SNew(SButton).Text_Lambda([this](){return FText::FromString(Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement?TEXT("Ticaret anlaşmasını sonlandır"):TEXT("Ticaret anlaşması yap (%10 indirim)"));})
       .IsEnabled_Lambda([this](){return SelectedCode!=PartnerCode&&Campaign.Contains(PartnerCode)&&Diplomacy.Get(SelectedCode,PartnerCode).Trust>=70;})
-      .OnClicked_Lambda([this](){const bool Enable=!Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement;Notice=Diplomacy.SetAgreement(Campaign,SelectedCode,PartnerCode,Enable)?TEXT("Anlaşma durumu güncellendi."):TEXT("İşlem reddedildi.");return FReply::Handled();}) ];
+      .OnClicked_Lambda([this](){const bool Enable=!Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement;if(Diplomacy.SetAgreement(Campaign,SelectedCode,PartnerCode,Enable)){RecordEvent(CountryLabel(PartnerCode)+(Enable?TEXT(" ticaret anlaşmasını kabul etti."):TEXT(" ile ticaret anlaşması sona erdi.")));Notice=TEXT("Anlaşma durumu güncellendi.");Refresh();}else Notice=TEXT("İşlem reddedildi.");return FReply::Handled();}) ];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [SNew(SButton).Text(FText::FromString(TEXT("Diplomatik protesto yayınla (-15 güven)")))
+        .IsEnabled_Lambda([this](){return SelectedCode!=PartnerCode&&Campaign.Contains(PartnerCode)&&Diplomacy.Get(SelectedCode,PartnerCode).Trust>0;})
+        .OnClicked_Lambda([this](){ApplyDiplomaticDecision(1);return FReply::Handled();})];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [SNew(SButton).Text(FText::FromString(TEXT("Arabuluculuk öner (2.500 kredi)")))
+        .IsEnabled_Lambda([this](){return SelectedCode!=PartnerCode&&Campaign.Contains(PartnerCode);})
+        .OnClicked_Lambda([this](){ApplyDiplomaticDecision(2);return FReply::Handled();})];
+    Details->AddSlot().AutoHeight().Padding(0,16)
+    [SNew(STextBlock).Text(FText::FromString(TEXT("Dünya olay günlüğü | Kurgusal diplomasi"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",21))];
+    for(const auto& Event:EventLog)
+        Details->AddSlot().AutoHeight().Padding(0,4)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Event))];
+
 }
 
 FReply AGCommandController::SaveCampaign()
