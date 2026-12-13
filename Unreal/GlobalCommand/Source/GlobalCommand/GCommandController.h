@@ -32,6 +32,7 @@ private:
     TSharedPtr<class IInputProcessor> SandboxInput;
     bool OpenSandboxConsole();
     TArray<TSharedPtr<FString>> RegionOptions;
+    bool bCountryPanelOpen=false;
     FString RegionFilter;
     FString CountryQuery;
     TSharedPtr<SVerticalBox> CountryList;
