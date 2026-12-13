@@ -5,6 +5,18 @@
 #include "InputCoreTypes.h"
 #include "Styling/CoreStyle.h"
 
+namespace
+{
+struct FBorderRing { FString Code; TArray<FIntPoint> Points; };
+const TArray<FBorderRing>& Borders()
+{
+    static const TArray<FBorderRing> Data = {
+#include "GCivilBorders.inl"
+    };
+    return Data;
+}
+}
+
 int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle&,bool) const
 {
     const FVector2D Size=G.GetLocalSize(), Center=Size*0.5;
@@ -43,6 +55,23 @@ int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRec
     };
     for(int32 D=-60;D<=60;D+=30) Curve(true,FMath::DegreesToRadians(double(D)));
     for(int32 D=-180;D<180;D+=30) Curve(false,FMath::DegreesToRadians(double(D)));
+    ++Layer;
+    for (const auto& Ring : Borders())
+    {
+        TArray<FVector2D> Segment;
+        for (const FIntPoint& Point : Ring.Points)
+        {
+            const double Lat=FMath::DegreesToRadians(Point.Y/100.0);
+            const double Lon=FMath::DegreesToRadians(Point.X/100.0)+Yaw;
+            const double X=FMath::Cos(Lat)*FMath::Sin(Lon);
+            const double Y=FMath::Sin(Lat), Z=FMath::Cos(Lat)*FMath::Cos(Lon);
+            const double V=Y*FMath::Cos(Pitch)-Z*FMath::Sin(Pitch);
+            const double Depth=Y*FMath::Sin(Pitch)+Z*FMath::Cos(Pitch);
+            if (Depth>=0) Segment.Add(Center+FVector2D(X*R,-V*R));
+            else { Line(Segment,FLinearColor(0.69f,0.75f,0.57f,1),1.15f); Segment.Reset(); }
+        }
+        Line(Segment,FLinearColor(0.69f,0.75f,0.57f,1),1.15f);
+    }
     TArray<FVector2D> Rim;
     for(int32 I=0;I<=128;++I){const double A=I*2*PI/128;Rim.Add(Center+R*FVector2D(FMath::Cos(A),FMath::Sin(A)));}
     Line(Rim,FLinearColor(0.54f,0.66f,0.67f,1),1.5f);
