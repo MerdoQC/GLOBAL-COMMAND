@@ -1,4 +1,5 @@
 #include "GArcadeSea.h"
+#include "GVehicleVisual.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -46,6 +47,10 @@ AGArcadeSea::AGArcadeSea()
     Deck->SetRelativeScale3D(FVector(4.2,1.35,0.20));
     Cabin->SetRelativeLocation(FVector(-125,0,80));
     Cabin->SetRelativeScale3D(FVector(1.0,1.15,0.65));
+    ImportedVisual=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ImportedVisual"));
+    ImportedVisual->SetupAttachment(VisualRoot);
+    ImportedVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    ImportedVisual->SetVisibility(false);
     Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("SeaCamera"));
     Camera->SetupAttachment(BoatRoot);
     Camera->FieldOfView=75.f;
@@ -57,6 +62,7 @@ void AGArcadeSea::BeginPlay()
     Super::BeginPlay();
     Center=GetActorLocation();
     ResetBoat();
+    RefreshVehicleVisual();
 }
 void AGArcadeSea::ResetBoat()
 {
@@ -155,6 +161,7 @@ void AGArcadeSea::SelectModel(int32 Model)
     Cargo->SetRelativeLocation(FVector(65,0,Large?85:64));
     Cargo->SetRelativeScale3D(Large?FVector(2.8,1.6,0.8):FVector(1.9,1.1,0.4));
     Speed=FMath::Clamp(Speed,-SpeedLimit()*0.35f,SpeedLimit());
+    if(HasActorBegunPlay())RefreshVehicleVisual();
 }
 const TCHAR* AGArcadeSea::ModelName() const
 {
@@ -309,4 +316,10 @@ void AGArcadeSea::FleetChoice(int32 Choice)
         ContestNotice=bWon?TEXT("Kazandın"):ContestPoints==OpponentPoints?TEXT("Berabere"):TEXT("Rakip kazandı");
         OnMissionChanged.ExecuteIfBound();
     }
+}
+
+void AGArcadeSea::RefreshVehicleVisual()
+{
+    bImportedVisual=GCVisual::Load(ImportedVisual,ModelIndex==0?TEXT("Maris_M40"):TEXT("Maris_M70"),ModelIndex==0?260.0:325.0,-35.0);
+    for(auto* C:{Hull.Get(),Deck.Get(),Cabin.Get(),Cargo.Get()})C->SetVisibility(!bImportedVisual);
 }
