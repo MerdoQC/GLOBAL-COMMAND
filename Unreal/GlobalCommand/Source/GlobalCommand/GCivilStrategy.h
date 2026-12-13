@@ -16,6 +16,9 @@ class GLOBALCOMMAND_API FGCivilStrategy
 {
 public:
     static const TArray<FGCivilCountry>& Countries();
+    static const TArray<FGCivilCountry>& PlayableEntities();
+    static FString ResolveEntity(const FString& CountryCode);
+    static TArray<FString> CoalitionMembers(const FString& EntityCode);
     static TMap<FString, FGCivilState> CreateCampaign();
     static bool Invest(FGCivilState& State, EGCivilInvestment Field);
     static bool Advance(FGCivilState& State);
