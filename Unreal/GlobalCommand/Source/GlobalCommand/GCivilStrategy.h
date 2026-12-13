@@ -28,4 +28,7 @@ public:
     static bool Build(FGCivilState& State, bool bFarm);
     static bool Trade(FGCivilState& Buyer, FGCivilState& Seller, EGCivilResource Resource, int32 Quantity);
     static int32 ResourcePrice(EGCivilResource Resource);
+    static int64 Stock(const FGCivilState& State, EGCivilResource Resource);
+    static int32 Quote(const FGCivilState& Seller, EGCivilResource Resource);
+    static bool CanTrade(const FGCivilState& Buyer, const FGCivilState& Seller, EGCivilResource Resource, int32 Quantity);
 };
