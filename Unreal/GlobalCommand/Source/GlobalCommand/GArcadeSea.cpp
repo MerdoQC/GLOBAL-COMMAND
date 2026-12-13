@@ -1,5 +1,6 @@
 #include "GArcadeSea.h"
 #include "GVehicleVisual.h"
+#include "GArenaAudio.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -13,6 +14,9 @@ AGArcadeSea::AGArcadeSea()
     PrimaryActorTick.bCanEverTick=true;
     BoatRoot=CreateDefaultSubobject<USceneComponent>(TEXT("BoatRoot"));
     SetRootComponent(BoatRoot);
+    EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
+    EngineLoop->SetupAttachment(BoatRoot);
+    EngineLoop->bAutoActivate=false;
     VisualRoot=CreateDefaultSubobject<USceneComponent>(TEXT("VisualRoot"));
     VisualRoot->SetupAttachment(BoatRoot);
     Hull=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Hull"));
@@ -63,6 +67,7 @@ void AGArcadeSea::BeginPlay()
     Center=GetActorLocation();
     ResetBoat();
     RefreshVehicleVisual();
+    GCArenaAudio::InitLoop(EngineLoop,TEXT("SeaLoop"));
 }
 void AGArcadeSea::ResetBoat()
 {
@@ -90,7 +95,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         UpdateWake();
         return;
     }
-    if(!PC) return;
+    if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     if(Mode==3)TickFleetContest(DeltaSeconds);
     const auto Axis=[PC](FKey P,FKey N){return float(PC->IsInputKeyDown(P))-float(PC->IsInputKeyDown(N));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.65f,-0.35f,1.f);
@@ -113,7 +118,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         if(ImpactCooldown<=0.f&&FMath::Abs(Speed)>20.f)
         {
             Integrity=FMath::Max(0.f,Integrity-0.05f-SpeedPercent()*0.15f);
-            ++Impacts;ImpactCooldown=0.8f;
+            ++Impacts;ImpactCooldown=0.8f;GCArenaAudio::Cue(this,TEXT("Impact"));
         }
         Offset=Old-Center;Speed=0.f;Throttle=0.f;
     }
@@ -125,6 +130,8 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     if(WasActive&&!bActive&&Mode!=3){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
     UpdateWake();
     AnimateHull(Dt,Turn);
+    GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),true);
+    if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
     if(PC->WasInputKeyJustPressed(EKeys::R)) { if(bRegatta) StartRegatta(RaceDifficulty); else if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else if(Mode==3) StartFleetContest(); else FreeSailing(); }
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
 }
@@ -208,7 +215,7 @@ void AGArcadeSea::UpdateMission(float DeltaSeconds,const FVector& Old,const FVec
         const FVector Point=Center+CoursePoints()[Passed];
         if(FVector::DistSquared(FMath::ClosestPointOnSegment(Point,Old,New),Point)<=FMath::Square(350.0))
         {
-            ++Passed;
+            ++Passed;GCArenaAudio::Cue(this,TEXT("Checkpoint"));
             if(Passed==CoursePoints().Num()){bWon=true;bActive=false;}
             OnMissionChanged.ExecuteIfBound();
         }
