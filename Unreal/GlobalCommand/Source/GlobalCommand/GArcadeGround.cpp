@@ -57,6 +57,7 @@ void AGArcadeGround::CycleCamera()
 void AGArcadeGround::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(bRallyRival){TickRallyRival(FMath::Clamp(DeltaSeconds,0.f,0.05f));return;}
     auto* PC=Cast<APlayerController>(GetController());
     if(!PC)return;
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
@@ -90,7 +91,7 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     UpdateGroundMission(DeltaSeconds,P);
     for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
-    if(PC->WasInputKeyJustPressed(EKeys::R)){if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else FreeDrive();}
+    if(PC->WasInputKeyJustPressed(EKeys::R)){if(bRally)StartRally(DifficultyIndex);else if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else FreeDrive();}
 }
 
 const TArray<FVector>& AGArcadeGround::Stops()
@@ -101,15 +102,21 @@ const TArray<FVector>& AGArcadeGround::Stops()
 FVector AGArcadeGround::Garage(){return FVector(-2300,-2200,0);}
 void AGArcadeGround::StartDelivery()
 {
+    bRally=false;
     ResetVehicle();Mission=1;Visited=0;Remaining=120.f;Condition=1.f;StopTime=0.f;bCargo=true;bActive=true;bWon=false;
+    OnRallyChanged.ExecuteIfBound();
 }
 void AGArcadeGround::StartTrial()
 {
+    bRally=false;
     ResetVehicle();Mission=2;Visited=0;Remaining=80.f;Condition=1.f;StopTime=0.f;bCargo=false;bActive=true;bWon=false;
+    OnRallyChanged.ExecuteIfBound();
 }
 void AGArcadeGround::FreeDrive()
 {
+    bRally=false;
     ResetVehicle();Mission=0;Visited=0;Remaining=0.f;Condition=1.f;StopTime=0.f;bCargo=false;bActive=false;bWon=false;
+    OnRallyChanged.ExecuteIfBound();
 }
 void AGArcadeGround::UpdateGroundMission(float Dt,const FVector& Offset)
 {
@@ -167,4 +174,42 @@ void AGArcadeGround::SelectVehicle(int32 Index)
     Cargo->SetRelativeScale3D(Model==0?FVector(1.8,1.5,0.35):FVector(2.0,1.6,1.2));
     Cargo->SetRelativeLocation(FVector(-60,0,Model==0?52:96));
     FreeDrive();
+}
+
+void AGArcadeGround::StartRally(int32 Difficulty)
+{
+    StartTrial();
+    bRally=true;DifficultyIndex=FMath::Clamp(Difficulty,0,2);
+    OnRallyChanged.ExecuteIfBound();
+}
+void AGArcadeGround::StartRallyRival(int32 Difficulty)
+{
+    if(GetController())return;
+    ResetVehicle();
+    bRallyRival=true;DifficultyIndex=FMath::Clamp(Difficulty,0,2);
+    RivalStop=0;RivalElapsed=0.f;RivalFinish=0.f;
+    SetActorLocation(Center+FVector(0,-320,0));
+}
+void AGArcadeGround::StopRallyRival()
+{
+    bRallyRival=false;Speed=0.f;
+}
+void AGArcadeGround::TickRallyRival(float Dt)
+{
+    if(RivalFinish>0.f||!Stops().IsValidIndex(RivalStop))return;
+    RivalElapsed+=Dt;
+    const FVector Old=GetActorLocation();
+    const FVector Goal=Center+Stops()[RivalStop];
+    const float Rate=(DifficultyIndex==0?170.f:DifficultyIndex==1?250.f:340.f)*(OnRoad()?1.f:0.65f);
+    Speed=FMath::FInterpTo(Speed,Rate,Dt,2.f);
+    const FVector New=FMath::VInterpConstantTo(Old,Goal,Dt,Speed);
+    const FVector Motion=New-Old;
+    if(!Motion.IsNearlyZero())SetActorRotation(Motion.Rotation());
+    SetActorLocation(New);
+    for(auto& W:Wheels)W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
+    if(FVector::DistSquared(New,Goal)<FMath::Square(250.0))
+    {
+        ++RivalStop;
+        if(RivalStop==Stops().Num()){RivalFinish=RivalElapsed;Speed=0.f;}
+    }
 }
