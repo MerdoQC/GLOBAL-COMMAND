@@ -7,6 +7,11 @@ param(
     [switch]$ReplaceModels
 )
 $ErrorActionPreference='Stop'
+foreach($Tool in @($BlenderExe,$IsccExe,(Join-Path $EngineRoot 'Engine\Build\BatchFiles\RunUAT.bat'),(Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'))){
+    if(!(Test-Path -LiteralPath $Tool -PathType Leaf)){throw "Missing release tool: $Tool"}
+}
+& $PythonExe (Join-Path $PSScriptRoot 'check_sources.py')
+if($LASTEXITCODE -ne 0){throw 'Static preflight failed; release stopped before build.'}
 $Root=(Resolve-Path (Join-Path $PSScriptRoot '..\GlobalCommand')).Path
 $Release=Join-Path $Root "Saved\Releases\$Version"
 if($Version -notmatch '^\d+\.\d+\.\d+(-[A-Za-z0-9.-]+)?$'){throw 'Invalid version'}
