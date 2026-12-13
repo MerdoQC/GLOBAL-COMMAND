@@ -666,6 +666,10 @@ FReply AGCommandController::StartFlight()
             + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Aero A-100"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&!Flight->ChallengeActive()&&!Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->SelectAircraft(0);return FReply::Handled();})]
             + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Aero A-200"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&!Flight->ChallengeActive()&&!Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->SelectAircraft(1);return FReply::Handled();})]]
           + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Değişken görev"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartVariableChallenge(FMath::Rand());return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(Flight->ScenarioName()):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Serbest uçuş"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->FreeFlight();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Parkuru başlat / yeniden dene"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartChallenge();return FReply::Handled();})]
@@ -887,6 +891,10 @@ FReply AGCommandController::StartSea()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Limana yanaşma"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartDocking();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Değişken görev"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartVariableChallenge(FMath::Rand());return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(Sea->ScenarioName()):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Serbest seyir"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->FreeSailing();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->CycleCamera();return FReply::Handled();})]
@@ -1036,7 +1044,11 @@ FReply AGCommandController::StartGround()
           })]
           + SVerticalBox::Slot().AutoHeight()[SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Ground.Get())?Ground->ZoneHold():0.f;})]
           + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){return IsValid(Ground.Get())?FText::FromString(Ground->ZoneResult()):FText::GetEmpty();})]]
-        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Serbest sürüş"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->FreeDrive();return FReply::Handled();})]
+        + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Değişken görev"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartVariableChallenge(FMath::Rand());return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Ground.Get())?FText::FromString(Ground->ScenarioName()):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Serbest sürüş"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->FreeDrive();return FReply::Handled();})]
         + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopGround)]]];
     GEngine->GameViewport->AddViewportWidgetContent(GroundHUD.ToSharedRef(),30);
     FInputModeGameAndUI Mode;Mode.SetHideCursorDuringCapture(false);SetInputMode(Mode);bShowMouseCursor=true;
