@@ -54,7 +54,7 @@ AGArcadeGround::AGArcadeGround()
     Camera->SetRelativeLocation(FVector(-750,0,300));
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
-void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));}
+void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));}
 void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);}
 void AGArcadeGround::CycleCamera()
 {
@@ -100,7 +100,7 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     const bool WasActive=bActive;
     UpdateGroundMission(DeltaSeconds,P);
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
-    GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),true);
+    GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
     for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bRally)StartRally(DifficultyIndex);else if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else if(Mission==3)StartZoneContest();else FreeDrive();}
