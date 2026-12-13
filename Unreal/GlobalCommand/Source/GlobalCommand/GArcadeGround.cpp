@@ -104,7 +104,7 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     SetActorLocation(Center+P);SetActorRotation(Facing);
     Cargo->SetVisibility(!bImportedVisual&&(Model==1||bCargo));
     const bool WasActive=bActive;
-    UpdateGroundMission(DeltaSeconds,P);
+    UpdateGroundMission(Dt,P);
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
     WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
