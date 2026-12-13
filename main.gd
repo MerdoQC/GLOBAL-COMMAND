@@ -1,0 +1,357 @@
+extends Node3D
+var money = 120000
+var facilities = {"Hangar":1,"Liman":1,"Fabrika":1,"Araştırma merkezi":1}
+var inventory = {"JET":1,"ROKET":2,"GEMI":1}
+var orders: Array = []
+var reserves = 1000
+var relations = {"Nova":55,"Atlas":55,"Meridian":45}
+var embargoes = {"Nova":false,"Atlas":false,"Meridian":false}
+var headlines: Array = []
+var notice = ""
+var slot = 1
+var globe: Node3D
+var map_active = false
+var catalog = [{"name":"Aero One","type":"JET","seller":"Atlas","price":40000,"days":2,"tech":0},{"name":"Comet Trainer","type":"ROKET","seller":"Nova","price":18000,"days":1,"tech":0},{"name":"Wave Explorer","type":"GEMI","seller":"Meridian","price":55000,"days":3,"tech":1},{"name":"Aero Two","type":"JET","seller":"Meridian","price":75000,"days":3,"tech":2}]
+
+var day = 1
+var trust = 55
+var fleet = 1
+var research = 0
+var score = 0
+var fuel = 100.0
+var flight = false
+var craft: Node3D
+var camera: Camera3D
+var world: Node3D
+var ui: CanvasLayer
+var panel: VBoxContainer
+var hud: Label
+var rings: Array[Node3D] = []
+var wing: Array[Node3D] = []
+var rivals: Array[Node3D] = []
+var mode = "JET"
+var formation = 1
+var speed = 40.0
+var bank = 0.0
+var pitch = 0.0
+var chosen = "Nova"
+var event_text = "Dünya gündemi: henüz onaylı paket yok."
+func _ready():
+	ui = CanvasLayer.new()
+	add_child(ui)
+	load_game()
+	menu()
+func clear_ui():
+	for n in ui.get_children():
+		ui.remove_child(n)
+		n.queue_free()
+func label(t: String, size: int = 20):
+	var l = Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", size)
+	panel.add_child(l)
+	return l
+func button(t: String, cb: Callable):
+	var b = Button.new()
+	b.text = t
+	b.custom_minimum_size.y = 42
+	b.pressed.connect(cb)
+	panel.add_child(b)
+func page(title: String):
+	flight = false
+	map_active = false
+	if is_instance_valid(world):
+		world.queue_free()
+		world = null
+	clear_ui()
+	var bg = ColorRect.new()
+	bg.color = Color("101e30")
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(bg)
+	var scroll = ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 35
+	scroll.offset_top = 20
+	scroll.offset_right = -35
+	scroll.offset_bottom = -20
+	ui.add_child(scroll)
+	panel = VBoxContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_constant_override("separation", 9)
+	scroll.add_child(panel)
+	label("GLOBAL COMMAND / " + title, 32)
+	label("%s  |  Gün %d  |  %d kredi  |  Yakıt %d  |  Teknoloji %d" % [chosen,day,money,reserves,research],18)
+	if not notice.is_empty(): label(notice,16)
+func menu():
+	page("KOMUTA MERKEZİ")
+	button("Dünya küresi / ülke seçimi", show_globe)
+	button("Ekonomi ve zaman", economy)
+	button("Diplomasi", diplomacy)
+	button("Uluslararası pazar", market)
+	button("Üsler, hangarlar ve üretim", bases)
+	button("Araştırma ve teknoloji", technology)
+	button("Envanter ve operasyonlar", operations)
+	button("Dünya gündemi ve veri yönetimi", admin)
+	button("Kayıt yuvaları", saves)
+	button("Kaydet ve çık", func(): save_game(); get_tree().quit())
+func advance_day():
+	day += 1
+	money += 12000 + int(facilities["Fabrika"])*1500
+	reserves += 50
+	for o in orders.duplicate():
+		if int(o["due"]) <= day:
+			inventory[o["type"]] += 1
+			orders.erase(o)
+			notice = str(o["name"]) + " teslim edildi."
+	fleet = inventory["JET"]
+func economy():
+	page("EKONOMİ")
+	label("Günlük gelir: %d kredi | Bekleyen sipariş: %d" % [12000+int(facilities["Fabrika"])*1500,orders.size()])
+	button("1 gün ilerlet", func(): advance_day(); economy())
+	button("7 gün ilerlet", func():
+		for i in range(7): advance_day()
+		economy())
+	button("100 yakıt satın al / 1000 kredi", func():
+		if money >= 1000: money -= 1000; reserves += 100
+		economy())
+	button("Geri", menu)
+func diplomacy():
+	page("DİPLOMASİ / KURGUSAL DEVLETLER")
+	for name in relations:
+		label("%s | Güven %d | Ticaret %s" % [name,relations[name],"kapalı" if embargoes[name] else "açık"])
+		button(name + " ile ticari görüşme / 5000", func():
+			if money >= 5000:
+				money -= 5000
+				relations[name] = mini(100,int(relations[name])+10)
+			diplomacy())
+	button("Geri", menu)
+func market():
+	page("ULUSLARARASI PAZAR")
+	for item in catalog:
+		label("%s | %s | %d kredi | %d gün | Teknoloji %d" % [item.name,item.seller,item.price,item.days,item.tech],17)
+		button("Sipariş ver: " + item.name, func():
+			if embargoes[item.seller] or relations[item.seller]<60:
+				notice = "Satış reddedildi: ticari güven veya ambargo."
+			elif money<item.price or research<item.tech:
+				notice = "Bütçe veya teknoloji yetersiz."
+			else:
+				money -= item.price
+				orders.append({"name":item.name,"type":item.type,"due":day+item.days})
+				notice = "Sipariş kabul edildi."
+			market())
+	for o in orders: label("Bekleyen: %s / Gün %d" % [o.name,o.due],16)
+	button("Geri", menu)
+func bases():
+	page("TESİSLER / KURGUSAL YERLEŞKE")
+	for name in facilities:
+		var cost = int(facilities[name])*15000
+		button("%s | Seviye %d | Geliştir: %d" % [name,facilities[name],cost], func():
+			if money >= cost: money -= cost; facilities[name] += 1
+			bases())
+	button("Eğitim aracı üret / 25000 kredi, 3 gün", func():
+		if money>=25000 and facilities["Fabrika"]>=2:
+			money-=25000
+			orders.append({"name":"Yerli eğitim aracı","type":"JET","due":day+3})
+		else: notice="Fabrika seviye 2 ve bütçe gerekli."
+		bases())
+	button("3B tesis inceleme", show_base)
+	button("Geri", menu)
+func technology():
+	page("TEKNOLOJİ")
+	label("Seviye 1: Deniz keşif aracı | Seviye 2: Gelişmiş eğitim jeti")
+	button("Araştırma geliştir / 20000 kredi", func():
+		if money>=20000: money-=20000; research+=1
+		technology())
+	button("Geri", menu)
+func operations():
+	page("ENVANTER VE EĞİTİM ARENALARI")
+	for k in inventory: label("%s: %d" % [k,inventory[k]])
+	button("Kol büyüklüğü: %d" % formation, func():
+		formation = 1 if formation >= mini(int(inventory["JET"]),4) else formation+1
+		operations())
+	for k in ["JET","ROKET","GEMI"]:
+		button(k + " / 3B eğitim parkuru", func():
+			if inventory[k]>0 and reserves>=25:
+				reserves-=25
+				start_flight(k)
+			else: notice="Araç veya yakıt yok."; operations())
+	button("Geri", menu)
+func admin():
+	page("GÜNDEM / VERİ YÖNETİMİ")
+	label("Haberler yalnızca bilgi amaçlıdır; arena verilerinden ayrıdır.",16)
+	for h in headlines: label(str(h.get("date",""))+" | "+str(h.get("headline",""))+" | "+str(h.get("source","")),16)
+	button("Gündem JSON seç", func(): choose_file(false))
+	button("Kurgusal diplomasi JSON seç", func(): choose_file(true))
+	button("Veri dışa aktar (user://scenario_export.json)", func():
+		var f=FileAccess.open("user://scenario_export.json",FileAccess.WRITE)
+		if f: f.store_string(JSON.stringify({"relations":relations,"embargoes":embargoes,"headlines":headlines},"\t"))
+		notice="Dışa aktarma tamamlandı."; admin())
+	button("Veri klasörünü aç", func(): OS.shell_open(ProjectSettings.globalize_path("user://")))
+	button("Geri", menu)
+func choose_file(scenario: bool):
+	var dialog=FileDialog.new()
+	dialog.file_mode=FileDialog.FILE_MODE_OPEN_FILE
+	dialog.access=FileDialog.ACCESS_FILESYSTEM
+	dialog.filters=PackedStringArray(["*.json ; JSON"])
+	ui.add_child(dialog)
+	dialog.file_selected.connect(func(path):
+		var d=JSON.parse_string(FileAccess.get_file_as_string(path))
+		if d is Dictionary:
+			if scenario:
+				for k in relations:
+					if d.get("relations",{}) is Dictionary: relations[k]=clampi(int(d.get("relations",{}).get(k,relations[k])),0,100)
+					if d.get("embargoes",{}) is Dictionary: embargoes[k]=bool(d.get("embargoes",{}).get(k,embargoes[k]))
+			else:
+				var incoming=d.get("headlines",[d])
+				if incoming is Array:
+					for h in incoming:
+						if h is Dictionary and h.has("headline") and h.has("date") and h.has("source"): headlines.append(h)
+			notice="Seçilen veri paketi işlendi."
+		else: notice="Geçersiz JSON."
+		admin())
+	dialog.popup_centered_ratio(0.75)
+func saves():
+	page("KAYITLAR")
+	for i in range(1,4):
+		button("Yuva %d kaydet" % i, func(): slot=i; save_game(); notice="Kaydedildi."; saves())
+		button("Yuva %d yükle" % i, func():
+			if FileAccess.file_exists("user://save_%d.json" % i): slot=i; load_game(); notice="Yüklendi."
+			else: notice="Boş kayıt yuvası."
+			saves())
+	button("Geri", menu)
+func save_game():
+	var f=FileAccess.open("user://save_%d.json" % slot,FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({"money":money,"day":day,"research":research,"chosen":chosen,"facilities":facilities,"inventory":inventory,"orders":orders,"reserves":reserves,"relations":relations,"embargoes":embargoes,"headlines":headlines}))
+func load_game():
+	var path="user://save_%d.json" % slot
+	if FileAccess.file_exists(path):
+		var d=JSON.parse_string(FileAccess.get_file_as_string(path))
+		if d is Dictionary:
+			money=int(d.get("money",120000)); day=int(d.get("day",1)); research=int(d.get("research",0)); chosen=str(d.get("chosen","Nova")); reserves=int(d.get("reserves",1000))
+			facilities=d.get("facilities",facilities); inventory=d.get("inventory",inventory); orders=d.get("orders",[]); relations=d.get("relations",relations); embargoes=d.get("embargoes",embargoes); headlines=d.get("headlines",[]); fleet=int(inventory["JET"])
+func scene_view():
+	clear_ui()
+	world=Node3D.new(); add_child(world)
+	var sun=DirectionalLight3D.new(); world.add_child(sun); sun.rotation_degrees=Vector3(-35,-45,0); sun.light_energy=1.6
+	camera=Camera3D.new(); world.add_child(camera); camera.current=true
+	panel=VBoxContainer.new(); ui.add_child(panel); panel.position=Vector2(20,20)
+func show_globe():
+	scene_view()
+	map_active=true
+	globe=Node3D.new(); world.add_child(globe)
+	var sphere=SphereMesh.new(); sphere.radius=4; sphere.height=8
+	mesh(globe,sphere,Vector3.ZERO,Color("235a83"))
+	for i in range(16):
+		var ring=SphereMesh.new(); ring.radius=1; ring.height=2
+		var a=float(i)*2.399
+		var y=sin(i*1.71)*0.8
+		var pos=Vector3(cos(a)*sqrt(1-y*y),y,sin(a)*sqrt(1-y*y))*3.93
+		var land=mesh(globe,ring,pos,Color("62956d")); land.scale=Vector3(0.55,0.3,0.7)
+	camera.position=Vector3(0,2,13); camera.look_at(Vector3.ZERO)
+	label("Kurgusal dünya / A-D döndür, W-S yakınlaş",18)
+	for k in relations:
+		button(k + " seç", func(): chosen=k; notice="Devlet seçildi."; menu())
+	button("Geri",menu)
+func show_base():
+	scene_view()
+	box(world,Vector3(30,0.5,30),Vector3.ZERO,Color("64836d"))
+	for i in range(4):
+		box(world,Vector3(4,3,5),Vector3(-8+i*5,1.5,-5),Color("8294a5"))
+		box(world,Vector3(4.4,0.3,5.4),Vector3(-8+i*5,3.1,-5),Color("a6b8c5"))
+	box(world,Vector3(5,0.1,24),Vector3(0,0.3,0),Color("414b54"))
+	var plane=vehicle(world,true,Color("dce5ee")); plane.position=Vector3(0,1,5)
+	camera.position=Vector3(22,19,27); camera.look_at(Vector3.ZERO)
+	label("3B eğitim yerleşkesi",22)
+	button("Geri",bases)
+func mesh(parent: Node3D, m: Mesh, pos: Vector3, color: Color):
+	var n = MeshInstance3D.new()
+	n.mesh = m
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.48
+	n.material_override = mat
+	parent.add_child(n)
+	n.position = pos
+	return n
+func box(parent: Node3D, size: Vector3, pos: Vector3, color: Color):
+	var m = BoxMesh.new(); m.size = size
+	return mesh(parent,m,pos,color)
+func vehicle(parent: Node3D, jet: bool, color: Color):
+	var root = Node3D.new(); parent.add_child(root)
+	var body = CylinderMesh.new(); body.top_radius = 0.48; body.bottom_radius = 0.65; body.height = 4.0
+	var b = mesh(root,body,Vector3.ZERO,color); b.rotation.x = -PI/2
+	var nose = CylinderMesh.new(); nose.top_radius = 0; nose.bottom_radius = 0.48; nose.height = 1.7
+	var n = mesh(root,nose,Vector3(0,0,-2.85),color); n.rotation.x = -PI/2
+	var span = 5.8 if jet else 2.0
+	box(root,Vector3(span,0.14,1.3),Vector3(0,0,0.6),color)
+	box(root,Vector3(0.13,1.3,1.1),Vector3(0,0.55,1.45),color)
+	if jet:
+		var canopy = SphereMesh.new(); canopy.radius = 0.5; canopy.height = 1.0
+		var c = mesh(root,canopy,Vector3(0,0.42,-1),Color("306d91")); c.scale = Vector3(0.7,0.7,1.8)
+	var exhaust = CylinderMesh.new(); exhaust.top_radius = 0.08; exhaust.bottom_radius = 0.48; exhaust.height = 1.8
+	var e = mesh(root,exhaust,Vector3(0,0,2.8),Color("71dcff")); e.rotation.x = PI/2
+	var mat = e.material_override as StandardMaterial3D; mat.emission_enabled = true; mat.emission = Color("42bbff"); mat.emission_energy_multiplier = 2.0
+	return root
+func start_flight(m: String):
+	clear_ui(); mode = m; score = 0; fuel = 100; speed = 40; bank = 0; pitch = 0
+	rings.clear(); wing.clear(); rivals.clear()
+	world = Node3D.new(); add_child(world)
+	var env = WorldEnvironment.new(); var settings = Environment.new(); var sky = Sky.new(); sky.sky_material = ProceduralSkyMaterial.new(); settings.background_mode = Environment.BG_SKY; settings.sky = sky; settings.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.environment = settings; world.add_child(env)
+	var sun = DirectionalLight3D.new(); world.add_child(sun); sun.rotation_degrees = Vector3(-45,-30,0); sun.light_energy = 1.2; sun.shadow_enabled = true
+	box(world,Vector3(1200,2,2400),Vector3(0,-1,-1000),Color("6b934c"))
+	box(world,Vector3(12,0.15,100),Vector3(0,0.1,0),Color("3d4550"))
+	var rng = RandomNumberGenerator.new(); rng.seed = 85
+	for i in range(55):
+		var hill = SphereMesh.new(); hill.radius = 1; hill.height = 2
+		var h = mesh(world,hill,Vector3(rng.randf_range(100,460)*(1 if i%2==0 else -1),-10,-i*35),Color("52764b")); h.scale = Vector3(rng.randf_range(45,95),rng.randf_range(30,90),80)
+	for i in range(8):
+		var torus = TorusMesh.new(); torus.inner_radius = 10; torus.outer_radius = 11
+		var r = mesh(world,torus,Vector3(sin(i*1.6)*30,18+sin(i)*7,-100-i*150),Color("ffd36a")); r.rotation.x = PI/2; rings.append(r)
+	craft = vehicle(world,m=="JET",Color("dce5ee")); craft.position = Vector3(0,18,0)
+	if m=="GEMI":
+		craft.queue_free()
+		craft=Node3D.new(); world.add_child(craft)
+		box(craft,Vector3(4,1.2,10),Vector3.ZERO,Color("b7c2c9"))
+		box(craft,Vector3(2.5,2,3),Vector3(0,1.5,0),Color("e0e7eb"))
+		craft.position=Vector3(0,18,0)
+		box(world,Vector3(1200,1,2400),Vector3(0,16,-1000),Color("327ea5"))
+		for r in rings: r.position.y=18
+	if m == "JET":
+		for i in range(formation-1):
+			wing.append(vehicle(world,true,Color("8db8d2")))
+		for i in range(3):
+			var rival = vehicle(world,true,Color("dd875a")); rival.position = Vector3(-30+i*30,25,-240-i*180); rivals.append(rival)
+	camera = Camera3D.new(); world.add_child(camera); camera.current = true; camera.fov = 75; camera.far = 3000
+	hud = Label.new(); hud.position = Vector2(20,20); hud.add_theme_font_size_override("font_size",22); ui.add_child(hud)
+	flight = true
+func _physics_process(dt):
+	if map_active and is_instance_valid(globe):
+		globe.rotation.y += dt*(0.12+float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)))
+		camera.position.z=clampf(camera.position.z+dt*5*(float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))),9,20)
+		camera.look_at(Vector3.ZERO)
+	if not flight: return
+	if Input.is_physical_key_pressed(KEY_ESCAPE): finish(false); return
+	var x = float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
+	var y = float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))
+	bank = lerpf(bank,-x*0.65,dt*4)
+	pitch = lerpf(pitch,y*0.42-(0.18 if mode=="ROKET" else 0.0),dt*4)
+	craft.rotation = Vector3(pitch,0,bank)
+	speed = lerpf(speed,70.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 40.0,dt*2)
+	craft.position += Vector3(x*30,0.0 if mode=="GEMI" else sin(pitch)*speed,-speed)*dt
+	fuel -= dt*(1.8 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
+	camera.position = camera.position.lerp(craft.position+Vector3(0,5,13),minf(1,dt*7)); camera.look_at(craft.position+Vector3(0,0,-20))
+	for i in range(wing.size()):
+		wing[i].position = craft.position+Vector3((1 if i%2==0 else -1)*(7+i*3),0,5+i*2); wing[i].rotation = craft.rotation
+	for r in rings.duplicate():
+		if craft.position.distance_to(r.position)<10:
+			score += 100; rings.erase(r); r.queue_free()
+	for r in rivals:
+		r.position.x = sin(Time.get_ticks_msec()*0.001+r.position.z)*45
+		if craft.position.distance_to(r.position)<5: fuel -= dt*12
+	hud.text = "%s | Puan %d | Yakıt %.0f%% | İrtifa %.0f | Hız %.0f\nWASD: uçuş  Shift: hız  ESC: çıkış\nAltın enerji halkalarından geç • Turuncu dronelardan uzak dur" % [mode,score,fuel,craft.position.y,speed]
+	if fuel<=0 or craft.position.y<1 or absf(craft.position.x)>550: finish(false)
+	elif rings.is_empty() or craft.position.z < -1300: finish(rings.is_empty())
+func finish(win: bool):
+	money += score*20 + (15000 if win else 0)
+	notice = "Arena sonucu: %d puan | %s" % [score,"Tamamlandı" if win else "Sona erdi"]
+	save_game(); menu()
