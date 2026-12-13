@@ -25,6 +25,8 @@ private:
     FString Notice;
     TSharedPtr<SWidget> CommandWidget;
     TSharedPtr<SVerticalBox> Details;
+    bool bWorldView = false;
+    TSharedPtr<SWidget> WorldGlobe;
     void Refresh();
     FReply Invest(EGCivilInvestment Field);
     FReply AdvanceDay();
