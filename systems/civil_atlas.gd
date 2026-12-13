@@ -9,3 +9,16 @@ static func search(query: String) -> Array:
 		if term.is_empty() or str(row).to_lower().contains(term):
 			result.append(row.duplicate())
 	return result
+
+# Explicitly fictional civilian game indices, never actual national statistics.
+static func scenario_profile(code: String) -> Dictionary:
+	var seed_value: int = 0
+	for i in range(code.length()):
+		seed_value = seed_value * 31 + code.unicode_at(i)
+	return {
+		"development": 35 + seed_value % 51,
+		"education": 40 + (seed_value * 7) % 51,
+		"infrastructure": 30 + (seed_value * 11) % 61,
+		"treasury": 100000 + (seed_value * 13) % 400000,
+		"data_type": "Kurgusal sivil senaryo"
+	}
