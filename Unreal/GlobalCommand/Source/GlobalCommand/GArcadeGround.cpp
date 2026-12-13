@@ -121,18 +121,21 @@ const TArray<FVector>& AGArcadeGround::Stops()
 FVector AGArcadeGround::Garage(){return FVector(-2300,-2200,0);}
 void AGArcadeGround::StartDelivery()
 {
+    ScenarioLabel.Reset();
     bRally=false;
     ResetVehicle();Mission=1;Visited=0;Remaining=120.f;Condition=1.f;StopTime=0.f;bCargo=true;bActive=true;bWon=false;
     OnRallyChanged.ExecuteIfBound();
 }
 void AGArcadeGround::StartTrial()
 {
+    ScenarioLabel.Reset();
     bRally=false;
     ResetVehicle();Mission=2;Visited=0;Remaining=80.f;Condition=1.f;StopTime=0.f;bCargo=false;bActive=true;bWon=false;
     OnRallyChanged.ExecuteIfBound();
 }
 void AGArcadeGround::FreeDrive()
 {
+    ScenarioLabel.Reset();
     bRally=false;
     ResetVehicle();Mission=0;Visited=0;Remaining=0.f;Condition=1.f;StopTime=0.f;bCargo=false;bActive=false;bWon=false;
     OnRallyChanged.ExecuteIfBound();
@@ -288,4 +291,10 @@ void AGArcadeGround::RefreshVehicleVisual()
     Body->SetVisibility(!bImportedVisual);Cabin->SetVisibility(!bImportedVisual);
     Cargo->SetVisibility(!bImportedVisual&&(Model==1||bCargo));
     for(auto& W:Wheels)W->SetVisibility(!bImportedVisual);
+}
+
+void AGArcadeGround::StartVariableChallenge(int32 Seed)
+{
+    FRandomStream Random(Seed);
+    if(Random.RandRange(0,1)==0){StartTrial();Remaining=Random.RandRange(65,100);ScenarioLabel=TEXT("Değişken sürüş parkuru");}else{StartDelivery();Remaining=Random.RandRange(90,135);ScenarioLabel=TEXT("Değişken teslimat");}
 }
