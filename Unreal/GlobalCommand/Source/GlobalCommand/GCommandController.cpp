@@ -544,27 +544,30 @@ void AGCommandController::ShowHangar()
     HangarBrush.ImageSize=FVector2D(960,540);
     HangarBrush.DrawAs=ESlateBrushDrawType::Image;
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Araç inceleme | Model kataloğu"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
-    for(int32 Category=0;Category<3;++Category)
+    const int32 Groups[][6]={{6,7,8,9,10,-1},{11,12,13,14,15,-1},{16,17,18,-1,-1,-1},{0,3,1,4,2,5}};
+    const TCHAR* GroupLabels[]={TEXT("Hava sergisi"),TEXT("Kara sergisi"),TEXT("Deniz sergisi"),TEXT("Sivil prototipler")};
+    for(int32 Group=0;Group<4;++Group)
     {
-        const int32 First=Category, Second=Category+3;
-        const TCHAR* CategoryName=Category==0?TEXT("HAVA"):Category==1?TEXT("KARA"):TEXT("DENİZ");
-        Details->AddSlot().AutoHeight().Padding(0,3)
-        [SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().AutoWidth()
-            [SNew(SBox).WidthOverride(85)[SNew(STextBlock).Text(FText::FromString(CategoryName))]]
-            + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
-            [SNew(SButton).Text(FText::FromString(AGDisplayHangar::ModelName(First)))
-                .IsEnabled_Lambda([this,First](){return IsValid(Hangar.Get())&&Hangar->CurrentModel()!=First;})
-                .OnClicked_Lambda([this,First](){if(IsValid(Hangar.Get()))Hangar->SelectModel(First);return FReply::Handled();})]
-            + SHorizontalBox::Slot().AutoWidth()
-            [SNew(SButton).Text(FText::FromString(AGDisplayHangar::ModelName(Second)))
-                .IsEnabled_Lambda([this,Second](){return IsValid(Hangar.Get())&&Hangar->CurrentModel()!=Second;})
-                .OnClicked_Lambda([this,Second](){if(IsValid(Hangar.Get()))Hangar->SelectModel(Second);return FReply::Handled();})]];
+        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(GroupLabels[Group])).Font(FCoreStyle::GetDefaultFontStyle("Bold",16))];
+        for(int32 Offset=0;Offset<6;Offset+=2)
+        {
+            auto Row=SNew(SHorizontalBox);
+            for(int32 J=Offset;J<Offset+2;++J)
+            {
+                const int32 I=Groups[Group][J];if(I<0)continue;
+                Row->AddSlot().FillWidth(1).Padding(0,2,6,2)
+                [SNew(SButton).Text(FText::FromString(AGDisplayHangar::ModelName(I)))
+                    .IsEnabled_Lambda([this,I](){return IsValid(Hangar.Get())&&Hangar->CurrentModel()!=I;})
+                    .OnClicked_Lambda([this,I](){if(IsValid(Hangar.Get()))Hangar->SelectModel(I);return FReply::Handled();})];
+            }
+            Details->AddSlot().AutoHeight()[Row];
+        }
     }
+    Details->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Sergi modelleri: CC BY 4.0. Kaynaklar: Sketchfab; k.botond431, andertan, Jeyhun1985, HEAVYCLOUD, buh, SIpriv, 42manako, Uxman, Muhamad Mirza Arrafi. Model kredileri dağıtım paketindeki MODEL_CREDITS.md dosyasında.")))];
     Details->AddSlot().AutoHeight().Padding(0,8)
     [SNew(STextBlock).Text_Lambda([this](){return IsValid(Hangar.Get())?FText::FromString(FString(AGDisplayHangar::ModelName(Hangar->CurrentModel()))+TEXT(" | ")+AGDisplayHangar::ModelDescription(Hangar->CurrentModel())):FText::GetEmpty();})];
     Details->AddSlot().AutoHeight().Padding(0,6)
-    [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(IsValid(Hangar.Get())&&Hangar->IsImportedModel()?TEXT("Kaynak: Aktarılmış 3D model"):TEXT("Kaynak: Geometrik prototip"));})];
+    [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(IsValid(Hangar.Get())&&Hangar->IsImportedModel()?TEXT("Kaynak: Aktarılmış 3D model"):(IsValid(Hangar.Get())&&Hangar->CurrentModel()>=6?TEXT("Model henüz aktarılmadı"):TEXT("Kaynak: Geometrik prototip")));})];
     Details->AddSlot().AutoHeight().Padding(0,6)
     [SNew(SHorizontalBox)
         + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(STextBlock).Text(FText::FromString(TEXT("Model detay seviyesi")))] 
