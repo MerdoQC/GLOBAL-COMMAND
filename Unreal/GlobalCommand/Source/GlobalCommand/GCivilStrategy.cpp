@@ -302,6 +302,14 @@ bool FGCivilStrategy::Advance(FGCivilState& State)
     if (State.Farms < 1 || State.Farms > 100 || State.Workshops < 1 || State.Workshops > 100 ||
         State.Food < 0 || State.Materials < 0 || State.ConsumerGoods < 0 ||
         State.Food > MAX_int64-2000 || State.Materials > MAX_int64-2000 || State.ConsumerGoods > MAX_int64-2000) return false;
+    if (State.BuildQueue.Num()>5) return false;
+    int32 PendingFarms=0, PendingWorkshops=0;
+    for (const auto& Job : State.BuildQueue)
+    {
+        if (Job.DaysLeft<1 || Job.DaysLeft>(Job.bFarm?3:5)) return false;
+        if (Job.bFarm) ++PendingFarms; else ++PendingWorkshops;
+    }
+    if (State.Farms+PendingFarms>100 || State.Workshops+PendingWorkshops>100) return false;
     ++State.Day;
     State.Treasury += Income;
     State.Food += State.Farms*20;
@@ -309,16 +317,49 @@ bool FGCivilStrategy::Advance(FGCivilState& State)
     const int64 Output = FMath::Min<int64>(State.Materials/2, State.Workshops*5);
     State.Materials -= Output*2;
     State.ConsumerGoods += Output;
+    // One construction crew; production uses completed facilities only.
+    if (!State.BuildQueue.IsEmpty())
+    {
+        auto& Job=State.BuildQueue[0];
+        if (--Job.DaysLeft==0)
+        {
+            if (Job.bFarm) ++State.Farms; else ++State.Workshops;
+            State.BuildQueue.RemoveAt(0);
+        }
+    }
     return true;
+}
+
+bool FGCivilStrategy::CanBuild(const FGCivilState& State, bool bFarm)
+{
+    int32 Count=bFarm?State.Farms:State.Workshops;
+    for(const auto& Job:State.BuildQueue) if(Job.bFarm==bFarm) ++Count;
+    return Count>=1 && Count<100 && State.BuildQueue.Num()<5 &&
+        State.Treasury>=20000 && State.Materials>=50;
 }
 
 bool FGCivilStrategy::Build(FGCivilState& State, bool bFarm)
 {
-    int32& Level = bFarm ? State.Farms : State.Workshops;
-    if(Level<1 || Level>=100 || State.Treasury<20000 || State.Materials<50) return false;
+    if(!CanBuild(State,bFarm)) return false;
     State.Treasury-=20000;
     State.Materials-=50;
-    ++Level;
+    State.BuildQueue.Add(FGCivilBuildJob{bFarm,bFarm?3:5});
+    return true;
+}
+
+bool FGCivilStrategy::CancelBuild(FGCivilState& State,int32 Index)
+{
+    if(!State.BuildQueue.IsValidIndex(Index)) return false;
+    const auto& Job=State.BuildQueue[Index];
+    const int32 Duration=Job.bFarm?3:5;
+    if(Job.DaysLeft<1 || Job.DaysLeft>Duration) return false;
+    // Refund the unspent fraction; queued jobs have not spent any resources.
+    const int64 Money=20000LL*Job.DaysLeft/Duration;
+    const int64 Materials=50LL*Job.DaysLeft/Duration;
+    if(State.Treasury<0 || State.Materials<0 || State.Treasury>MAX_int64-Money || State.Materials>MAX_int64-Materials) return false;
+    State.Treasury+=Money;
+    State.Materials+=Materials;
+    State.BuildQueue.RemoveAt(Index);
     return true;
 }
 
