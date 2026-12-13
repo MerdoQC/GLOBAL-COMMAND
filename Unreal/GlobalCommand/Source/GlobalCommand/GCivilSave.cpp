@@ -10,6 +10,20 @@ namespace
 FString SavePath(){return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("SaveGames"),TEXT("CivilCampaign.gcs"));}
 constexpr int32 Magic=0x47435331, Version=1;
 constexpr int64 Limit=1000000000000000LL;
+// Check the serialized FString length before allowing allocation.
+bool ReadShortString(FMemoryReader& Ar,FString& Out)
+{
+    const int64 Pos=Ar.Tell();
+    if(Ar.TotalSize()-Pos<4)return false;
+    int32 Count=0;
+    Ar<<Count;
+    if(Ar.IsError()||Count < -64||Count > 64)return false;
+    const int64 Bytes=Count<0?int64(-Count)*2:int64(Count);
+    if(Bytes>Ar.TotalSize()-Ar.Tell())return false;
+    Ar.Seek(Pos);
+    Ar<<Out;
+    return !Ar.IsError();
+}
 void StateFields(FArchive& Ar,FGCivilState& S)
 {
     Ar<<S.Treasury<<S.Food<<S.Materials<<S.ConsumerGoods<<S.Farms<<S.Workshops;
@@ -90,19 +104,17 @@ bool FGCivilSave::LoadFrom(const FString& Path,TMap<FString,FGCivilState>& State
     TArray<uint8> Bytes;
     if(!FFileHelper::LoadFileToArray(Bytes,*Path)) return false;
     FMemoryReader Ar(Bytes,true);
-    Ar.SetMaxSerializeSize(1024);
     int32 M=0,V=0,Count=0; FString Selection;
     Ar<<M<<V<<Count;
     if(Ar.IsError()||M!=Magic||V!=Version) return false;
     auto Next=FGCivilStrategy::CreateCampaign();
     if(Count!=Next.Num()) return false;
-    Ar<<Selection;
-    if(Ar.IsError()||!Next.Contains(Selection)) return false;
+    if(!ReadShortString(Ar,Selection)||!Next.Contains(Selection)) return false;
     TSet<FString> Seen;
     int32 Day=0;
     for(int32 I=0;I<Count;++I)
     {
-        FString Code; Ar<<Code;
+        FString Code; if(!ReadShortString(Ar,Code))return false;
         auto* S=Next.Find(Code);
         if(Ar.IsError()||!S||Seen.Contains(Code)) return false;
         Seen.Add(Code);
@@ -124,7 +136,8 @@ bool FGCivilSave::LoadFrom(const FString& Path,TMap<FString,FGCivilState>& State
     for(int32 I=0;I<N;++I)
     {
         FString Key,A,B;int32 Trust=0;uint8 Agreement=0;
-        Ar<<Key<<Trust<<Agreement;
+        if(!ReadShortString(Ar,Key))return false;
+        Ar<<Trust<<Agreement;
         if(Ar.IsError()||Agreement>1||!Key.Split(TEXT("|"),&A,&B)||!NextDiplomacy.Restore(Next,A,B,Trust,Agreement==1)) return false;
     }
     if(Ar.IsError()||Ar.Tell()!=Ar.TotalSize()) return false;
