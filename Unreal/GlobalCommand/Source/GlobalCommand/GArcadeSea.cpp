@@ -109,8 +109,8 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         }
         Offset=Old-Center;Speed=0.f;Throttle=0.f;
     }
-    if(Integrity<=0.f&&bActive){bActive=false;OnMissionChanged.ExecuteIfBound();}
     const bool WasActive=bActive;
+    if(Integrity<=0.f&&bActive){bActive=false;OnMissionChanged.ExecuteIfBound();}
     SetActorLocation(Center+Offset);
     SetActorRotation(Facing);
     UpdateMission(DeltaSeconds,Old,GetActorLocation());
@@ -144,7 +144,7 @@ void AGArcadeSea::AnimateHull(float Dt,float Turn)
 }
 void AGArcadeSea::SelectModel(int32 Model)
 {
-    if(Model<0||Model>1) return;
+    if(Model<0||Model>1||bActive) return;
     ModelIndex=Model;
     const bool Large=ModelIndex==1;
     Hull->SetRelativeScale3D(Large?FVector(6.5,2.1,0.8):FVector(5.2,1.65,0.65));
