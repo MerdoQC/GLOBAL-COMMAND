@@ -37,7 +37,11 @@ private:
     FString CountryQuery;
     TSharedPtr<SVerticalBox> CountryList;
     void RefreshCountryList();
-    FString SelectedCode = TEXT("TR");
+    FString SelectedCode;
+    FString PendingCountry;
+    void PickCountry(const FString& Code);
+    TArray<FString> EventLog;
+    void RecordEvent(const FString& Message);
     FString Notice;
     TSharedPtr<SWidget> CommandWidget;
     TSharedPtr<SVerticalBox> Details;
