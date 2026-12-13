@@ -1,0 +1,39 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GDisplayHangar.generated.h"
+
+class UStaticMeshComponent;
+class USceneComponent;
+class USceneCaptureComponent2D;
+class UTextureRenderTarget2D;
+class UStaticMesh;
+class UMaterialInterface;
+
+// Standalone showroom for fictional civilian transport prototypes.
+UCLASS()
+class GLOBALCOMMAND_API AGDisplayHangar : public AActor
+{
+    GENERATED_BODY()
+public:
+    AGDisplayHangar();
+    void SelectModel(int32 Index);
+    void RotateModel(float Degrees);
+    void SetZoom(float Distance);
+    UTextureRenderTarget2D* Target() const { return RenderTarget; }
+protected:
+    virtual void BeginPlay() override;
+private:
+    UPROPERTY() TObjectPtr<USceneComponent> SceneRoot;
+    UPROPERTY() TObjectPtr<USceneComponent> ModelRoot;
+    UPROPERTY() TObjectPtr<USceneCaptureComponent2D> Capture;
+    UPROPERTY() TObjectPtr<UTextureRenderTarget2D> RenderTarget;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+    UPROPERTY() TObjectPtr<UStaticMesh> Cube;
+    UPROPERTY() TObjectPtr<UStaticMesh> Sphere;
+    UPROPERTY() TObjectPtr<UStaticMesh> Cylinder;
+    void Part(UStaticMesh* Mesh,FVector Location,FVector Scale,FRotator Rotation=FRotator::ZeroRotator);
+    void UpdateCapture();
+    float Distance=1100;
+    float ModelYaw=25;
+};
