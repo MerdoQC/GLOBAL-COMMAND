@@ -15,6 +15,7 @@ class AGArcadeSea;
 class AGArcadeGround;
 class AActor;
 class SVerticalBox;
+class SEditableTextBox;
 UCLASS()
 class GLOBALCOMMAND_API AGCommandController : public APlayerController
 {
@@ -27,6 +28,9 @@ private:
     FGSandbox Sandbox;
     bool bSandboxView=false;
     void ShowSandbox();
+    TSharedPtr<SEditableTextBox> SandboxConsole;
+    TSharedPtr<class IInputProcessor> SandboxInput;
+    bool OpenSandboxConsole();
     TArray<TSharedPtr<FString>> RegionOptions;
     FString RegionFilter;
     FString CountryQuery;
