@@ -1,4 +1,5 @@
 #include "GCommandController.h"
+#include "SGAetheriaMap.h"
 #include "GArcadeFlight.h"
 #include "GArcadeSea.h"
 #include "GArcadeGround.h"
@@ -1077,6 +1078,8 @@ void AGCommandController::ShowSandbox()
 {
     Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("AETHERIA REPUBLIC | Aether City"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",22))];
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Kurgusal ada • Normal kampanyadan bağımsız sandbox")))];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SBox).HeightOverride(300)[SNew(SGAetheriaMap)]];
+    Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Sarı: Aether City | Yeşil: sivil gelişim bölgeleri | Şematik harita")))];
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("Gün %d | Hazine %lld | Kaynak %lld | Tesis %d | Bekleyen %d | Araştırma %d"),Sandbox.Day,static_cast<long long>(Sandbox.Money),static_cast<long long>(Sandbox.Resources),Sandbox.Facilities,Sandbox.Pending,Sandbox.Research));})];
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("God Mode: %s | İnşaat: %s | Üretim: %s"),Sandbox.bGod?TEXT("Açık"):TEXT("Kapalı"),Sandbox.bInstantBuild?TEXT("Anında"):TEXT("Normal"),Sandbox.bInstantProduction?TEXT("Hızlı"):TEXT("Normal")));})];
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SButton).Text(FText::FromString(TEXT("Tesis kur"))).OnClicked_Lambda([this](){Notice=Sandbox.Build()?TEXT("İnşaat emri kabul edildi."):TEXT("Tesis sınırı veya kaynak yetersiz.");return FReply::Handled();})];
