@@ -18,10 +18,21 @@ public:
     float SpeedPercent() const { return Throttle; }
     float HeightPercent() const;
     void ResetFlight();
+    void StartChallenge();
+    static const TArray<FVector>& GateOffsets();
+    int32 GatesPassed() const { return NextGate; }
+    int32 Score() const { return NextGate*100; }
+    float TimeRemaining() const { return Remaining; }
+    bool ChallengeActive() const { return bChallenge; }
+    bool ChallengeWon() const { return bWon; }
     void CycleCamera();
     const TCHAR* CameraName() const;
     void SetDemoRoute(float Phase, float Radius);
 private:
+    int32 NextGate=0;
+    float Remaining=90.f;
+    bool bChallenge=false;
+    bool bWon=false;
     int32 CameraIndex=0;
     bool bDemoRoute=false;
     float DemoPhase=0.f;
