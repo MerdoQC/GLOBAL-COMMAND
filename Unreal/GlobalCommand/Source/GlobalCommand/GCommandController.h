@@ -41,6 +41,7 @@ private:
     void ShowTrade();
     FReply ExecuteTrade();
     FReply BuildFacility(bool bFarm);
+    FReply CancelFacility(int32 Index);
     TSharedPtr<SWidget> WorldGlobe;
     void Refresh();
     FReply Invest(EGCivilInvestment Field);
