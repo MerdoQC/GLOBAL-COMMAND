@@ -632,6 +632,23 @@ FReply AGCommandController::StartFlight()
              return FText::FromString(FString::Printf(TEXT("Oturum rekoru: %d | En iyi süre: %s | Başarılı görev: %d"),Flight->BestScore(Orbs),* (Best>0.f?FString::Printf(TEXT("%.1f sn"),Best):FString(TEXT("-"))),Flight->CompletedRuns()));
           })]
           + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Enerji düellosu"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartDuel();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SVerticalBox).Visibility_Lambda([this](){return IsValid(Flight.Get())&&Flight->IsDuel()?EVisibility::Visible:EVisibility::Collapsed;})
+            + SVerticalBox::Slot().AutoHeight()
+            [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Kalkan %d | Rakip %d | Şarj %d/3 | %d sn"),Flight->PlayerShield(),Flight->OpponentShield(),Flight->DuelCharge(),FMath::CeilToInt(Flight->DuelTime()))):FText::GetEmpty();})]
+            + SVerticalBox::Slot().AutoHeight()
+            [SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Flight.Get())?Flight->PlayerShield()/100.f:0.f;})]
+            + SVerticalBox::Slot().AutoHeight()
+            [SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Flight.Get())?Flight->OpponentShield()/100.f:0.f;})]
+            + SVerticalBox::Slot().AutoHeight()
+            [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(Flight->DuelMessage()):FText::GetEmpty();})]
+            + SVerticalBox::Slot().AutoHeight()
+            [SNew(SHorizontalBox)
+              + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Enerji"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->DuelChoice(0);return FReply::Handled();})]
+              + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Savunma"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->DuelChoice(1);return FReply::Handled();})]
+              + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Şarj"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->DuelChoice(2);return FReply::Handled();})]]]
+          + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Serbest uçuş"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->FreeFlight();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Parkuru başlat / yeniden dene"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartChallenge();return FReply::Handled();})]
