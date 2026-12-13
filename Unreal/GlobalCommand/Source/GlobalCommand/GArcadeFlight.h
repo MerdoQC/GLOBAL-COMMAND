@@ -21,14 +21,23 @@ public:
     void StartChallenge();
     static const TArray<FVector>& GateOffsets();
     int32 GatesPassed() const { return NextGate; }
-    int32 Score() const { return NextGate*100; }
+    int32 Score() const { return (bOrbs?Collected.Num():NextGate)*100; }
     float TimeRemaining() const { return Remaining; }
     bool ChallengeActive() const { return bChallenge; }
     bool ChallengeWon() const { return bWon; }
     void CycleCamera();
     const TCHAR* CameraName() const;
     void SetDemoRoute(float Phase, float Radius);
+    void SetShowFormation(bool Enabled) { bFormation=Enabled; }
+    void StartOrbChallenge();
+    bool IsOrbChallenge() const { return bOrbs; }
+    int32 OrbCount() const { return Collected.Num(); }
+    bool OrbCollected(int32 Index) const { return Collected.Contains(Index); }
+    static const TArray<FVector>& OrbOffsets();
 private:
+    bool bFormation=false;
+    bool bOrbs=false;
+    TSet<int32> Collected;
     int32 NextGate=0;
     float Remaining=90.f;
     bool bChallenge=false;
