@@ -435,11 +435,25 @@ void AGCommandController::ShowHangar()
     HangarBrush.ImageSize=FVector2D(960,540);
     HangarBrush.DrawAs=ESlateBrushDrawType::Image;
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Araç inceleme | Geometrik prototipler"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
-    Details->AddSlot().AutoHeight()
-    [SNew(SHorizontalBox)
-        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(SButton).Text(FText::FromString(TEXT("Hava"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SelectModel(0);return FReply::Handled();})]
-        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(SButton).Text(FText::FromString(TEXT("Kara"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SelectModel(1);return FReply::Handled();})]
-        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Deniz"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SelectModel(2);return FReply::Handled();})]];
+    for(int32 Category=0;Category<3;++Category)
+    {
+        const int32 First=Category, Second=Category+3;
+        const TCHAR* CategoryName=Category==0?TEXT("HAVA"):Category==1?TEXT("KARA"):TEXT("DENİZ");
+        Details->AddSlot().AutoHeight().Padding(0,3)
+        [SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth()
+            [SNew(SBox).WidthOverride(85)[SNew(STextBlock).Text(FText::FromString(CategoryName))]]
+            + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
+            [SNew(SButton).Text(FText::FromString(AGDisplayHangar::ModelName(First)))
+                .IsEnabled_Lambda([this,First](){return IsValid(Hangar.Get())&&Hangar->CurrentModel()!=First;})
+                .OnClicked_Lambda([this,First](){if(IsValid(Hangar.Get()))Hangar->SelectModel(First);return FReply::Handled();})]
+            + SHorizontalBox::Slot().AutoWidth()
+            [SNew(SButton).Text(FText::FromString(AGDisplayHangar::ModelName(Second)))
+                .IsEnabled_Lambda([this,Second](){return IsValid(Hangar.Get())&&Hangar->CurrentModel()!=Second;})
+                .OnClicked_Lambda([this,Second](){if(IsValid(Hangar.Get()))Hangar->SelectModel(Second);return FReply::Handled();})]];
+    }
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [SNew(STextBlock).Text_Lambda([this](){return IsValid(Hangar.Get())?FText::FromString(FString(AGDisplayHangar::ModelName(Hangar->CurrentModel()))+TEXT(" | ")+AGDisplayHangar::ModelDescription(Hangar->CurrentModel())):FText::GetEmpty();})];
     Details->AddSlot().AutoHeight().Padding(0,12)
     [SNew(SBox).MaxDesiredWidth(960).HeightOverride(480)[SNew(SImage).Image(&HangarBrush)]];
     Details->AddSlot().AutoHeight()
