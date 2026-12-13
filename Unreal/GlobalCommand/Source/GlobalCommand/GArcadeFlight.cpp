@@ -3,6 +3,7 @@
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
 #include "GArenaFX.h"
+#include "GArenaWeather.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -128,10 +129,13 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     }
     if(WasActive&&!bChallenge){UpdateRecords();GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));}
     GCArenaAudio::UpdateLoop(EngineLoop,Throttle,bEngineLoopAvailable);
+    WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
+    GCWeather::Update(Camera,WeatherClock,0);
     EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
     GCArenaFX::Pulse(CosmeticPulse,EffectPhase,Throttle,FVector(-230,0,0));
     SetActorLocation(New);
     SetActorRotation(Rotation);
+    if(!bImportedVisual)Wings->SetRelativeRotation(FRotator(0,0,Turn*3.f));
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bDuel)StartDuel();else if(bOrbs)StartOrbChallenge();else StartChallenge();}
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
 }
