@@ -743,9 +743,10 @@ FReply AGCommandController::StopFlight()
     if(FlightHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(FlightHUD.ToSharedRef());
     FlightHUD.Reset();
     UnPossess();
-    if(IsValid(Flight.Get())) Flight->Destroy();
+    SetViewTarget(this);
+    if(IsValid(Flight.Get())) { Flight->SetActorTickEnabled(false); Flight->Destroy(); }
     Flight=nullptr;
-    for(const auto& A:FlightArena) if(IsValid(A.Get())) A->Destroy();
+    for(const auto& A:FlightArena) if(IsValid(A.Get())) { A->SetActorTickEnabled(false); A->Destroy(); }
     FlightArena.Reset();
     if(CommandWidget.IsValid())
     {
@@ -947,9 +948,10 @@ FReply AGCommandController::StopSea()
     if(SeaHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(SeaHUD.ToSharedRef());
     SeaHUD.Reset();
     UnPossess();
-    if(IsValid(Sea.Get())) Sea->Destroy();
+    SetViewTarget(this);
+    if(IsValid(Sea.Get())) { Sea->SetActorTickEnabled(false); Sea->Destroy(); }
     Sea=nullptr;
-    for(const auto& A:SeaArena) if(IsValid(A.Get())) A->Destroy();
+    for(const auto& A:SeaArena) if(IsValid(A.Get())) { A->SetActorTickEnabled(false); A->Destroy(); }
     SeaArena.Reset();
     if(CommandWidget.IsValid())
     {
@@ -1093,9 +1095,10 @@ FReply AGCommandController::StopGround()
 {
     if(GroundHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(GroundHUD.ToSharedRef());
     GroundHUD.Reset();UnPossess();
-    if(IsValid(Ground.Get()))Ground->Destroy();
+    SetViewTarget(this);
+    if(IsValid(Ground.Get())) { Ground->SetActorTickEnabled(false); Ground->Destroy(); }
     Ground=nullptr;
-    for(const auto& A:GroundArena)if(IsValid(A.Get()))A->Destroy();
+    for(const auto& A:GroundArena) if(IsValid(A.Get())) { A->SetActorTickEnabled(false); A->Destroy(); }
     GroundArena.Reset();
     if(CommandWidget.IsValid()){CommandWidget->SetVisibility(EVisibility::Visible);FInputModeUIOnly Mode;Mode.SetWidgetToFocus(CommandWidget);SetInputMode(Mode);}
     bShowMouseCursor=true;Refresh();return FReply::Handled();
