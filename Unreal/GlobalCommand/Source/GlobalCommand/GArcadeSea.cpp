@@ -67,7 +67,7 @@ void AGArcadeSea::BeginPlay()
     Center=GetActorLocation();
     ResetBoat();
     RefreshVehicleVisual();
-    GCArenaAudio::InitLoop(EngineLoop,TEXT("SeaLoop"));
+    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("SeaLoop"));
 }
 void AGArcadeSea::ResetBoat()
 {
@@ -96,6 +96,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         return;
     }
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
+    const bool WasActive=bActive;
     if(Mode==3)TickFleetContest(DeltaSeconds);
     const auto Axis=[PC](FKey P,FKey N){return float(PC->IsInputKeyDown(P))-float(PC->IsInputKeyDown(N));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.65f,-0.35f,1.f);
@@ -122,15 +123,14 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         }
         Offset=Old-Center;Speed=0.f;Throttle=0.f;
     }
-    const bool WasActive=bActive;
-    if(Integrity<=0.f&&bActive){bActive=false;OnMissionChanged.ExecuteIfBound();}
+    if(Integrity<=0.f&&bActive){bActive=false;if(Mode==3)ContestNotice=TEXT("Gemi devre dışı");OnMissionChanged.ExecuteIfBound();}
     SetActorLocation(Center+Offset);
     SetActorRotation(Facing);
     UpdateMission(DeltaSeconds,Old,GetActorLocation());
     if(WasActive&&!bActive&&Mode!=3){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
     UpdateWake();
     AnimateHull(Dt,Turn);
-    GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),true);
+    GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
     if(PC->WasInputKeyJustPressed(EKeys::R)) { if(bRegatta) StartRegatta(RaceDifficulty); else if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else if(Mode==3) StartFleetContest(); else FreeSailing(); }
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
@@ -321,6 +321,7 @@ void AGArcadeSea::FleetChoice(int32 Choice)
     {
         bActive=false;bWon=ContestPoints>OpponentPoints;
         ContestNotice=bWon?TEXT("Kazandın"):ContestPoints==OpponentPoints?TEXT("Berabere"):TEXT("Rakip kazandı");
+        GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
         OnMissionChanged.ExecuteIfBound();
     }
 }
