@@ -1,5 +1,6 @@
 extends Node3D
 const StrategyCore = preload("res://systems/strategy_core.gd")
+const DataValidation = preload("res://systems/data_validation.gd")
 var money = 120000
 var facilities = {"Hangar":1,"Liman":1,"Fabrika":1,"Araştırma merkezi":1}
 var inventory = {"JET":1,"ROKET":2,"GEMI":1}
@@ -217,11 +218,14 @@ func choose_file(scenario: bool):
 					if d.get("relations",{}) is Dictionary: relations[k]=clampi(int(d.get("relations",{}).get(k,relations[k])),0,100)
 					if d.get("embargoes",{}) is Dictionary: embargoes[k]=bool(d.get("embargoes",{}).get(k,embargoes[k]))
 			else:
-				var incoming=d.get("headlines",[d])
-				if incoming is Array:
-					for h in incoming:
-						if h is Dictionary and h.has("headline") and h.has("date") and h.has("source"): headlines.append(h)
-			notice="Seçilen veri paketi işlendi."
+				var merged = DataValidation.merge_news(headlines, d)
+				if not merged.ok:
+					notice = "Geçersiz haber paketi; mevcut veriler korundu."
+					admin()
+					return
+				headlines = merged.items
+				notice = "%d yeni haber eklendi." % int(merged.added)
+			if scenario: notice="Seçilen kurgu paketi işlendi."
 		else: notice="Geçersiz JSON."
 		admin())
 	dialog.popup_centered_ratio(0.75)
@@ -230,7 +234,9 @@ func saves():
 	for i in range(1,4):
 		button("Yuva %d kaydet" % i, func(): slot=i; save_game(); notice="Kaydedildi."; saves())
 		button("Yuva %d yükle" % i, func():
-			if FileAccess.file_exists("user://save_%d.json" % i): slot=i; load_game(); notice="Yüklendi."
+			if FileAccess.file_exists("user://save_%d.json" % i):
+				slot=i
+				load_game()
 			else: notice="Boş kayıt yuvası."
 			saves())
 	button("Geri", menu)
@@ -241,9 +247,12 @@ func load_game():
 	var path="user://save_%d.json" % slot
 	if FileAccess.file_exists(path):
 		var d=JSON.parse_string(FileAccess.get_file_as_string(path))
-		if d is Dictionary:
+		if DataValidation.valid_save(d):
 			money=int(d.get("money",120000)); day=int(d.get("day",1)); research=int(d.get("research",0)); chosen=str(d.get("chosen","Nova")); reserves=int(d.get("reserves",1000))
 			facilities=d.get("facilities",facilities); inventory=d.get("inventory",inventory); orders=d.get("orders",[]); relations=d.get("relations",relations); embargoes=d.get("embargoes",embargoes); headlines=d.get("headlines",[]); fleet=int(inventory["JET"])
+			notice = "Kayıt yüklendi."
+		else:
+			notice = "Kayıt geçersiz; mevcut oyun verileri korundu."
 func scene_view():
 	clear_ui()
 	world=Node3D.new(); add_child(world)
