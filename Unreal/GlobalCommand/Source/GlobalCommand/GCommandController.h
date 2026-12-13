@@ -10,6 +10,7 @@
 class SWidget;
 class AGDisplayHangar;
 class AGArcadeFlight;
+class AGArcadeSea;
 class AActor;
 class SVerticalBox;
 UCLASS()
@@ -39,6 +40,11 @@ private:
     TSharedPtr<SWidget> FlightHUD;
     FReply StartFlight();
     FReply StopFlight();
+    UPROPERTY() TObjectPtr<AGArcadeSea> Sea;
+    UPROPERTY() TArray<TObjectPtr<AActor>> SeaArena;
+    TSharedPtr<SWidget> SeaHUD;
+    FReply StartSea();
+    FReply StopSea();
     bool bWorldView = false;
     bool bEconomyView = false;
     bool bTradeView = false;
