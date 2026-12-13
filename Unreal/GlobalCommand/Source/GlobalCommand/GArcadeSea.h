@@ -73,6 +73,7 @@ private:
     bool bEngineLoopAvailable=false;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CosmeticPulse;
     float EffectPhase=0.f;
+    float WeatherClock=0.f;
 
     void RefreshVehicleVisual();
     UPROPERTY() TObjectPtr<USceneComponent> BoatRoot;
