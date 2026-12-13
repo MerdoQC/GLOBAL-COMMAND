@@ -1,4 +1,5 @@
 #include "GCommandController.h"
+#include "GCivilSave.h"
 #include "SGWorldGlobe.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -58,6 +59,10 @@ void AGCommandController::BeginPlay()
                             const auto* State = Campaign.Find(SelectedCode);
                             return State ? FText::FromString(FString::Printf(TEXT("Gün %d     |     Hazine: %lld     |     Gelir: +%lld / gün"), State->Day, static_cast<long long>(State->Treasury), static_cast<long long>(FGCivilStrategy::DailyIncome(*State)))) : FText::GetEmpty();
                         }) ]
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
+                    [ SNew(SButton).Text(FText::FromString(TEXT("Kaydet"))).OnClicked(this,&AGCommandController::SaveCampaign) ]
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
+                    [ SNew(SButton).Text(FText::FromString(TEXT("Yükle"))).OnClicked(this,&AGCommandController::LoadCampaign) ]
                     + SHorizontalBox::Slot().AutoWidth()
                     [ SNew(SButton).Text(FText::FromString(TEXT("Sonraki gün  >"))).OnClicked(this,&AGCommandController::AdvanceDay) ]
                 ]
@@ -386,4 +391,22 @@ void AGCommandController::ShowDiplomacy()
     [ SNew(SButton).Text_Lambda([this](){return FText::FromString(Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement?TEXT("Ticaret anlaşmasını sonlandır"):TEXT("Ticaret anlaşması yap (%10 indirim)"));})
       .IsEnabled_Lambda([this](){return SelectedCode!=PartnerCode&&Campaign.Contains(PartnerCode)&&Diplomacy.Get(SelectedCode,PartnerCode).Trust>=70;})
       .OnClicked_Lambda([this](){const bool Enable=!Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement;Notice=Diplomacy.SetAgreement(Campaign,SelectedCode,PartnerCode,Enable)?TEXT("Anlaşma durumu güncellendi."):TEXT("İşlem reddedildi.");return FReply::Handled();}) ];
+}
+
+FReply AGCommandController::SaveCampaign()
+{
+    Notice=FGCivilSave::Save(Campaign,Diplomacy,SelectedCode)?TEXT("Oyun yerel olarak kaydedildi."):TEXT("Kayıt başarısız.");
+    return FReply::Handled();
+}
+
+FReply AGCommandController::LoadCampaign()
+{
+    if(FGCivilSave::Load(Campaign,Diplomacy,SelectedCode))
+    {
+        Notice=TEXT("Kayıt yüklendi.");
+        RefreshCountryList();
+        Refresh();
+    }
+    else Notice=TEXT("Geçerli kayıt bulunamadı. Mevcut oyun korundu.");
+    return FReply::Handled();
 }
