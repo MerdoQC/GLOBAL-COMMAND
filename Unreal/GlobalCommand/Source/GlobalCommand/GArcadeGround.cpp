@@ -58,6 +58,51 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     FVector P=GetActorLocation()-Center+Facing.Vector()*Speed*Dt;
     P.X=FMath::Clamp(P.X,-4500.0,4500.0); P.Y=FMath::Clamp(P.Y,-4500.0,4500.0); P.Z=0;
     SetActorLocation(Center+P);SetActorRotation(Facing);
+    UpdateGroundMission(DeltaSeconds,P);
     for(auto& W:Wheels) W->AddLocalRotation(FRotator(0,0,Speed*Dt*1.5f));
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
+    if(PC->WasInputKeyJustPressed(EKeys::R)){if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else FreeDrive();}
+}
+
+const TArray<FVector>& AGArcadeGround::Stops()
+{
+    static const TArray<FVector> Points={FVector(1200,0,0),FVector(2000,1700,0),FVector(-1000,2400,0),FVector(-2700,0,0)};
+    return Points;
+}
+FVector AGArcadeGround::Garage(){return FVector(-2300,-2200,0);}
+void AGArcadeGround::StartDelivery()
+{
+    ResetVehicle();Mission=1;Visited=0;Remaining=120.f;Condition=1.f;StopTime=0.f;bCargo=true;bActive=true;bWon=false;
+}
+void AGArcadeGround::StartTrial()
+{
+    ResetVehicle();Mission=2;Visited=0;Remaining=80.f;Condition=1.f;StopTime=0.f;bCargo=false;bActive=true;bWon=false;
+}
+void AGArcadeGround::FreeDrive()
+{
+    ResetVehicle();Mission=0;Visited=0;Remaining=0.f;Condition=1.f;StopTime=0.f;bCargo=false;bActive=false;bWon=false;
+}
+void AGArcadeGround::UpdateGroundMission(float Dt,const FVector& Offset)
+{
+    if(!bActive)return;
+    Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,Dt));
+    if(Remaining<=0.f){bActive=false;return;}
+    if(Mission==1)
+    {
+        // Abstract cargo condition penalty for leaving the marked play area.
+        if(FMath::Abs(Offset.X)>4100||FMath::Abs(Offset.Y)>4100)
+            Condition=FMath::Max(0.f,Condition-FMath::Clamp(Dt,0.f,0.1f)*0.15f);
+        if(Condition<=0.f){bActive=false;return;}
+        const bool Stopped=FVector::DistSquared(Offset,Garage())<FMath::Square(350.0)&&FMath::Abs(Speed)<40.f;
+        StopTime=Stopped?StopTime+FMath::Clamp(Dt,0.f,0.1f):0.f;
+        if(StopTime>=2.f){bCargo=false;Visited=1;bWon=true;bActive=false;}
+    }
+    else if(Mission==2&&Stops().IsValidIndex(Visited))
+    {
+        if(FVector::DistSquared(Offset,Stops()[Visited])<FMath::Square(300.0))
+        {
+            ++Visited;
+            if(Visited==Stops().Num()){bWon=true;bActive=false;}
+        }
+    }
 }
