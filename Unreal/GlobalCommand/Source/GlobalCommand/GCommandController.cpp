@@ -583,6 +583,9 @@ FReply AGCommandController::StartFlight()
         Demo->SetDemoRoute(float(I)*2.f*PI/3.f,1800.f+I*400.f);
         FlightArena.Add(Demo);
     }
+    // A separate fictional race opponent, hidden until a race is selected.
+    auto* Rival=GetWorld()->SpawnActor<AGArcadeFlight>(AGArcadeFlight::StaticClass(),Center,FRotator::ZeroRotator);
+    if(Rival){Rival->Tags.Add(TEXT("GCRaceRival"));Rival->SetActorHiddenInGame(true);FlightArena.Add(Rival);}
     CommandWidget->SetVisibility(EVisibility::Collapsed);
     Flight->OnChallengeUpdated.BindLambda([this]()
     {
@@ -590,6 +593,8 @@ FReply AGCommandController::StartFlight()
         for(const auto& A:FlightArena)
         {
             if(!IsValid(A.Get())) continue;
+            if(A->ActorHasTag(TEXT("GCRaceRival"))&&(Flight->IsOrbChallenge()||!Flight->ChallengeActive()||Flight->GatesPassed()==0))
+            {if(auto* R=Cast<AGArcadeFlight>(A.Get()))R->StopRaceRival();A->SetActorHiddenInGame(true);}
             for(int32 I=0;I<AGArcadeFlight::OrbOffsets().Num();++I)
                 if(A->ActorHasTag(FName(*FString::Printf(TEXT("GCOrb%d"),I))))
                     A->SetActorHiddenInGame(!Flight->IsOrbChallenge()||Flight->OrbCollected(I));
@@ -632,6 +637,19 @@ FReply AGCommandController::StartFlight()
           [SNew(SButton).Text(FText::FromString(TEXT("Parkuru başlat / yeniden dene"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartChallenge();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Küre toplama görevi"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartOrbChallenge();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){
+              for(const auto& A:FlightArena)
+                  if(IsValid(A.Get())&&A->ActorHasTag(TEXT("GCRaceRival")))
+                      if(auto* R=Cast<AGArcadeFlight>(A.Get());R&&R->IsRaceRival())
+                          return FText::FromString(FString::Printf(TEXT("Rakip: %s | Puan: %d | Bitiş: %.1f sn"),R->RivalStatus(),R->RivalScore(),R->RivalFinishTime()));
+              return FText::FromString(TEXT("Rakip yarışı: kapalı"));
+          })]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Kolay yarış"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get())){Flight->StartChallenge();for(const auto& A:FlightArena)if(IsValid(A.Get())&&A->ActorHasTag(TEXT("GCRaceRival")))if(auto* R=Cast<AGArcadeFlight>(A.Get())){R->StartRaceRival(0);R->SetActorHiddenInGame(false);}}return FReply::Handled();})]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Normal yarış"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get())){Flight->StartChallenge();for(const auto& A:FlightArena)if(IsValid(A.Get())&&A->ActorHasTag(TEXT("GCRaceRival")))if(auto* R=Cast<AGArcadeFlight>(A.Get())){R->StartRaceRival(1);R->SetActorHiddenInGame(false);}}return FReply::Handled();})]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Zor yarış"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get())){Flight->StartChallenge();for(const auto& A:FlightArena)if(IsValid(A.Get())&&A->ActorHasTag(TEXT("GCRaceRival")))if(auto* R=Cast<AGArcadeFlight>(A.Get())){R->StartRaceRival(2);R->SetActorHiddenInGame(false);}}return FReply::Handled();})]]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Senkronize gösteri uçuşu"))).OnClicked_Lambda([this](){for(const auto& A:FlightArena)if(auto* Demo=Cast<AGArcadeFlight>(A.Get()))Demo->SetShowFormation(true);return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
