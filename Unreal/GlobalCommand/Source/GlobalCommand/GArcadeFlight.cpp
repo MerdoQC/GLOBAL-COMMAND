@@ -38,7 +38,7 @@ void AGArcadeFlight::BeginPlay()
 }
 void AGArcadeFlight::ResetFlight()
 {
-    Throttle=0.5f; Heading=0; Pitch=0; Bank=0;
+    Throttle=0.5f; Heading=0; Pitch=0; Bank=0; Energy=1.f;
     SetActorLocation(ArenaCenter);
     SetActorRotation(FRotator::ZeroRotator);
 }
@@ -63,6 +63,9 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
     auto Axis=[PC](FKey Positive,FKey Negative){return float(PC->IsInputKeyDown(Positive))-float(PC->IsInputKeyDown(Negative));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.35f,0.f,1.f);
+    // Abstract arcade energy, independent of real aircraft systems.
+    Energy=FMath::Clamp(Energy+Dt*(Throttle>0.75f?-0.12f:0.08f),0.f,1.f);
+    if(Energy<=0.01f) Throttle=FMath::Min(Throttle,0.75f);
     const float Turn=Axis(EKeys::D,EKeys::A);
     Heading=FMath::UnwindDegrees(Heading+Turn*Dt*65.f);
     Pitch=FMath::Clamp(Pitch+Axis(EKeys::Up,EKeys::Down)*Dt*50.f,-35.f,35.f);
@@ -77,6 +80,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(Offset.Y<-4500) Offset.Y=4500;
     Offset.Z=FMath::Clamp(Offset.Z,-1200.0,1800.0);
     const FVector Old=GetActorLocation(), New=ArenaCenter+Offset;
+    const bool WasActive=bChallenge;
     if(bChallenge)
     {
         Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,DeltaSeconds));
@@ -101,6 +105,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
             }
         }
     }
+    if(WasActive&&!bChallenge) UpdateRecords();
     SetActorLocation(New);
     SetActorRotation(Rotation);
     if(PC->WasInputKeyJustPressed(EKeys::R)) StartChallenge();
@@ -168,5 +173,29 @@ void AGArcadeFlight::StartOrbChallenge()
     StartChallenge();
     bOrbs=true;
     Remaining=75.f;
+    OnChallengeUpdated.ExecuteIfBound();
+}
+
+void AGArcadeFlight::UpdateRecords()
+{
+    int32& Best=bOrbs?BestOrbScore:BestGateScore;
+    Best=FMath::Max(Best,Score());
+    if(bWon)
+    {
+        ++Wins;
+        float& Time=bOrbs?BestOrbTime:BestGateTime;
+        const float Elapsed=(bOrbs?75.f:90.f)-Remaining;
+        if(Time<=0.f||Elapsed<Time) Time=Elapsed;
+    }
+}
+void AGArcadeFlight::FreeFlight()
+{
+    bChallenge=false;
+    bWon=false;
+    bOrbs=false;
+    NextGate=0;
+    Collected.Reset();
+    Remaining=90.f;
+    ResetFlight();
     OnChallengeUpdated.ExecuteIfBound();
 }
