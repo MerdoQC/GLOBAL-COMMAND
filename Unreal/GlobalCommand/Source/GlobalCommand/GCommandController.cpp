@@ -649,6 +649,12 @@ FReply AGCommandController::StartFlight()
               + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Savunma"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->DuelChoice(1);return FReply::Handled();})]
               + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Şarj"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->DuelChoice(2);return FReply::Handled();})]]]
           + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Aero A-%d | %s"),Flight->AircraftModel()==0?100:200,Flight->HasImportedVisual()?TEXT("Detaylı model"):TEXT("Geometrik prototip"))):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Aero A-100"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&!Flight->ChallengeActive()&&!Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->SelectAircraft(0);return FReply::Handled();})]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Aero A-200"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&!Flight->ChallengeActive()&&!Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->SelectAircraft(1);return FReply::Handled();})]]
+          + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Serbest uçuş"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->FreeFlight();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Parkuru başlat / yeniden dene"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartChallenge();return FReply::Handled();})]
@@ -804,7 +810,7 @@ FReply AGCommandController::StartSea()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Kamera: "))+Sea->CameraName()):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Gemi: "))+Sea->ModelName()):FText::GetEmpty();})]
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Gemi: "))+Sea->ModelName()+TEXT(" | ")+(Sea->HasImportedVisual()?TEXT("Detaylı model"):TEXT("Geometrik prototip"))):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SHorizontalBox)
              + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
@@ -953,6 +959,7 @@ FReply AGCommandController::StartGround()
             if(!IsValid(Ground.Get()))return FText::GetEmpty();
             return FText::FromString(FString::Printf(TEXT("%s | %s | Puan %d | Çarpışma %d"),Ground->VehicleName(),Ground->OnRoad()?TEXT("Yol"):TEXT("Arazi"),Ground->Score(),Ground->CollisionCount()));
         })]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){return IsValid(Ground.Get())?FText::FromString(Ground->HasImportedVisual()?TEXT("Detaylı model"):TEXT("Geometrik prototip")):FText::GetEmpty();})]
         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Araç kondisyonu")))]
         + SVerticalBox::Slot().AutoHeight()[SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Ground.Get())?Ground->VehicleCondition():0.f;})]
         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){
