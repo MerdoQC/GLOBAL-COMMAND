@@ -24,9 +24,10 @@ void AGCommandController::BeginPlay()
         RegionOptions.Add(MakeShared<FString>(Region));
     WorldGlobe = SNew(SGWorldGlobe).OnCountryPicked_Lambda([this](const FString& Code)
     {
-        if (Campaign.Contains(Code))
+        const FString EntityCode=FGCivilStrategy::ResolveEntity(Code);
+        if (Campaign.Contains(EntityCode))
         {
-            SelectedCode=Code;
+            SelectedCode=EntityCode;
             Notice.Reset();
             Refresh();
         }
@@ -123,14 +124,22 @@ void AGCommandController::RefreshCountryList()
     if (!CountryList.IsValid()) return;
     CountryList->ClearChildren();
     TArray<const FGCivilCountry*> Matches;
-    for (const auto& Country : FGCivilStrategy::Countries())
+    for (const auto& Country : FGCivilStrategy::PlayableEntities())
     {
         if (!RegionFilter.IsEmpty() && !Country.Region.Contains(RegionFilter)) continue;
-        if (!CountryQuery.IsEmpty() && !Country.Name.Contains(CountryQuery) && !Country.Code.Contains(CountryQuery) && !Country.Capital.Contains(CountryQuery)) continue;
+        if (!CountryQuery.IsEmpty() && !Country.Name.Contains(CountryQuery) && !Country.Code.Contains(CountryQuery) && !Country.Capital.Contains(CountryQuery))
+        {
+            bool bMemberMatch=false;
+            for (const auto& Member : FGCivilStrategy::Countries())
+                if (FGCivilStrategy::ResolveEntity(Member.Code)==Country.Code &&
+                    (Member.Name.Contains(CountryQuery)||Member.Code.Contains(CountryQuery)||Member.Capital.Contains(CountryQuery)))
+                { bMemberMatch=true; break; }
+            if (!bMemberMatch) continue;
+        }
         Matches.Add(&Country);
     }
     Matches.Sort([](const FGCivilCountry& A,const FGCivilCountry& B){ return A.Name < B.Name; });
-    CountryList->AddSlot().AutoHeight().Padding(2,6)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d ülke"),Matches.Num())))];
+    CountryList->AddSlot().AutoHeight().Padding(2,6)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d yönetim birimi"),Matches.Num())))];
     for (const auto* Country : Matches)
     {
         const FString Code = Country->Code;
@@ -149,13 +158,22 @@ void AGCommandController::Refresh()
     if (WorldGlobe.IsValid()) StaticCastSharedPtr<SGWorldGlobe>(WorldGlobe)->SetSelectedCountry(SelectedCode);
     const FGCivilState* State = Campaign.Find(SelectedCode);
     if (!State) return;
-    for (const auto& Country : FGCivilStrategy::Countries())
+    for (const auto& Country : FGCivilStrategy::PlayableEntities())
         if (Country.Code == SelectedCode)
         {
             Details->AddSlot().AutoHeight().Padding(0,8)
             [ SNew(STextBlock).Text(FText::FromString(Country.Name + TEXT(" | ") + Country.Capital + TEXT(" | ") + Country.Region)).Font(FCoreStyle::GetDefaultFontStyle("Bold",24)) ];
             break;
         }
+    const auto Members = FGCivilStrategy::CoalitionMembers(SelectedCode);
+    if (!Members.IsEmpty())
+    {
+        TArray<FString> Names;
+        for (const auto& Country : FGCivilStrategy::Countries())
+            if (Members.Contains(Country.Code)) Names.Add(Country.Name);
+        Details->AddSlot().AutoHeight().Padding(0,8)
+        [ SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Kurgusal koalisyon | Üyeler: ") + FString::Join(Names,TEXT(", ")))) ];
+    }
     if (bWorldView && WorldGlobe.IsValid())
     {
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Dünya | Tıkla: ülke seç · Sürükle: döndür · Tekerlek: yakınlaştır")))];
