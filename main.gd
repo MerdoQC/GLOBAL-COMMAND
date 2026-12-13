@@ -19,6 +19,7 @@ var day = 1
 var trust = 55
 var fleet = 1
 var research = 0
+var research_due: int = 0
 var score = 0
 var fuel = 100.0
 var flight = false
@@ -169,10 +170,17 @@ func advance_day():
 	reserves += 50
 	for delivered in StrategyCore.deliver(day, orders, inventory):
 		notice = str(delivered) + " teslim edildi."
+	if research_due > 0 and day >= research_due:
+		research += 1
+		research_due = 0
+		notice = "Araştırma tamamlandı: seviye %d" % research
 	fleet = inventory["JET"]
 func economy():
 	page("EKONOMİ")
-	label("Günlük gelir: %d kredi | Bekleyen sipariş: %d" % [12000+int(facilities["Fabrika"])*1500,orders.size()])
+	label("Günlük gelir: %d kredi | Bekleyen sipariş: %d" % [StrategyCore.daily_income(int(facilities["Fabrika"])),orders.size()])
+	for order in orders:
+		label("%s: %d gün kaldı" % [order.name,maxi(0,int(order.due)-day)],16)
+	if research_due > 0: label("Araştırma: %d gün kaldı" % maxi(0,research_due-day),16)
 	button("1 gün ilerlet", func(): advance_day(); economy())
 	button("7 gün ilerlet", func():
 		for i in range(7): advance_day()
@@ -224,9 +232,19 @@ func bases():
 func technology():
 	page("TEKNOLOJİ")
 	label("Seviye 1: Deniz keşif aracı | Seviye 2: Gelişmiş eğitim jeti")
-	button("Araştırma geliştir / 20000 kredi", func():
-		if money>=20000: money-=20000; research+=1
-		technology())
+	if research_due > 0:
+		label("Araştırma devam ediyor: %d gün kaldı." % maxi(0,research_due-day))
+	else:
+		var cost: int = 20000 + research * 5000
+		var duration: int = maxi(1, 5-int(facilities["Araştırma merkezi"]))
+		button("Araştırma başlat / %d kredi / %d gün" % [cost,duration], func():
+			if money >= cost and research_due == 0:
+				money -= cost
+				research_due = day + duration
+				notice = "Araştırma başlatıldı."
+			else:
+				notice = "Araştırma için bütçe yetersiz."
+			technology())
 	button("Geri", menu)
 func operations():
 	page("ENVANTER VE EĞİTİM ARENALARI")
@@ -291,7 +309,7 @@ func saves():
 	button("Geri", menu)
 func save_game():
 	var f=FileAccess.open("user://save_%d.json" % slot,FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"money":money,"day":day,"research":research,"chosen":chosen,"facilities":facilities,"inventory":inventory,"orders":orders,"reserves":reserves,"relations":relations,"embargoes":embargoes,"headlines":headlines}))
+	if f: f.store_string(JSON.stringify({"money":money,"day":day,"research":research,"research_due":research_due,"chosen":chosen,"facilities":facilities,"inventory":inventory,"orders":orders,"reserves":reserves,"relations":relations,"embargoes":embargoes,"headlines":headlines}))
 func load_game():
 	var path="user://save_%d.json" % slot
 	if FileAccess.file_exists(path):
@@ -299,6 +317,7 @@ func load_game():
 		if DataValidation.valid_save(d):
 			money=int(d.get("money",120000)); day=int(d.get("day",1)); research=int(d.get("research",0)); chosen=str(d.get("chosen","Nova")); reserves=int(d.get("reserves",1000))
 			facilities=d.get("facilities",facilities); inventory=d.get("inventory",inventory); orders=d.get("orders",[]); relations=d.get("relations",relations); embargoes=d.get("embargoes",embargoes); headlines=d.get("headlines",[]); fleet=int(inventory["JET"])
+			research_due = maxi(0,int(d.get("research_due",0)))
 			notice = "Kayıt yüklendi."
 		else:
 			notice = "Kayıt geçersiz; mevcut oyun verileri korundu."
