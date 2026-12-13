@@ -434,7 +434,7 @@ void AGCommandController::ShowHangar()
     HangarBrush.SetResourceObject(Hangar->Target());
     HangarBrush.ImageSize=FVector2D(960,540);
     HangarBrush.DrawAs=ESlateBrushDrawType::Image;
-    Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Araç inceleme | Geometrik prototipler"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
+    Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Araç inceleme | Model kataloğu"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
     for(int32 Category=0;Category<3;++Category)
     {
         const int32 First=Category, Second=Category+3;
@@ -454,6 +454,14 @@ void AGCommandController::ShowHangar()
     }
     Details->AddSlot().AutoHeight().Padding(0,8)
     [SNew(STextBlock).Text_Lambda([this](){return IsValid(Hangar.Get())?FText::FromString(FString(AGDisplayHangar::ModelName(Hangar->CurrentModel()))+TEXT(" | ")+AGDisplayHangar::ModelDescription(Hangar->CurrentModel())):FText::GetEmpty();})];
+    Details->AddSlot().AutoHeight().Padding(0,6)
+    [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(IsValid(Hangar.Get())&&Hangar->IsImportedModel()?TEXT("Kaynak: Aktarılmış 3D model"):TEXT("Kaynak: Geometrik prototip"));})];
+    Details->AddSlot().AutoHeight().Padding(0,6)
+    [SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(STextBlock).Text(FText::FromString(TEXT("Model detay seviyesi")))] 
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[SNew(SButton).Text(FText::FromString(TEXT("Otomatik"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SetDetailLevel(0);return FReply::Handled();})]
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[SNew(SButton).Text(FText::FromString(TEXT("Yüksek"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SetDetailLevel(1);return FReply::Handled();})]
+        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Düşük"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SetDetailLevel(3);return FReply::Handled();})]];
     Details->AddSlot().AutoHeight().Padding(0,12)
     [SNew(SBox).MaxDesiredWidth(960).HeightOverride(480)[SNew(SImage).Image(&HangarBrush)]];
     Details->AddSlot().AutoHeight()
