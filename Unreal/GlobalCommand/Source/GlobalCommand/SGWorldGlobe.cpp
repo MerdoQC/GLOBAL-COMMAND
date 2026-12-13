@@ -1,4 +1,5 @@
 #include "SGWorldGlobe.h"
+#include "GCivilStrategy.h"
 #include "Rendering/DrawElements.h"
 #include "Input/Reply.h"
 #include "Input/Events.h"
@@ -7,6 +8,46 @@
 
 namespace
 {
+// Approximate civilian atlas label positions, not territorial boundaries.
+struct FAtlasMarker { const TCHAR* Code; double Lat, Lon; };
+const FAtlasMarker Markers[] = {
+    {TEXT("AD"),42.5,1.5},
+    {TEXT("LI"),47.1,9.5},
+    {TEXT("SM"),43.9,12.5},
+    {TEXT("VA"),41.9,12.5},
+    {TEXT("CV"),15,-23.6},
+    {TEXT("KM"),-11.7,43.3},
+    {TEXT("ST"),0.3,6.7},
+    {TEXT("SC"),-4.6,55.5},
+    {TEXT("AG"),17.1,-61.8},
+    {TEXT("BB"),13.1,-59.6},
+    {TEXT("DM"),15.3,-61.4},
+    {TEXT("GD"),12.1,-61.7},
+    {TEXT("KN"),17.3,-62.7},
+    {TEXT("LC"),14,-61},
+    {TEXT("VC"),13.2,-61.2},
+    {TEXT("KI"),1.4,173},
+    {TEXT("MH"),7.1,171.4},
+    {TEXT("FM"),6.9,158.2},
+    {TEXT("NR"),-0.5,166.9},
+    {TEXT("PW"),7.5,134.6},
+    {TEXT("WS"),-13.8,-171.8},
+    {TEXT("TO"),-21.1,-175.2},
+    {TEXT("TV"),-8.5,179.2},
+    {TEXT("SG"),1.35,103.8},
+    {TEXT("BH"),26.1,50.5},
+    {TEXT("MT"),35.9,14.4},
+    {TEXT("MC"),43.7,7.4},
+    {TEXT("MV"),4.2,73.5},
+    {TEXT("MU"),-20.2,57.5}
+};
+bool ProjectMarker(const FAtlasMarker& M,double Yaw,double Pitch,FVector2D Center,double R,FVector2D& Out)
+{
+    const double Lat=FMath::DegreesToRadians(M.Lat), Lon=FMath::DegreesToRadians(M.Lon)+Yaw;
+    const double X=FMath::Cos(Lat)*FMath::Sin(Lon), Y=FMath::Sin(Lat), Z=FMath::Cos(Lat)*FMath::Cos(Lon);
+    Out=Center+FVector2D(X*R,-(Y*FMath::Cos(Pitch)-Z*FMath::Sin(Pitch))*R);
+    return Y*FMath::Sin(Pitch)+Z*FMath::Cos(Pitch)>0.05;
+}
 struct FBorderRing { FString Code; TArray<FIntPoint> Points; };
 const TArray<FBorderRing>& Borders()
 {
@@ -78,6 +119,18 @@ int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRec
     TArray<FVector2D> Rim;
     for(int32 I=0;I<=128;++I){const double A=I*2*PI/128;Rim.Add(Center+R*FVector2D(FMath::Cos(A),FMath::Sin(A)));}
     Line(Rim,FLinearColor(0.54f,0.66f,0.67f,1),1.5f);
+    ++Layer;
+    for(const auto& M:Markers)
+    {
+        FVector2D Position;
+        if(!ProjectMarker(M,Yaw,Pitch,Center,R,Position)) continue;
+        const FString Code=FGCivilStrategy::ResolveEntity(M.Code);
+        const bool Selected=Code==SelectedCountry;
+        const FLinearColor Color=Selected?FLinearColor(1,0.79f,0.25f,1):Code.Len()==3?FLinearColor(0.34f,0.75f,0.80f,1):FLinearColor(0.9f,0.9f,0.8f,1);
+        const double Half=Selected?6:4;
+        TArray<FVector2D> Diamond={Position+FVector2D(0,-Half),Position+FVector2D(Half,0),Position+FVector2D(0,Half),Position+FVector2D(-Half,0),Position+FVector2D(0,-Half)};
+        Line(Diamond,Color,2);
+    }
     return Layer;
 }
 FReply SGWorldGlobe::OnMouseButtonDown(const FGeometry&,const FPointerEvent& E)
@@ -95,7 +148,22 @@ FReply SGWorldGlobe::OnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
         const double R=FMath::Min(Size.X,Size.Y)*0.44*Zoom;
         if(R>0)
         {
-            const FVector2D P=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-Size*0.5)/R;
+            const FVector2D Local=G.AbsoluteToLocal(E.GetScreenSpacePosition());
+            FString MarkerCode;
+            double Best=100.0;
+            for(const auto& M:Markers)
+            {
+                FVector2D Position;
+                if(!ProjectMarker(M,Yaw,Pitch,Size*0.5,R,Position)) continue;
+                const double Distance=FVector2D::DistSquared(Local,Position);
+                if(Distance<Best){Best=Distance;MarkerCode=FGCivilStrategy::ResolveEntity(M.Code);}
+            }
+            if(!MarkerCode.IsEmpty())
+            {
+                OnCountryPicked.ExecuteIfBound(MarkerCode);
+                return FReply::Handled().ReleaseMouseCapture();
+            }
+            const FVector2D P=(Local-Size*0.5)/R;
             const double X=P.X, V=-P.Y, D=1-X*X-V*V;
             if(D>=0)
             {
