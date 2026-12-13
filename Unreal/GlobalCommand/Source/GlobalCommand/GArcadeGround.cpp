@@ -91,7 +91,7 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     UpdateGroundMission(DeltaSeconds,P);
     for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
-    if(PC->WasInputKeyJustPressed(EKeys::R)){if(bRally)StartRally(DifficultyIndex);else if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else FreeDrive();}
+    if(PC->WasInputKeyJustPressed(EKeys::R)){if(bRally)StartRally(DifficultyIndex);else if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else if(Mission==3)StartZoneContest();else FreeDrive();}
 }
 
 const TArray<FVector>& AGArcadeGround::Stops()
@@ -121,6 +121,7 @@ void AGArcadeGround::FreeDrive()
 void AGArcadeGround::UpdateGroundMission(float Dt,const FVector& Offset)
 {
     if(!bActive)return;
+    if(Mission==3){UpdateZoneContest(Dt,Offset);return;}
     if(Integrity<=0.f){bActive=false;return;}
     Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,Dt));
     if(Remaining<=0.f){bActive=false;return;}
@@ -156,6 +157,7 @@ bool AGArcadeGround::OnRoad() const
 }
 int32 AGArcadeGround::Score() const
 {
+    if(Mission==3)return ZonePoints;
     if(Mission==1)return bWon?FMath::RoundToInt(Condition*500.f):0;
     return Mission==2?FMath::Max(0,Visited*125-Impacts*15):0;
 }
@@ -211,5 +213,37 @@ void AGArcadeGround::TickRallyRival(float Dt)
     {
         ++RivalStop;
         if(RivalStop==Stops().Num()){RivalFinish=RivalElapsed;Speed=0.f;}
+    }
+}
+
+const TArray<FVector>& AGArcadeGround::ContestZones()
+{
+    static const TArray<FVector> Zones={FVector(1000,-1500,0),FVector(2700,700,0),FVector(-2100,2400,0)};
+    return Zones;
+}
+void AGArcadeGround::StartZoneContest()
+{
+    FreeDrive();Mission=3;Remaining=90.f;bActive=true;
+    ZonePoints=0;RivalPoints=0;RivalClock=0.f;StopTime=0.f;
+    ContestResult=TEXT("Renkli oyun alanlarında durarak puan kazan.");
+}
+void AGArcadeGround::UpdateZoneContest(float Dt,const FVector& Offset)
+{
+    // Fictional sport scoring zones, not a tactical or weapon simulation.
+    if(Integrity<=0.f){bActive=false;bWon=false;ContestResult=TEXT("Araç devre dışı");return;}
+    const float Elapsed=FMath::Min(Remaining,FMath::Max(0.f,Dt));
+    Remaining=FMath::Max(0.f,Remaining-Elapsed);
+    RivalClock+=Elapsed;
+    while(RivalClock>=12.f){RivalClock-=12.f;RivalPoints+=35;}
+    if(Remaining>0.f&&ContestZones().IsValidIndex(Visited))
+    {
+        const bool Inside=FVector::DistSquared2D(Offset,ContestZones()[Visited])<=FMath::Square(350.0);
+        StopTime=Inside&&FMath::Abs(Speed)<45.f?FMath::Min(3.f,StopTime+FMath::Min(Elapsed,0.1f)):0.f;
+        if(StopTime>=3.f){ZonePoints+=100;++Visited;StopTime=0.f;}
+    }
+    if(Remaining<=0.f||Visited==ContestZones().Num())
+    {
+        bActive=false;bWon=ZonePoints>RivalPoints;
+        ContestResult=bWon?TEXT("Kazandın"):ZonePoints==RivalPoints?TEXT("Berabere"):TEXT("Rakip kazandı");
     }
 }
