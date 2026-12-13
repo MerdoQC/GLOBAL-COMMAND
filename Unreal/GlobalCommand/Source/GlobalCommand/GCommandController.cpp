@@ -216,12 +216,28 @@ void AGCommandController::Refresh()
             [SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%s   |   Adet: %d"),Label,Level)))]
                 + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("İnşa et")))
-                    .ToolTipText(FText::FromString(TEXT("20.000 kredi + 50 hammadde")))
-                    .IsEnabled(Level<100 && State->Treasury>=20000 && State->Materials>=50)
+                    .ToolTipText(FText::FromString(TEXT("20.000 kredi + 50 hammadde; tarım 3 gün, imalat 5 gün")))
+                    .IsEnabled(FGCivilStrategy::CanBuild(*State,bFarm))
                     .OnClicked(this,&AGCommandController::BuildFacility,bFarm)]];
         };
         Facility(TEXT("Tarım tesisi"),State->Farms,true);
         Facility(TEXT("İmalat tesisi"),State->Workshops,false);
+        Details->AddSlot().AutoHeight().Padding(0,20,0,8)
+        [SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("İnşaat kuyruğu (%d/5)"),State->BuildQueue.Num()))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
+        int32 TotalDays=0;
+        for(int32 I=0;I<State->BuildQueue.Num();++I)
+        {
+            const auto& Job=State->BuildQueue[I];
+            TotalDays+=Job.DaysLeft;
+            Details->AddSlot().AutoHeight().Padding(0,5)
+            [SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1)
+                [SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d. %s | %s | Tamamlanma: %d gün"),I+1,Job.bFarm?TEXT("Tarım"):TEXT("İmalat"),I==0?TEXT("İnşaatta"):TEXT("Bekliyor"),TotalDays)))]
+                + SHorizontalBox::Slot().AutoWidth()
+                [SNew(SButton).Text(FText::FromString(TEXT("İptal"))).ToolTipText(FText::FromString(TEXT("Kalan iş oranında kaynak iadesi"))).OnClicked(this,&AGCommandController::CancelFacility,I)]];
+        }
+        if(State->BuildQueue.IsEmpty()) Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Bekleyen inşaat yok.")))];
+
         Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(FString::Printf(TEXT("Günlük kapasite: %d gıda, %d hammadde, en fazla %d tüketim ürünü."),State->Farms*20,10+State->Infrastructure/10,State->Workshops*5)))];
         return;
     }
@@ -265,7 +281,15 @@ FReply AGCommandController::Invest(EGCivilInvestment Field)
 FReply AGCommandController::BuildFacility(bool bFarm)
 {
     auto* State=Campaign.Find(SelectedCode);
-    Notice=State && FGCivilStrategy::Build(*State,bFarm)?TEXT("Tesis inşa edildi."):TEXT("İnşaat için kaynak yetersiz veya tesis sınırına ulaşıldı.");
+    Notice=State && FGCivilStrategy::Build(*State,bFarm)?TEXT("Tesis inşaat kuyruğuna eklendi."):TEXT("İnşaat için kaynak yetersiz veya tesis sınırına ulaşıldı.");
+    Refresh();
+    return FReply::Handled();
+}
+
+FReply AGCommandController::CancelFacility(int32 Index)
+{
+    auto* State=Campaign.Find(SelectedCode);
+    Notice=State&&FGCivilStrategy::CancelBuild(*State,Index)?TEXT("İnşaat iptal edildi; kalan kaynaklar iade edildi."):TEXT("İptal başarısız.");
     Refresh();
     return FReply::Handled();
 }
