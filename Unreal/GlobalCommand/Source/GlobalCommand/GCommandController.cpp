@@ -598,6 +598,19 @@ FReply AGCommandController::StartFlight()
              return FText::FromString(FString::Printf(TEXT("%s | %s %d/5 | Puan %d | Süre %d sn"),Status,Flight->IsOrbChallenge()?TEXT("Küre"):TEXT("Geçit"),Flight->IsOrbChallenge()?Flight->OrbCount():Flight->GatesPassed(),Flight->Score(),FMath::CeilToInt(Flight->TimeRemaining())));
           })]
           + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text(FText::FromString(TEXT("Arcade enerji")))]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Flight.Get())?Flight->EnergyPercent():0.f;})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){
+             if(!IsValid(Flight.Get())) return FText::GetEmpty();
+             const bool Orbs=Flight->IsOrbChallenge();
+             const float Best=Flight->BestTime(Orbs);
+             return FText::FromString(FString::Printf(TEXT("Oturum rekoru: %d | En iyi süre: %s | Başarılı görev: %d"),Flight->BestScore(Orbs),* (Best>0.f?FString::Printf(TEXT("%.1f sn"),Best):FString(TEXT("-"))),Flight->CompletedRuns()));
+          })]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Serbest uçuş"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->FreeFlight();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Parkuru başlat / yeniden dene"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartChallenge();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Küre toplama görevi"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartOrbChallenge();return FReply::Handled();})]
