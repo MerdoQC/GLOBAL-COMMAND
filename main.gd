@@ -1,4 +1,5 @@
 extends Node3D
+const StrategyCore = preload("res://systems/strategy_core.gd")
 var money = 120000
 var facilities = {"Hangar":1,"Liman":1,"Fabrika":1,"Araştırma merkezi":1}
 var inventory = {"JET":1,"ROKET":2,"GEMI":1}
@@ -96,13 +97,10 @@ func menu():
 	button("Kaydet ve çık", func(): save_game(); get_tree().quit())
 func advance_day():
 	day += 1
-	money += 12000 + int(facilities["Fabrika"])*1500
+	money += StrategyCore.daily_income(int(facilities["Fabrika"]))
 	reserves += 50
-	for o in orders.duplicate():
-		if int(o["due"]) <= day:
-			inventory[o["type"]] += 1
-			orders.erase(o)
-			notice = str(o["name"]) + " teslim edildi."
+	for delivered in StrategyCore.deliver(day, orders, inventory):
+		notice = str(delivered) + " teslim edildi."
 	fleet = inventory["JET"]
 func economy():
 	page("EKONOMİ")
@@ -130,10 +128,9 @@ func market():
 	for item in catalog:
 		label("%s | %s | %d kredi | %d gün | Teknoloji %d" % [item.name,item.seller,item.price,item.days,item.tech],17)
 		button("Sipariş ver: " + item.name, func():
-			if embargoes[item.seller] or relations[item.seller]<60:
-				notice = "Satış reddedildi: ticari güven veya ambargo."
-			elif money<item.price or research<item.tech:
-				notice = "Bütçe veya teknoloji yetersiz."
+			var error = StrategyCore.sale_error(item, money, research, relations, embargoes)
+			if not error.is_empty():
+				notice = error
 			else:
 				money -= item.price
 				orders.append({"name":item.name,"type":item.type,"due":day+item.days})
