@@ -16,6 +16,10 @@ public:
     AGArcadeSea();
     virtual void Tick(float DeltaSeconds) override;
     void ResetBoat();
+    float HullCondition() const { return Integrity; }
+    int32 ImpactCount() const { return Impacts; }
+    int32 BestCourseScore() const { return CourseRecord; }
+    int32 BestDockScore() const { return DockRecord; }
     void StartCourse();
     void StartDocking();
     void FreeSailing();
@@ -49,6 +53,8 @@ private:
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
     FVector Center=FVector::ZeroVector;
     float Throttle=0.f, Speed=0.f, Heading=0.f, WaveTime=0.f;
+    float Integrity=1.f, ImpactCooldown=0.f;
+    int32 Impacts=0, CourseRecord=0, DockRecord=0;
     int32 ModelIndex=0;
     int32 Mode=0, Passed=0;
     float Remaining=0.f, HoldTime=0.f;
