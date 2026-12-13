@@ -202,6 +202,48 @@ const TArray<FGCivilCountry>& FGCivilStrategy::Countries()
     return Rows;
 }
 
+namespace
+{
+struct FCoalition { FGCivilCountry Entity; TArray<FString> Members; };
+const TArray<FCoalition>& Coalitions()
+{
+    static const TArray<FCoalition> Data = {
+        {{TEXT("EMU"),TEXT("Avrupa Mikrodevletler Birliği"),TEXT("Ortak yönetim (kurgusal)"),TEXT("Avrupa")},{TEXT("AD"),TEXT("LI"),TEXT("SM"),TEXT("VA")}},
+        {{TEXT("AIA"),TEXT("Afrika Ada İttifakı"),TEXT("Ortak yönetim (kurgusal)"),TEXT("Afrika")},{TEXT("CV"),TEXT("KM"),TEXT("ST"),TEXT("SC")}},
+        {{TEXT("CBF"),TEXT("Karayip Federasyonu"),TEXT("Ortak yönetim (kurgusal)"),TEXT("Kuzey Amerika")},{TEXT("AG"),TEXT("BB"),TEXT("DM"),TEXT("GD"),TEXT("KN"),TEXT("LC"),TEXT("VC")}},
+        {{TEXT("PIC"),TEXT("Pasifik Adaları Konfederasyonu"),TEXT("Ortak yönetim (kurgusal)"),TEXT("Okyanusya")},{TEXT("KI"),TEXT("MH"),TEXT("FM"),TEXT("NR"),TEXT("PW"),TEXT("WS"),TEXT("TO"),TEXT("TV")}}
+    };
+    return Data;
+}
+}
+
+FString FGCivilStrategy::ResolveEntity(const FString& CountryCode)
+{
+    for (const auto& Group : Coalitions())
+        if (Group.Members.Contains(CountryCode)) return Group.Entity.Code;
+    return CountryCode;
+}
+
+TArray<FString> FGCivilStrategy::CoalitionMembers(const FString& EntityCode)
+{
+    for (const auto& Group : Coalitions())
+        if (Group.Entity.Code == EntityCode) return Group.Members;
+    return {};
+}
+
+const TArray<FGCivilCountry>& FGCivilStrategy::PlayableEntities()
+{
+    static const TArray<FGCivilCountry> Entities = []()
+    {
+        TArray<FGCivilCountry> Result;
+        for (const auto& Country : Countries())
+            if (ResolveEntity(Country.Code) == Country.Code) Result.Add(Country);
+        for (const auto& Group : Coalitions()) Result.Add(Group.Entity);
+        return Result;
+    }();
+    return Entities;
+}
+
 TMap<FString, FGCivilState> FGCivilStrategy::CreateCampaign()
 {
     TMap<FString, FGCivilState> Result;
@@ -214,7 +256,23 @@ TMap<FString, FGCivilState> FGCivilStrategy::CreateCampaign()
         State.Education = 40 + (Seed * 7) % 51;
         State.Infrastructure = 30 + (Seed * 11) % 61;
         State.Treasury = 100000 + (Seed * 13) % 400000;
-        Result.Add(Country.Code, State);
+        const FString Code = ResolveEntity(Country.Code);
+        if (FGCivilState* Existing = Result.Find(Code))
+        {
+            Existing->Treasury += State.Treasury;
+            Existing->Education += State.Education;
+            Existing->Infrastructure += State.Infrastructure;
+            Existing->Development += State.Development;
+        }
+        else Result.Add(Code, State);
+    }
+    for (const auto& Group : Coalitions())
+    {
+        auto& State = Result.FindChecked(Group.Entity.Code);
+        const int32 Count = Group.Members.Num();
+        State.Education /= Count;
+        State.Infrastructure /= Count;
+        State.Development /= Count;
     }
     return Result;
 }
