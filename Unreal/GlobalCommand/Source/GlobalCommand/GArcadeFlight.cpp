@@ -45,7 +45,7 @@ void AGArcadeFlight::BeginPlay()
     ArenaCenter=GetActorLocation();
     ResetFlight();
     RefreshVehicleVisual();
-    GCArenaAudio::InitLoop(EngineLoop,TEXT("FlightLoop"));
+    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("FlightLoop"));
 }
 void AGArcadeFlight::ResetFlight()
 {
@@ -119,7 +119,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
         }
     }
     if(WasActive&&!bChallenge){UpdateRecords();GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));}
-    GCArenaAudio::UpdateLoop(EngineLoop,Throttle,true);
+    GCArenaAudio::UpdateLoop(EngineLoop,Throttle,bEngineLoopAvailable);
     SetActorLocation(New);
     SetActorRotation(Rotation);
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bDuel)StartDuel();else if(bOrbs)StartOrbChallenge();else StartChallenge();}
