@@ -915,6 +915,8 @@ FReply AGCommandController::StartGround()
         Block(FVector(0,0,-67),FVector(9,90,0.06),FLinearColor(0.12f,0.13f,0.14f));
         for(const FVector& P:AGArcadeGround::Stops()) Block(P+FVector(0,0,-60),FVector(6,6,0.1),FLinearColor(0.8f,0.55f,0.1f));
         Block(AGArcadeGround::Garage()+FVector(0,0,-60),FVector(7,7,0.1),FLinearColor(0.15f,0.65f,0.25f));
+        for(const FVector& P:AGArcadeGround::ContestZones())
+            Block(P+FVector(0,0,-56),FVector(7,7,0.06),FLinearColor(0.12f,0.40f,0.85f));
         for(const FVector& O:AGArcadeGround::Obstacles())
             Block(O+FVector(0,0,20),FVector(3.5,3.5,1.8),FLinearColor(0.5f,0.35f,0.16f));
     }
@@ -954,7 +956,7 @@ FReply AGCommandController::StartGround()
         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Araç kondisyonu")))]
         + SVerticalBox::Slot().AutoHeight()[SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Ground.Get())?Ground->VehicleCondition():0.f;})]
         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){
-            return IsValid(Ground.Get())&&Ground->Mode()!=0&&!Ground->Active()&&!Ground->Won()?FText::FromString(Ground->FailureReason()):FText::GetEmpty();
+            return IsValid(Ground.Get())&&Ground->Mode()!=0&&Ground->Mode()!=3&&!Ground->Active()&&!Ground->Won()?FText::FromString(Ground->FailureReason()):FText::GetEmpty();
         })]
         + SVerticalBox::Slot().AutoHeight()
         [SNew(SHorizontalBox)
@@ -980,6 +982,15 @@ FReply AGCommandController::StartGround()
                 }
             return FText::FromString(TEXT("Rakip başlatılamadı"));
         })]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Bölge puan rekabeti"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartZoneContest();return FReply::Handled();})]
+        + SVerticalBox::Slot().AutoHeight()
+        [SNew(SVerticalBox).Visibility_Lambda([this](){return IsValid(Ground.Get())&&Ground->Mode()==3?EVisibility::Visible:EVisibility::Collapsed;})
+          + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){
+              if(!IsValid(Ground.Get()))return FText::GetEmpty();
+              return FText::FromString(FString::Printf(TEXT("Bölge %d/3 | Sen %d | Rakip %d"),Ground->ZoneIndex(),Ground->Score(),Ground->RivalZoneScore()));
+          })]
+          + SVerticalBox::Slot().AutoHeight()[SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Ground.Get())?Ground->ZoneHold():0.f;})]
+          + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){return IsValid(Ground.Get())?FText::FromString(Ground->ZoneResult()):FText::GetEmpty();})]]
         + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Serbest sürüş"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->FreeDrive();return FReply::Handled();})]
         + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopGround)]]];
     GEngine->GameViewport->AddViewportWidgetContent(GroundHUD.ToSharedRef(),30);
