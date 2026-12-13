@@ -6,6 +6,7 @@
 class USceneComponent;
 class UStaticMeshComponent;
 class UCameraComponent;
+class UAudioComponent;
 
 // Fictional civilian boat handling for an abstract game arena.
 UCLASS()
@@ -65,6 +66,7 @@ public:
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
     bool bImportedVisual=false;
+    UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
 
     void RefreshVehicleVisual();
     UPROPERTY() TObjectPtr<USceneComponent> BoatRoot;
