@@ -523,9 +523,10 @@ FReply AGCommandController::StartFlight()
     if(!IsValid(Flight.Get())) {Notice=TEXT("Uçuş arenası başlatılamadı.");return FReply::Handled();}
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if(Mesh)
     {
-        auto AddBlock=[this,Mesh,Center](FVector Offset,FVector Scale)
+        auto AddBlock=[this,Mesh,Center,Base](FVector Offset,FVector Scale,FLinearColor Color=FLinearColor(0.32f,0.37f,0.32f))
         {
             auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(Center+Offset,FRotator::ZeroRotator);
             if(!A) return;
@@ -533,15 +534,18 @@ FReply AGCommandController::StartFlight()
             C->SetMobility(EComponentMobility::Movable);
             C->SetStaticMesh(Mesh);
             C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            if(Base){if(auto* M=UMaterialInstanceDynamic::Create(Base,C)){M->SetVectorParameterValue(TEXT("Color"),Color);C->SetMaterial(0,M);}}
             A->SetActorScale3D(Scale);
             FlightArena.Add(A);
         };
-        AddBlock(FVector(0,0,-1500),FVector(100,100,1));
-        for(int32 I=-4;I<=4;++I)
-        {
-            AddBlock(FVector(I*1000,0,-1440),FVector(0.2,98,0.1));
-            AddBlock(FVector(0,I*1000,-1440),FVector(98,0.2,0.1));
-        }
+        AddBlock(FVector(0,0,-1500),FVector(150,150,1),FLinearColor(.22f,.30f,.21f));
+        AddBlock(FVector(0,0,-1435),FVector(85,12,.10),FLinearColor(.09f,.11f,.12f));
+        for(int32 I=-7;I<=7;++I)
+            AddBlock(FVector(I*520,0,-1428),FVector(2.8,.18,.025),FLinearColor(.80f,.80f,.73f));
+        for(float Side:{-1.f,1.f})
+            for(int32 I=0;I<5;++I)
+                AddBlock(FVector(-3500+I*1700,Side*5700,-1250),FVector(12,12,5),FLinearColor(.18f,.24f,.18f));
+
         for(float X:{-4200.f,4200.f}) for(float Y:{-4200.f,4200.f})
             AddBlock(FVector(X,Y,-1180),FVector(0.6,0.6,5));
         // Visible checkpoint frames. Decorative only; scoring uses the pawn's ordered checkpoint logic.
@@ -755,6 +759,19 @@ FReply AGCommandController::StartSea()
         Block(FVector(-3600,-3600,280),FVector(1.8,1.8,0.5),FLinearColor(0.85f,0.48f,0.12f));
         for(const FVector& P:AGArcadeSea::CoursePoints())
             Block(P+FVector(0,0,30),FVector(0.45,0.45,1.4),FLinearColor(0.95f,0.65f,0.1f));
+        // Decorative shallow-water bands, beyond the navigable play area.
+        for(int32 I=0;I<4;++I)
+        {
+            Block(FVector(0,-5200-I*520,-29),FVector(145,5,.018),FLinearColor(.035f+.012f*I,.15f+.025f*I,.24f+.025f*I));
+            Block(FVector(-5200-I*520,0,-28),FVector(5,100,.018),FLinearColor(.035f+.012f*I,.15f+.025f*I,.24f+.025f*I));
+        }
+        for(int32 I=0;I<5;++I)
+        {
+            const float X=-1400.f+I*700.f;
+            Block(FVector(X,4850,140),FVector(5.5,3.5,2.8),FLinearColor(.28f,.33f,.36f));
+            Block(FVector(X,4850,286),FVector(5.8,3.8,.15),FLinearColor(.12f,.15f,.17f));
+            Block(FVector(X,4668,100),FVector(2.7,.08,1.5),FLinearColor(.09f,.12f,.14f));
+        }
         const FVector Dock=AGArcadeSea::DockPoint();
         for(float Side:{-1.f,1.f})
         {
@@ -919,6 +936,20 @@ FReply AGCommandController::StartGround()
         Block(FVector(0,0,-120),FVector(100,100,1),FLinearColor(0.27f,0.31f,0.22f));
         Block(FVector(0,0,-67),FVector(90,9,0.06),FLinearColor(0.12f,0.13f,0.14f));
         Block(FVector(0,0,-67),FVector(9,90,0.06),FLinearColor(0.12f,0.13f,0.14f));
+        // Road markings and perimeter scenery stay outside the scoring/collision areas.
+        for(int32 I=-8;I<=8;++I)
+        {
+            if(I==0)continue;
+            Block(FVector(I*500,0,-61),FVector(2.5,.10,.025),FLinearColor(.78f,.76f,.62f));
+            Block(FVector(0,I*500,-61),FVector(.10,2.5,.025),FLinearColor(.78f,.76f,.62f));
+        }
+        for(float Side:{-1.f,1.f})
+            for(int32 I=0;I<6;++I)
+            {
+                const float X=-4000.f+I*1600.f;
+                Block(FVector(X,Side*5100,110),FVector(9,7,3.6),FLinearColor(.33f,.35f,.31f));
+                Block(FVector(X,Side*5100,300),FVector(9.4,7.4,.22),FLinearColor(.15f,.18f,.19f));
+            }
         for(const FVector& P:AGArcadeGround::Stops()) Block(P+FVector(0,0,-60),FVector(6,6,0.1),FLinearColor(0.8f,0.55f,0.1f));
         Block(AGArcadeGround::Garage()+FVector(0,0,-60),FVector(7,7,0.1),FLinearColor(0.15f,0.65f,0.25f));
         for(const FVector& P:AGArcadeGround::ContestZones())
