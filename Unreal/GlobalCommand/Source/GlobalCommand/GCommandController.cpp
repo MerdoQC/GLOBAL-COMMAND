@@ -827,6 +827,8 @@ FReply AGCommandController::StartGround()
         Block(FVector(0,0,-67),FVector(9,90,0.06),FLinearColor(0.12f,0.13f,0.14f));
         for(const FVector& P:AGArcadeGround::Stops()) Block(P+FVector(0,0,-60),FVector(6,6,0.1),FLinearColor(0.8f,0.55f,0.1f));
         Block(AGArcadeGround::Garage()+FVector(0,0,-60),FVector(7,7,0.1),FLinearColor(0.15f,0.65f,0.25f));
+        for(const FVector& O:AGArcadeGround::Obstacles())
+            Block(O+FVector(0,0,20),FVector(3.5,3.5,1.8),FLinearColor(0.5f,0.35f,0.16f));
     }
     CommandWidget->SetVisibility(EVisibility::Collapsed);
     Possess(Ground.Get());SetViewTarget(Ground.Get());
@@ -841,6 +843,19 @@ FReply AGCommandController::StartGround()
             const TCHAR* Status=Ground->Mode()==0?TEXT("Serbest sürüş"):Ground->Won()?TEXT("Tamamlandı"):Ground->Active()?TEXT("Devam ediyor"):TEXT("Başarısız");
             return FText::FromString(FString::Printf(TEXT("%s | Hız %d%% | Nokta %d | Süre %d sn"),Status,FMath::RoundToInt(Ground->SpeedPercent()*100),Ground->Progress(),FMath::CeilToInt(Ground->TimeLeft())));
         })]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){
+            if(!IsValid(Ground.Get()))return FText::GetEmpty();
+            return FText::FromString(FString::Printf(TEXT("%s | %s | Puan %d | Çarpışma %d"),Ground->VehicleName(),Ground->OnRoad()?TEXT("Yol"):TEXT("Arazi"),Ground->Score(),Ground->CollisionCount()));
+        })]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Araç kondisyonu")))]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Ground.Get())?Ground->VehicleCondition():0.f;})]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){
+            return IsValid(Ground.Get())&&Ground->Mode()!=0&&!Ground->Active()&&!Ground->Won()?FText::FromString(Ground->FailureReason()):FText::GetEmpty();
+        })]
+        + SVerticalBox::Slot().AutoHeight()
+        [SNew(SHorizontalBox)
+          + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[SNew(SButton).Text(FText::FromString(TEXT("Terra T-60"))).IsEnabled_Lambda([this](){return IsValid(Ground.Get())&&!Ground->Active();}).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->SelectVehicle(0);return FReply::Handled();})]
+          + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Terra T-80"))).IsEnabled_Lambda([this](){return IsValid(Ground.Get())&&!Ground->Active();}).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->SelectVehicle(1);return FReply::Handled();})]]
         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Yük kondisyonu")))]
         + SVerticalBox::Slot().AutoHeight()[SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Ground.Get())?Ground->CargoCondition():0.f;})]
         + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Teslimat görevi"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartDelivery();return FReply::Handled();})]
