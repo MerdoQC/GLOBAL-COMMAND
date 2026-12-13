@@ -4,9 +4,11 @@
 #include "GCivilStrategy.h"
 #include "GCivilDiplomacy.h"
 #include "Input/Reply.h"
+#include "Styling/SlateBrush.h"
 #include "GCommandController.generated.h"
 
 class SWidget;
+class AGDisplayHangar;
 class SVerticalBox;
 UCLASS()
 class GLOBALCOMMAND_API AGCommandController : public APlayerController
@@ -26,6 +28,10 @@ private:
     FString Notice;
     TSharedPtr<SWidget> CommandWidget;
     TSharedPtr<SVerticalBox> Details;
+    UPROPERTY() TObjectPtr<AGDisplayHangar> Hangar;
+    FSlateBrush HangarBrush;
+    bool bHangarView=false;
+    void ShowHangar();
     bool bWorldView = false;
     bool bEconomyView = false;
     bool bTradeView = false;
