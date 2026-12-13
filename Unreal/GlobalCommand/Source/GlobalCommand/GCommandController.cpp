@@ -526,6 +526,14 @@ FReply AGCommandController::StartFlight()
         }
         for(float X:{-4200.f,4200.f}) for(float Y:{-4200.f,4200.f})
             AddBlock(FVector(X,Y,-1180),FVector(0.6,0.6,5));
+        // Visible checkpoint frames. Decorative only; scoring uses the pawn's ordered checkpoint logic.
+        for(const FVector& Gate:AGArcadeFlight::GateOffsets())
+        {
+            AddBlock(Gate+FVector(0,-350,0),FVector(0.18,0.18,7));
+            AddBlock(Gate+FVector(0,350,0),FVector(0.18,0.18,7));
+            AddBlock(Gate+FVector(0,0,350),FVector(0.18,7,0.18));
+            AddBlock(Gate+FVector(0,0,-350),FVector(0.18,7,0.18));
+        }
     }
     // Decorative demonstration traffic follows predetermined circular paths.
     for(int32 I=0;I<3;++I)
@@ -547,9 +555,17 @@ FReply AGCommandController::StartFlight()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Hız: %d%%  |  Yükseklik: %d%%"),FMath::RoundToInt(Flight->SpeedPercent()*100),FMath::RoundToInt(Flight->HeightPercent()*100))):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S hız | A/D yön | Yukarı/Aşağı irtifa | C kamera | R sıfırla")))]
+          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S hız | A/D yön | Yukarı/Aşağı irtifa | C kamera | R parkuru başlat")))]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString(TEXT("Kamera: "))+Flight->CameraName()):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){
+             if(!IsValid(Flight.Get())) return FText::GetEmpty();
+             const TCHAR* Status=Flight->ChallengeWon()?TEXT("Tamamlandı"):Flight->ChallengeActive()?TEXT("Devam ediyor"):Flight->TimeRemaining()<=0?TEXT("Süre doldu"):TEXT("Serbest uçuş");
+             return FText::FromString(FString::Printf(TEXT("%s | Geçit %d/5 | Puan %d | Süre %d sn"),Status,Flight->GatesPassed(),Flight->Score(),FMath::CeilToInt(Flight->TimeRemaining())));
+          })]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Parkuru başlat / yeniden dene"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartChallenge();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get())) Flight->CycleCamera();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
