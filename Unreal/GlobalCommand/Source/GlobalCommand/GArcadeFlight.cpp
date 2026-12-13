@@ -62,6 +62,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     const auto* PC=Cast<APlayerController>(GetController());
     if(!PC) return;
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
+    TickDuel(DeltaSeconds);
     auto Axis=[PC](FKey Positive,FKey Negative){return float(PC->IsInputKeyDown(Positive))-float(PC->IsInputKeyDown(Negative));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.35f,0.f,1.f);
     // Abstract arcade energy, independent of real aircraft systems.
@@ -109,7 +110,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(WasActive&&!bChallenge) UpdateRecords();
     SetActorLocation(New);
     SetActorRotation(Rotation);
-    if(PC->WasInputKeyJustPressed(EKeys::R)){if(bOrbs)StartOrbChallenge();else StartChallenge();}
+    if(PC->WasInputKeyJustPressed(EKeys::R)){if(bDuel)StartDuel();else if(bOrbs)StartOrbChallenge();else StartChallenge();}
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
 }
 
@@ -154,6 +155,7 @@ const TArray<FVector>& AGArcadeFlight::GateOffsets()
 }
 void AGArcadeFlight::StartChallenge()
 {
+    bDuel=false;bDuelActive=false;
     ResetFlight();
     bOrbs=false;
     Collected.Reset();
@@ -191,6 +193,7 @@ void AGArcadeFlight::UpdateRecords()
 }
 void AGArcadeFlight::FreeFlight()
 {
+    bDuel=false;bDuelActive=false;
     bChallenge=false;
     bWon=false;
     bOrbs=false;
@@ -239,5 +242,44 @@ void AGArcadeFlight::TickRival(float Dt)
     {
         ++RivalGate;
         if(RivalGate>=GateOffsets().Num())RivalFinishedAt=RivalElapsed;
+    }
+}
+
+// A turn-based fictional shield minigame. No aiming, ballistic or real-world weapon model.
+void AGArcadeFlight::StartDuel()
+{
+    FreeFlight();
+    bDuel=true;bDuelActive=true;Shield=100;RivalShield=100;Charge=3;Round=0;
+    DuelRemaining=60.f;DuelCooldown=0.f;
+    DuelNotice=TEXT("Hamleni seç: enerji, savunma veya şarj.");
+}
+void AGArcadeFlight::TickDuel(float Dt)
+{
+    if(!bDuelActive)return;
+    DuelCooldown=FMath::Max(0.f,DuelCooldown-FMath::Max(0.f,Dt));
+    DuelRemaining=FMath::Max(0.f,DuelRemaining-FMath::Max(0.f,Dt));
+    if(DuelRemaining<=0.f)
+    {
+        bDuelActive=false;
+        DuelNotice=Shield>RivalShield?TEXT("Süre doldu: kazandın"):Shield<RivalShield?TEXT("Süre doldu: rakip kazandı"):TEXT("Berabere");
+    }
+}
+void AGArcadeFlight::DuelChoice(int32 Choice)
+{
+    if(!bDuelActive||DuelCooldown>0.f||Choice<0||Choice>2)return;
+    if(Choice==0&&Charge<=0){DuelNotice=TEXT("Enerji yetersiz. Şarj et.");return;}
+    ++Round;
+    DuelCooldown=1.f;
+    // Abstract opponent card chosen from a repeating three-state game rule.
+    const int32 Opponent=Round%3;
+    if(Choice==0){--Charge;RivalShield=FMath::Max(0,RivalShield-(Opponent==1?8:22));}
+    else if(Choice==2)Charge=FMath::Min(3,Charge+1);
+    if(Opponent==0)Shield=FMath::Max(0,Shield-(Choice==1?5:18));
+    if(Opponent==2)RivalShield=FMath::Min(100,RivalShield+5);
+    DuelNotice=FString::Printf(TEXT("Tur %d tamamlandı."),Round);
+    if(Shield==0||RivalShield==0)
+    {
+        bDuelActive=false;
+        DuelNotice=Shield==RivalShield?TEXT("Berabere"):RivalShield==0?TEXT("Kazandın"):TEXT("Rakip kazandı");
     }
 }
