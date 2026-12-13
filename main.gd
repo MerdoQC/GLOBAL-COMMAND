@@ -1,6 +1,8 @@
 extends Node3D
 const StrategyCore = preload("res://systems/strategy_core.gd")
 const DataValidation = preload("res://systems/data_validation.gd")
+const WorldEconomy = preload("res://systems/world_economy.gd")
+var world_economies: Dictionary = WorldEconomy.defaults()
 var money = 120000
 var facilities = {"Hangar":1,"Liman":1,"Fabrika":1,"Araştırma merkezi":1}
 var inventory = {"JET":1,"ROKET":2,"GEMI":1}
@@ -166,6 +168,7 @@ func menu():
 	dashboard_action(actions, "Kaydet ve çık", "Oturumu sonlandır", func(): save_game(); get_tree().quit())
 func advance_day():
 	day += 1
+	WorldEconomy.advance(world_economies, day)
 	money += StrategyCore.daily_income(int(facilities["Fabrika"]))
 	reserves += 50
 	for delivered in StrategyCore.deliver(day, orders, inventory):
@@ -188,7 +191,14 @@ func economy():
 	button("100 yakıt satın al / 1000 kredi", func():
 		if money >= 1000: money -= 1000; reserves += 100
 		economy())
+	button("Dünya ekonomilerini karşılaştır", world_economy_page)
 	button("Geri", menu)
+func world_economy_page():
+	page("DÜNYA EKONOMİLERİ / KURGUSAL")
+	for country in world_economies:
+		var state: Dictionary = world_economies[country]
+		label("%s | Hazine %d | Günlük gelir %d | Sanayi %d" % [country,state.treasury,state.income,state.industry],18)
+	button("Geri",economy)
 func diplomacy():
 	page("DİPLOMASİ / KURGUSAL DEVLETLER")
 	for name in relations:
@@ -309,7 +319,7 @@ func saves():
 	button("Geri", menu)
 func save_game():
 	var f=FileAccess.open("user://save_%d.json" % slot,FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"money":money,"day":day,"research":research,"research_due":research_due,"chosen":chosen,"facilities":facilities,"inventory":inventory,"orders":orders,"reserves":reserves,"relations":relations,"embargoes":embargoes,"headlines":headlines}))
+	if f: f.store_string(JSON.stringify({"money":money,"day":day,"research":research,"research_due":research_due,"world_economies":world_economies,"chosen":chosen,"facilities":facilities,"inventory":inventory,"orders":orders,"reserves":reserves,"relations":relations,"embargoes":embargoes,"headlines":headlines}))
 func load_game():
 	var path="user://save_%d.json" % slot
 	if FileAccess.file_exists(path):
@@ -318,6 +328,7 @@ func load_game():
 			money=int(d.get("money",120000)); day=int(d.get("day",1)); research=int(d.get("research",0)); chosen=str(d.get("chosen","Nova")); reserves=int(d.get("reserves",1000))
 			facilities=d.get("facilities",facilities); inventory=d.get("inventory",inventory); orders=d.get("orders",[]); relations=d.get("relations",relations); embargoes=d.get("embargoes",embargoes); headlines=d.get("headlines",[]); fleet=int(inventory["JET"])
 			research_due = maxi(0,int(d.get("research_due",0)))
+			world_economies = WorldEconomy.restore(d.get("world_economies"))
 			notice = "Kayıt yüklendi."
 		else:
 			notice = "Kayıt geçersiz; mevcut oyun verileri korundu."
@@ -393,6 +404,9 @@ func show_globe():
 func show_country_profile(country: String):
 	page("DEVLET PROFİLİ / "+country)
 	label("Kurgusal yönetim senaryosu",18)
+	var state: Dictionary = world_economies[country]
+	label("Sivil ekonomi | Hazine: %d | Günlük gelir: %d" % [state.treasury,state.income])
+	label("Nüfus: %d milyon | Sanayi seviyesi: %d" % [state.population,state.industry])
 	label("Ticari güven: %d / 100" % int(relations[country]))
 	label("Ticaret: "+("Kapalı" if embargoes[country] else "Açık"))
 	label("Bu seçim mevcut kayıtlı kaynakları değiştirmez.",16)
