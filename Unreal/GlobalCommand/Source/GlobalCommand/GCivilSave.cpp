@@ -1,0 +1,118 @@
+#include "GCivilSave.h"
+#include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
+#include "Serialization/MemoryWriter.h"
+#include "Serialization/MemoryReader.h"
+
+namespace
+{
+FString SavePath(){return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("SaveGames"),TEXT("CivilCampaign.gcs"));}
+constexpr int32 Magic=0x47435331, Version=1;
+constexpr int64 Limit=1000000000000000LL;
+void StateFields(FArchive& Ar,FGCivilState& S)
+{
+    Ar<<S.Treasury<<S.Food<<S.Materials<<S.ConsumerGoods<<S.Farms<<S.Workshops;
+    Ar<<S.Day<<S.Education<<S.Infrastructure<<S.Development;
+}
+bool Valid(const FGCivilState& S)
+{
+    if(S.Treasury<0||S.Treasury>Limit||S.Food<0||S.Food>Limit||S.Materials<0||S.Materials>Limit||S.ConsumerGoods<0||S.ConsumerGoods>Limit) return false;
+    if(S.Day<1||S.Day>=MAX_int32||S.Education<0||S.Education>100||S.Infrastructure<0||S.Infrastructure>100||S.Development<0||S.Development>100) return false;
+    if(S.Farms<1||S.Farms>100||S.Workshops<1||S.Workshops>100||S.BuildQueue.Num()>5) return false;
+    int32 Farms=S.Farms, Workshops=S.Workshops;
+    for(int32 I=0;I<S.BuildQueue.Num();++I)
+    {
+        const auto& J=S.BuildQueue[I];
+        const int32 Duration=J.bFarm?3:5;
+        if(J.DaysLeft<1||J.DaysLeft>Duration||(I>0&&J.DaysLeft!=Duration)) return false;
+        if(J.bFarm) ++Farms; else ++Workshops;
+    }
+    return Farms<=100&&Workshops<=100;
+}
+}
+bool FGCivilSave::Save(const TMap<FString,FGCivilState>& States,const FGCivilDiplomacy& Diplomacy,const FString& Selected)
+{
+    const auto& Entities=FGCivilStrategy::PlayableEntities();
+    if(States.Num()!=Entities.Num()||!States.Contains(Selected)) return false;
+    TArray<uint8> Bytes;
+    FMemoryWriter Ar(Bytes,true);
+    int32 M=Magic,V=Version,Count=Entities.Num();
+    FString Selection=Selected;
+    Ar<<M<<V<<Count<<Selection;
+    const int32 Day=States.FindChecked(Selected).Day;
+    for(const auto& E:Entities)
+    {
+        const auto* Original=States.Find(E.Code);
+        if(!Original||!Valid(*Original)||Original->Day!=Day) return false;
+        auto S=*Original;
+        FString Code=E.Code;
+        Ar<<Code;
+        StateFields(Ar,S);
+        int32 N=S.BuildQueue.Num(); Ar<<N;
+        for(auto& J:S.BuildQueue){uint8 Farm=J.bFarm?1:0;Ar<<Farm<<J.DaysLeft;}
+    }
+    int32 N=Diplomacy.Entries().Num();Ar<<N;
+    for(const auto& Pair:Diplomacy.Entries())
+    {
+        FString Key=Pair.Key;int32 Trust=Pair.Value.Trust;uint8 Agreement=Pair.Value.bTradeAgreement?1:0;
+        Ar<<Key<<Trust<<Agreement;
+    }
+    Ar.Close();
+    if(Ar.IsError()) return false;
+    const FString Path=SavePath(),Temp=Path+TEXT(".tmp");
+    IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true);
+    if(!FFileHelper::SaveArrayToFile(Bytes,*Temp)) return false;
+    // Keep the previous valid file if the temporary write fails.
+    if(IFileManager::Get().FileExists(*Path) && IFileManager::Get().Copy(*(Path+TEXT(".bak")),*Path,true)!=COPY_OK) return false;
+    return IFileManager::Get().Move(*Path,*Temp,true,true,false,true);
+}
+bool FGCivilSave::Load(TMap<FString,FGCivilState>& States,FGCivilDiplomacy& Diplomacy,FString& Selected)
+{
+    const FString Path=SavePath();
+    const int64 Size=IFileManager::Get().FileSize(*Path);
+    if(Size<=0||Size>2*1024*1024) return false;
+    TArray<uint8> Bytes;
+    if(!FFileHelper::LoadFileToArray(Bytes,*Path)) return false;
+    FMemoryReader Ar(Bytes,true);
+    Ar.SetMaxSerializeSize(1024);
+    int32 M=0,V=0,Count=0; FString Selection;
+    Ar<<M<<V<<Count;
+    if(Ar.IsError()||M!=Magic||V!=Version) return false;
+    auto Next=FGCivilStrategy::CreateCampaign();
+    if(Count!=Next.Num()) return false;
+    Ar<<Selection;
+    if(Ar.IsError()||!Next.Contains(Selection)) return false;
+    TSet<FString> Seen;
+    int32 Day=0;
+    for(int32 I=0;I<Count;++I)
+    {
+        FString Code; Ar<<Code;
+        auto* S=Next.Find(Code);
+        if(Ar.IsError()||!S||Seen.Contains(Code)) return false;
+        Seen.Add(Code);
+        StateFields(Ar,*S);
+        int32 N=0;Ar<<N;
+        if(Ar.IsError()||N<0||N>5) return false;
+        for(int32 J=0;J<N;++J)
+        {
+            uint8 Farm=0;int32 Remaining=0;Ar<<Farm<<Remaining;
+            if(Ar.IsError()||Farm>1) return false;
+            S->BuildQueue.Add(FGCivilBuildJob{Farm==1,Remaining});
+        }
+        if(!Valid(*S)||(Day!=0&&Day!=S->Day)) return false;
+        Day=S->Day;
+    }
+    FGCivilDiplomacy NextDiplomacy;
+    int32 N=0;Ar<<N;
+    if(Ar.IsError()||N<0||N>Count*(Count-1)/2) return false;
+    for(int32 I=0;I<N;++I)
+    {
+        FString Key,A,B;int32 Trust=0;uint8 Agreement=0;
+        Ar<<Key<<Trust<<Agreement;
+        if(Ar.IsError()||Agreement>1||!Key.Split(TEXT("|"),&A,&B)||!NextDiplomacy.Restore(Next,A,B,Trust,Agreement==1)) return false;
+    }
+    if(Ar.IsError()||Ar.Tell()!=Ar.TotalSize()) return false;
+    States=MoveTemp(Next);Diplomacy=MoveTemp(NextDiplomacy);Selected=MoveTemp(Selection);
+    return true;
+}
