@@ -89,9 +89,11 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().AutoHeight().Padding(0,24,0,8)
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("YÖNETİM"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",12)) ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bWorldView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bWorldView=false; bEconomyView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bWorldView=true; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bWorldView=true; bEconomyView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bEconomyView=true; bWorldView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -181,6 +183,36 @@ void AGCommandController::Refresh()
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Natural Earth 1:110m • Fiili sınırlar, genelleştirilmiş gösterim. Küçük ülkeler için sol listeyi kullan.")))];
         return;
     }
+    if (bEconomyView)
+    {
+        Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Kaynak stokları"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
+        auto StockRow=[this](const TCHAR* Label,int64 Value)
+        {
+            Details->AddSlot().AutoHeight().Padding(0,6)
+            [ SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text(FText::FromString(Label))]
+                + SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Text(FText::AsNumber(Value))] ];
+            Details->AddSlot().AutoHeight()[SNew(SSeparator)];
+        };
+        StockRow(TEXT("Gıda"),State->Food);
+        StockRow(TEXT("Hammadde"),State->Materials);
+        StockRow(TEXT("Tüketim ürünleri"),State->ConsumerGoods);
+        Details->AddSlot().AutoHeight().Padding(0,20,0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Üretim tesisleri"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
+        auto Facility=[this,State](const TCHAR* Label,int32 Level,bool bFarm)
+        {
+            Details->AddSlot().AutoHeight().Padding(0,6)
+            [SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%s   |   Adet: %d"),Label,Level)))]
+                + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("İnşa et")))
+                    .ToolTipText(FText::FromString(TEXT("20.000 kredi + 50 hammadde")))
+                    .IsEnabled(Level<100 && State->Treasury>=20000 && State->Materials>=50)
+                    .OnClicked(this,&AGCommandController::BuildFacility,bFarm)]];
+        };
+        Facility(TEXT("Tarım tesisi"),State->Farms,true);
+        Facility(TEXT("İmalat tesisi"),State->Workshops,false);
+        Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(FString::Printf(TEXT("Günlük kapasite: %d gıda, %d hammadde, en fazla %d tüketim ürünü."),State->Farms*20,10+State->Infrastructure/10,State->Workshops*5)))];
+        return;
+    }
     Details->AddSlot().AutoHeight().Padding(0,16,0,8)
     [ SNew(STextBlock).Text(FText::FromString(TEXT("Kalkınma yatırımları"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17)) ];
     Details->AddSlot().AutoHeight().Padding(0,0,0,12)
@@ -214,6 +246,14 @@ FReply AGCommandController::Invest(EGCivilInvestment Field)
 {
     auto* State = Campaign.Find(SelectedCode);
     Notice = State && FGCivilStrategy::Invest(*State, Field) ? TEXT("Yatırım tamamlandı.") : TEXT("Yatırım reddedildi.");
+    Refresh();
+    return FReply::Handled();
+}
+
+FReply AGCommandController::BuildFacility(bool bFarm)
+{
+    auto* State=Campaign.Find(SelectedCode);
+    Notice=State && FGCivilStrategy::Build(*State,bFarm)?TEXT("Tesis inşa edildi."):TEXT("İnşaat için kaynak yetersiz veya tesis sınırına ulaşıldı.");
     Refresh();
     return FReply::Handled();
 }
