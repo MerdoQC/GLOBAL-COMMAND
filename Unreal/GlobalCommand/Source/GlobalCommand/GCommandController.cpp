@@ -535,6 +535,28 @@ FReply AGCommandController::StartFlight()
             AddBlock(Gate+FVector(0,0,-350),FVector(0.18,7,0.18));
         }
     }
+    // Color-coded collectible orbs, separate from the checkpoint task.
+    UStaticMesh* OrbMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if(OrbMesh)
+    {
+        int32 OrbIndex=0;
+        for(const FVector& Offset:AGArcadeFlight::OrbOffsets())
+        {
+            auto* Orb=GetWorld()->SpawnActor<AStaticMeshActor>(Center+Offset,FRotator::ZeroRotator);
+            if(Orb)
+            {
+                auto* C=Orb->GetStaticMeshComponent();
+                C->SetMobility(EComponentMobility::Movable);
+                C->SetStaticMesh(OrbMesh);
+                C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Orb->SetActorScale3D(FVector(2.5));
+                Orb->Tags.Add(FName(*FString::Printf(TEXT("GCOrb%d"),OrbIndex)));
+                Orb->SetActorHiddenInGame(true);
+                FlightArena.Add(Orb);
+            }
+            ++OrbIndex;
+        }
+    }
     // Decorative demonstration traffic follows predetermined circular paths.
     for(int32 I=0;I<3;++I)
     {
@@ -544,6 +566,17 @@ FReply AGCommandController::StartFlight()
         FlightArena.Add(Demo);
     }
     CommandWidget->SetVisibility(EVisibility::Collapsed);
+    Flight->OnChallengeUpdated.BindLambda([this]()
+    {
+        if(!IsValid(Flight.Get())) return;
+        for(const auto& A:FlightArena)
+        {
+            if(!IsValid(A.Get())) continue;
+            for(int32 I=0;I<AGArcadeFlight::OrbOffsets().Num();++I)
+                if(A->ActorHasTag(FName(*FString::Printf(TEXT("GCOrb%d"),I))))
+                    A->SetActorHiddenInGame(!Flight->IsOrbChallenge()||Flight->OrbCollected(I));
+        }
+    });
     Possess(Flight.Get());
     SetViewTarget(Flight.Get());
     SAssignNew(FlightHUD,SVerticalBox)
@@ -562,10 +595,16 @@ FReply AGCommandController::StartFlight()
           [SNew(STextBlock).Text_Lambda([this](){
              if(!IsValid(Flight.Get())) return FText::GetEmpty();
              const TCHAR* Status=Flight->ChallengeWon()?TEXT("Tamamlandı"):Flight->ChallengeActive()?TEXT("Devam ediyor"):Flight->TimeRemaining()<=0?TEXT("Süre doldu"):TEXT("Serbest uçuş");
-             return FText::FromString(FString::Printf(TEXT("%s | Geçit %d/5 | Puan %d | Süre %d sn"),Status,Flight->GatesPassed(),Flight->Score(),FMath::CeilToInt(Flight->TimeRemaining())));
+             return FText::FromString(FString::Printf(TEXT("%s | %s %d/5 | Puan %d | Süre %d sn"),Status,Flight->IsOrbChallenge()?TEXT("Küre"):TEXT("Geçit"),Flight->IsOrbChallenge()?Flight->OrbCount():Flight->GatesPassed(),Flight->Score(),FMath::CeilToInt(Flight->TimeRemaining())));
           })]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Parkuru başlat / yeniden dene"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartChallenge();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Küre toplama görevi"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->StartOrbChallenge();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Senkronize gösteri uçuşu"))).OnClicked_Lambda([this](){for(const auto& A:FlightArena)if(auto* Demo=Cast<AGArcadeFlight>(A.Get()))Demo->SetShowFormation(true);return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Bağımsız gösteri rotaları"))).OnClicked_Lambda([this](){for(const auto& A:FlightArena)if(auto* Demo=Cast<AGArcadeFlight>(A.Get()))Demo->SetShowFormation(false);return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get())) Flight->CycleCamera();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
