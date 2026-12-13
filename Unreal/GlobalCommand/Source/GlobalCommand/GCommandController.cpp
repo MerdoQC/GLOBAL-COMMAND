@@ -56,7 +56,7 @@ void AGCommandController::BeginPlay()
                     [ SNew(STextBlock).Text_Lambda([this]()
                         {
                             const auto* State = Campaign.Find(SelectedCode);
-                            return State ? FText::FromString(FString::Printf(TEXT("Gün %d     |     Hazine: %lld     |     Gelir: +%d / gün"), State->Day, static_cast<long long>(State->Treasury), 1000 + State->Development*50)) : FText::GetEmpty();
+                            return State ? FText::FromString(FString::Printf(TEXT("Gün %d     |     Hazine: %lld     |     Gelir: +%lld / gün"), State->Day, static_cast<long long>(State->Treasury), static_cast<long long>(FGCivilStrategy::DailyIncome(*State)))) : FText::GetEmpty();
                         }) ]
                     + SHorizontalBox::Slot().AutoWidth()
                     [ SNew(SButton).Text(FText::FromString(TEXT("Sonraki gün  >"))).OnClicked(this,&AGCommandController::AdvanceDay) ]
@@ -180,6 +180,7 @@ void AGCommandController::Refresh()
     const auto Members = FGCivilStrategy::CoalitionMembers(SelectedCode);
     if (!Members.IsEmpty())
     {
+        Details->AddSlot().AutoHeight().Padding(0,4)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("Ekonomik avantajlar: gelir +%d%% | gıda +%d%% | hammadde +%d%% | imalat +%d%%"),State->IncomeBonus,State->FoodBonus,State->MaterialsBonus,State->GoodsBonus)))];
         TArray<FString> Names;
         for (const auto& Country : FGCivilStrategy::Countries())
             if (Members.Contains(Country.Code)) Names.Add(Country.Name);
@@ -238,7 +239,7 @@ void AGCommandController::Refresh()
         }
         if(State->BuildQueue.IsEmpty()) Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Bekleyen inşaat yok.")))];
 
-        Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(FString::Printf(TEXT("Günlük kapasite: %d gıda, %d hammadde, en fazla %d tüketim ürünü."),State->Farms*20,10+State->Infrastructure/10,State->Workshops*5)))];
+        Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(FString::Printf(TEXT("Günlük kapasite: %d gıda, %d hammadde, en fazla %d tüketim ürünü."),FGCivilStrategy::DailyFood(*State),FGCivilStrategy::DailyMaterials(*State),FGCivilStrategy::DailyGoodsCapacity(*State))))];
         return;
     }
     Details->AddSlot().AutoHeight().Padding(0,16,0,8)
