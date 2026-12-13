@@ -27,6 +27,15 @@ private:
     TSharedPtr<SVerticalBox> Details;
     bool bWorldView = false;
     bool bEconomyView = false;
+    bool bTradeView = false;
+    TArray<TSharedPtr<FString>> TradePartners;
+    TArray<TSharedPtr<FString>> TradeProducts;
+    FString PartnerCode = TEXT("DE");
+    EGCivilResource TradeResource = EGCivilResource::Food;
+    int32 TradeQuantity = 10;
+    bool bSell = false;
+    void ShowTrade();
+    FReply ExecuteTrade();
     FReply BuildFacility(bool bFarm);
     TSharedPtr<SWidget> WorldGlobe;
     void Refresh();
