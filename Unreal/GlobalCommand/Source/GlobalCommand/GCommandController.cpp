@@ -108,9 +108,7 @@ void AGCommandController::BeginPlay()
         const FString EntityCode=FGCivilStrategy::ResolveEntity(Code);
         if (Campaign.Contains(EntityCode))
         {
-            bSandboxView=false;SelectedCode=EntityCode;
-            Notice.Reset();
-            Refresh();
+            PickCountry(EntityCode);
         }
         else Notice=TEXT("Bu harita bölgesi yönetim kataloğunda yok.");
     });
@@ -205,7 +203,7 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Kara arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartGround)) ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Aetheria | Sandbox"))).OnClicked_Lambda([this](){bSandboxView=true;Refresh();return FReply::Handled();}) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Aetheria | Sandbox"))).OnClicked_Lambda([this](){if(Campaign.Contains(SelectedCode)){bSandboxView=true;Refresh();}return FReply::Handled();}) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,12,0,8)
                             [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,10))
                                 .ButtonColorAndOpacity(FLinearColor(0.12f,0.36f,0.48f,1))
@@ -220,7 +218,7 @@ void AGCommandController::BeginPlay()
                                 .OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
                                 { return SNew(STextBlock).Text(FText::FromString(Item.IsValid()?*Item:FString())); })
                                 .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item,ESelectInfo::Type)
-                                { if(Item.IsValid()) { RegionFilter = *Item == TEXT("Tümü") ? FString() : *Item; RefreshCountryList(); } })
+                                { if(Item.IsValid()) { RegionFilter = *Item; RefreshCountryList(); } })
                                 [ SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(RegionFilter.IsEmpty()?TEXT("1. Bölge seçin"):RegionFilter); }) ]
                             ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
@@ -279,7 +277,7 @@ void AGCommandController::RefreshCountryList()
     TArray<const FGCivilCountry*> Matches;
     for (const auto& Country : FGCivilStrategy::PlayableEntities())
     {
-        if (!RegionFilter.IsEmpty() && !Country.Region.Contains(RegionFilter)) continue;
+        if (!RegionFilter.IsEmpty() && RegionFilter!=TEXT("Tümü") && !Country.Region.Contains(RegionFilter)) continue;
         if (!CountryQuery.IsEmpty() && !Country.Name.Contains(CountryQuery) && !Country.Code.Contains(CountryQuery) && !Country.Capital.Contains(CountryQuery))
         {
             bool bMemberMatch=false;
@@ -300,10 +298,25 @@ void AGCommandController::RefreshCountryList()
         [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(8,6)).Text(FText::FromString(Country->Name))
             .ToolTipText(FText::FromString(Code + TEXT(" | ") + Country->Capital))
             .ButtonColorAndOpacity_Lambda([this,Code](){ return SelectedCode==Code ? FLinearColor(0.48f,0.57f,0.36f,1) : FLinearColor::White; })
-            .OnClicked_Lambda([this,Code](){ bSandboxView=false;SelectedCode=Code; bCountryPanelOpen=false; Notice.Reset(); Refresh(); return FReply::Handled(); }) ];
+            .OnClicked_Lambda([this,Code](){ PickCountry(Code); return FReply::Handled(); }) ];
     }
 }
 
+void AGCommandController::PickCountry(const FString& Code)
+{
+    if(!Campaign.Contains(Code))return;
+    if(SelectedCode.IsEmpty()){PendingCountry=Code;bSandboxView=false;Refresh();return;}
+    PartnerCode=Code;
+    bCountryPanelOpen=false;
+    bSandboxView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bHangarView=false;bDiplomacyView=true;
+    Refresh();
+}
+void AGCommandController::RecordEvent(const FString& Message)
+{
+    const auto* State=Campaign.Find(SelectedCode);
+    EventLog.Insert(FString::Printf(TEXT("Gün %d | %s"),State?State->Day:1,*Message),0);
+    if(EventLog.Num()>40)EventLog.SetNum(40);
+}
 void AGCommandController::Refresh()
 {
     if (!Details.IsValid()) return;
@@ -312,7 +325,21 @@ void AGCommandController::Refresh()
     if(bSandboxView){if(IsValid(Hangar.Get()))Hangar->SetPreviewVisible(false);ShowSandbox();return;}
     if (WorldGlobe.IsValid()) StaticCastSharedPtr<SGWorldGlobe>(WorldGlobe)->SetSelectedCountry(SelectedCode);
     const FGCivilState* State = Campaign.Find(SelectedCode);
-    if (!State) return;
+    if (!State)
+    {
+        Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Yeni oyun | Ülke seçimi"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",30))];
+        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Ülkeler menüsünden bölge ve ülke seçin. Onayladıktan sonra oyun boyunca yalnızca bu ülkeyi yönetebilirsiniz.")))];
+        if(Campaign.Contains(PendingCountry))
+        {
+            FString Name=PendingCountry;
+            for(const auto& C:FGCivilStrategy::PlayableEntities())if(C.Code==PendingCountry)Name=C.Name;
+            Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(Name)).Font(FCoreStyle::GetDefaultFontStyle("Bold",24))];
+            Details->AddSlot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Bu ülkeyle oyuna başla"))).OnClicked_Lambda([this](){
+                if(SelectedCode.IsEmpty()&&Campaign.Contains(PendingCountry)){SelectedCode=PendingCountry;PendingCountry.Reset();bCountryPanelOpen=false;bSandboxView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bDiplomacyView=false;bHangarView=false;RecordEvent(TEXT("Yeni yönetim başladı: ")+SelectedCode);Refresh();}
+                return FReply::Handled();})];
+        }
+        return;
+    }
     for (const auto& Country : FGCivilStrategy::PlayableEntities())
         if (Country.Code == SelectedCode)
         {
@@ -320,6 +347,7 @@ void AGCommandController::Refresh()
             [ SNew(STextBlock).Text(FText::FromString(Country.Name + TEXT(" | ") + Country.Capital + TEXT(" | ") + Country.Region)).Font(FCoreStyle::GetDefaultFontStyle("Bold",30)) ];
             break;
         }
+    Details->AddSlot().AutoHeight().Padding(0,4)[SNew(STextBlock).Text(FText::FromString(TEXT("Yönetilen ülke sabit | Diğer ülkeler diplomasi ortağıdır.")))];
     const auto Members = FGCivilStrategy::CoalitionMembers(SelectedCode);
     if (!Members.IsEmpty())
     {
@@ -334,7 +362,7 @@ void AGCommandController::Refresh()
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
     if (bWorldView && WorldGlobe.IsValid())
     {
-        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Dünya | Tıkla: ülke seç · Sürükle: döndür · Tekerlek: yakınlaştır")))];
+        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Dünya | Tıkla: ülke incele · Sürükle: döndür · Tekerlek: yakınlaştır")))];
         Details->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(440)[WorldGlobe.ToSharedRef()]];
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Natural Earth 1:110m • Fiili sınırlar, genelleştirilmiş gösterim. Küçük ülkeler için sol listeyi kullan.")))];
         return;
@@ -443,6 +471,7 @@ FReply AGCommandController::CancelFacility(int32 Index)
 FReply AGCommandController::AdvanceDay()
 {
     if(bSandboxView){Sandbox.Advance();Refresh();return FReply::Handled();}
+    if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     auto Next = Campaign;
     bool bOK = true;
     for (auto& Pair : Next) if (!FGCivilStrategy::Advance(Pair.Value)) { bOK = false; break; }
@@ -563,6 +592,7 @@ void AGCommandController::ShowDiplomacy()
 FReply AGCommandController::SaveCampaign()
 {
     if(bSandboxView){Notice=Sandbox.Save()?TEXT("Aetheria kaydedildi."):TEXT("Sandbox kayıt hatası.");return FReply::Handled();}
+    if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     Notice=FGCivilSave::Save(Campaign,Diplomacy,SelectedCode)?TEXT("Oyun yerel olarak kaydedildi."):TEXT("Kayıt başarısız.");
     return FReply::Handled();
 }
@@ -570,8 +600,12 @@ FReply AGCommandController::SaveCampaign()
 FReply AGCommandController::LoadCampaign()
 {
     if(bSandboxView){Notice=Sandbox.Load()?TEXT("Aetheria yüklendi."):TEXT("Sandbox kaydı geçersiz.");Refresh();return FReply::Handled();}
-    if(FGCivilSave::Load(Campaign,Diplomacy,SelectedCode))
+    auto LoadedCampaign=Campaign;
+    auto LoadedDiplomacy=Diplomacy;
+    FString LoadedCode;
+    if(FGCivilSave::Load(LoadedCampaign,LoadedDiplomacy,LoadedCode)&&(SelectedCode.IsEmpty()||SelectedCode==LoadedCode))
     {
+        Campaign=MoveTemp(LoadedCampaign);Diplomacy=MoveTemp(LoadedDiplomacy);SelectedCode=LoadedCode;PendingCountry.Reset();EventLog.Reset();RecordEvent(TEXT("Kayıt yüklendi."));
         Notice=TEXT("Kayıt yüklendi.");
         RefreshCountryList();
         Refresh();
@@ -643,6 +677,7 @@ void AGCommandController::ShowHangar()
 
 FReply AGCommandController::StartFlight()
 {
+    if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Flight.Get())||IsValid(Sea.Get())||IsValid(Ground.Get())) return FReply::Handled();
     const FVector Center(0,0,200000);
     Flight=GetWorld()->SpawnActor<AGArcadeFlight>(AGArcadeFlight::StaticClass(),Center,FRotator::ZeroRotator);
@@ -855,6 +890,7 @@ FReply AGCommandController::StopFlight()
 
 FReply AGCommandController::StartSea()
 {
+    if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Sea.Get())||IsValid(Flight.Get())||IsValid(Ground.Get())) return FReply::Handled();
     const FVector Center(0,0,300000);
     Sea=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
@@ -1067,6 +1103,7 @@ FReply AGCommandController::StopSea()
 
 FReply AGCommandController::StartGround()
 {
+    if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Ground.Get())||IsValid(Sea.Get())||IsValid(Flight.Get())) return FReply::Handled();
     const FVector Center(0,0,400000);
     Ground=GetWorld()->SpawnActor<AGArcadeGround>(AGArcadeGround::StaticClass(),Center,FRotator::ZeroRotator);
