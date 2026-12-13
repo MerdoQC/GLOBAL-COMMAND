@@ -106,7 +106,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     const FVector CameraTarget=CameraIndex==0?FVector(-850,0,320):CameraIndex==1?FVector(-60,0,130):FVector(-200,0,1500);
     GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(FVector(0,0,40)-CameraTarget).Rotation(),Dt);
     const bool WasActive=bActive;
-    if(Mode==3)TickFleetContest(DeltaSeconds);
+    if(Mode==3)TickFleetContest(Dt);
     const auto Axis=[PC](FKey P,FKey N){return float(PC->IsInputKeyDown(P))-float(PC->IsInputKeyDown(N));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.65f,-0.35f,1.f);
     if(PC->IsInputKeyDown(EKeys::SpaceBar)) Throttle=0.f;
@@ -135,7 +135,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     if(Integrity<=0.f&&bActive){bActive=false;if(Mode==3)ContestNotice=TEXT("Gemi devre dışı");OnMissionChanged.ExecuteIfBound();}
     SetActorLocation(Center+Offset);
     SetActorRotation(Facing);
-    UpdateMission(DeltaSeconds,Old,GetActorLocation());
+    UpdateMission(Dt,Old,GetActorLocation());
     if(WasActive&&!bActive&&Mode!=3){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
     UpdateWake();
     AnimateHull(Dt,Turn);
