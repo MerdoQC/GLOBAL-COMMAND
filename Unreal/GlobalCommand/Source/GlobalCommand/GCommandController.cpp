@@ -1,4 +1,5 @@
 #include "GCommandController.h"
+#include "SGWorldGlobe.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Widgets/SBoxPanel.h"
@@ -21,6 +22,7 @@ void AGCommandController::BeginPlay()
     Campaign = FGCivilStrategy::CreateCampaign();
     for (const TCHAR* Region : {TEXT("Tümü"),TEXT("Afrika"),TEXT("Asya"),TEXT("Avrupa"),TEXT("Kuzey Amerika"),TEXT("Güney Amerika"),TEXT("Okyanusya")})
         RegionOptions.Add(MakeShared<FString>(Region));
+    WorldGlobe = SNew(SGWorldGlobe);
     SAssignNew(CommandWidget, SBorder)
         .BorderBackgroundColor(FLinearColor(0.085f,0.095f,0.105f,1))
         .Padding(0)
@@ -77,7 +79,9 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().AutoHeight().Padding(0,24,0,8)
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("YÖNETİM"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",12)) ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(STextBlock).Text(FText::FromString(TEXT("  Genel bakış / Yatırımlar"))).ColorAndOpacity(FSlateColor(FLinearColor(0.73f,0.79f,0.64f,1))) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bWorldView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bWorldView=true; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -142,6 +146,13 @@ void AGCommandController::Refresh()
             [ SNew(STextBlock).Text(FText::FromString(Country.Name + TEXT(" | ") + Country.Capital + TEXT(" | ") + Country.Region)).Font(FCoreStyle::GetDefaultFontStyle("Bold",24)) ];
             break;
         }
+    if (bWorldView && WorldGlobe.IsValid())
+    {
+        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Coğrafi küre önizlemesi | Sürükle: döndür · Tekerlek: yakınlaştır")))];
+        Details->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(440)[WorldGlobe.ToSharedRef()]];
+        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Sınırlar ve yüzey dokusu henüz eklenmedi. Ülke seçimi sol listeden yapılır.")))];
+        return;
+    }
     Details->AddSlot().AutoHeight().Padding(0,16,0,8)
     [ SNew(STextBlock).Text(FText::FromString(TEXT("Kalkınma yatırımları"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17)) ];
     Details->AddSlot().AutoHeight().Padding(0,0,0,12)
@@ -197,5 +208,6 @@ void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
     CommandWidget.Reset();
     Details.Reset();
     CountryList.Reset();
+    WorldGlobe.Reset();
     Super::EndPlay(EndPlayReason);
 }
