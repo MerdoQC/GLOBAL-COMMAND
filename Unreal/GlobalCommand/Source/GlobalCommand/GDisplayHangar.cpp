@@ -1,0 +1,115 @@
+#include "GDisplayHangar.h"
+#include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Engine/EngineTypes.h"
+#include "UObject/ConstructorHelpers.h"
+
+AGDisplayHangar::AGDisplayHangar()
+{
+    PrimaryActorTick.bCanEverTick=false;
+    SceneRoot=CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    SetRootComponent(SceneRoot);
+    ModelRoot=CreateDefaultSubobject<USceneComponent>(TEXT("DisplayModel"));
+    ModelRoot->SetupAttachment(SceneRoot);
+    Capture=CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("ShowroomCamera"));
+    Capture->SetupAttachment(SceneRoot);
+    Capture->bCaptureEveryFrame=false;
+    Capture->bCaptureOnMovement=false;
+    Capture->FOVAngle=42;
+    Capture->CaptureSource=SCS_FinalColorLDR;
+    Capture->PrimitiveRenderMode=ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
+    auto* Light=CreateDefaultSubobject<UPointLightComponent>(TEXT("KeyLight"));
+    Light->SetupAttachment(SceneRoot);
+    Light->SetRelativeLocation(FVector(300,-350,450));
+    Light->SetIntensity(18000);
+    Light->SetAttenuationRadius(1600);
+    auto* Fill=CreateDefaultSubobject<UPointLightComponent>(TEXT("FillLight"));
+    Fill->SetupAttachment(SceneRoot);
+    Fill->SetRelativeLocation(FVector(-350,300,250));
+    Fill->SetIntensity(10000);
+    Fill->SetAttenuationRadius(1600);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> C(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> S(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Y(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    Cube=C.Object; Sphere=S.Object; Cylinder=Y.Object;
+}
+void AGDisplayHangar::BeginPlay()
+{
+    Super::BeginPlay();
+    RenderTarget=NewObject<UTextureRenderTarget2D>(this);
+    RenderTarget->RenderTargetFormat=RTF_RGBA8;
+    RenderTarget->ClearColor=FLinearColor(0.045f,0.055f,0.065f,1);
+    RenderTarget->InitAutoFormat(960,540);
+    RenderTarget->UpdateResourceImmediate(true);
+    Capture->TextureTarget=RenderTarget;
+    SelectModel(0);
+}
+void AGDisplayHangar::Part(UStaticMesh* Mesh,FVector Location,FVector Scale,FRotator Rotation)
+{
+    if(!Mesh) return;
+    auto* C=NewObject<UStaticMeshComponent>(this);
+    C->SetStaticMesh(Mesh);
+    C->SetupAttachment(ModelRoot);
+    C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    C->SetRelativeLocation(Location);
+    C->SetRelativeScale3D(Scale);
+    C->SetRelativeRotation(Rotation);
+    C->RegisterComponent();
+    Parts.Add(C);
+    Capture->ShowOnlyComponent(C);
+}
+void AGDisplayHangar::SelectModel(int32 Index)
+{
+    if(Index<0||Index>2) return;
+    Capture->ClearShowOnlyComponents();
+    for(const auto& C:Parts) if(IsValid(C.Get())) C->DestroyComponent();
+    Parts.Reset();
+    // Original fictional civil transport silhouettes; no real performance data.
+    if(Index==0)
+    {
+        Part(Sphere,FVector(0,0,20),FVector(4.8,0.85,0.85));
+        Part(Cube,FVector(-15,0,8),FVector(1.3,5.4,0.10));
+        Part(Cube,FVector(-175,0,35),FVector(0.75,2,0.10));
+        Part(Cube,FVector(-185,0,70),FVector(0.7,0.12,0.9));
+        for(float Side:{-1.f,1.f}) Part(Cylinder,FVector(0,Side*110,-12),FVector(0.42,0.42,1.25),FRotator(90,0,0));
+    }
+    else if(Index==1)
+    {
+        Part(Cube,FVector(0,0,55),FVector(3.4,1.6,0.75));
+        Part(Cube,FVector(115,0,110),FVector(1.0,1.5,0.7));
+        for(float X:{-110.f,0.f,110.f}) for(float Y:{-90.f,90.f})
+            Part(Cylinder,FVector(X,Y,15),FVector(0.75,0.75,0.36),FRotator(0,0,90));
+    }
+    else
+    {
+        Part(Sphere,FVector(0,0,0),FVector(5.2,1.65,0.65));
+        Part(Cube,FVector(0,0,38),FVector(4.0,1.35,0.25));
+        Part(Cube,FVector(-125,0,75),FVector(1.0,1.15,0.65));
+        Part(Cube,FVector(45,0,64),FVector(1.6,1.1,0.45));
+    }
+    ModelRoot->SetRelativeRotation(FRotator(0,ModelYaw,0));
+    UpdateCapture();
+}
+void AGDisplayHangar::RotateModel(float Degrees)
+{
+    ModelYaw=FMath::Fmod(ModelYaw+Degrees,360.f);
+    ModelRoot->SetRelativeRotation(FRotator(0,ModelYaw,0));
+    UpdateCapture();
+}
+void AGDisplayHangar::SetZoom(float Value)
+{
+    Distance=FMath::Clamp(Value,650.f,1700.f);
+    UpdateCapture();
+}
+void AGDisplayHangar::UpdateCapture()
+{
+    if(!RenderTarget) return;
+    const FVector Focus(0,0,35), Position(Distance,-Distance*0.32f,Distance*0.35f);
+    Capture->SetRelativeLocation(Position);
+    Capture->SetRelativeRotation((Focus-Position).Rotation());
+    Capture->CaptureScene();
+}
