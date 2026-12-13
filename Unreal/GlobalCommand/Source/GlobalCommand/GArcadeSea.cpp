@@ -85,6 +85,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         return;
     }
     if(!PC) return;
+    if(Mode==3)TickFleetContest(DeltaSeconds);
     const auto Axis=[PC](FKey P,FKey N){return float(PC->IsInputKeyDown(P))-float(PC->IsInputKeyDown(N));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.65f,-0.35f,1.f);
     if(PC->IsInputKeyDown(EKeys::SpaceBar)) Throttle=0.f;
@@ -115,10 +116,10 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     SetActorLocation(Center+Offset);
     SetActorRotation(Facing);
     UpdateMission(DeltaSeconds,Old,GetActorLocation());
-    if(WasActive&&!bActive){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
+    if(WasActive&&!bActive&&Mode!=3){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
     UpdateWake();
     AnimateHull(Dt,Turn);
-    if(PC->WasInputKeyJustPressed(EKeys::R)) { if(bRegatta) StartRegatta(RaceDifficulty); else if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else FreeSailing(); }
+    if(PC->WasInputKeyJustPressed(EKeys::R)) { if(bRegatta) StartRegatta(RaceDifficulty); else if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else if(Mode==3) StartFleetContest(); else FreeSailing(); }
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
 }
 void AGArcadeSea::CycleCamera()
@@ -192,7 +193,7 @@ void AGArcadeSea::FreeSailing()
 }
 void AGArcadeSea::UpdateMission(float DeltaSeconds,const FVector& Old,const FVector& New)
 {
-    if(!bActive) return;
+    if(!bActive||Mode==3) return;
     Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,DeltaSeconds));
     if(Remaining<=0.f){bActive=false;OnMissionChanged.ExecuteIfBound();return;}
     if(Mode==1&&CoursePoints().IsValidIndex(Passed))
@@ -270,5 +271,42 @@ void AGArcadeSea::TickRegattaRival(float Dt)
     {
         ++RivalNext;
         if(RivalNext==CoursePoints().Num()){RivalFinish=RivalElapsed;Speed=0.f;UpdateWake();}
+    }
+}
+
+// Fictional fleet board-game contest, independent of real naval systems.
+void AGArcadeSea::StartFleetContest()
+{
+    FreeSailing();Mode=3;bActive=true;bWon=false;Remaining=75.f;
+    Tokens=4;Reserve=0;OpponentPoints=0;ContestPoints=0;ContestRound=0;ContestCooldown=0.f;
+    ContestNotice=TEXT("Enerji jetonlarını yönet ve beş turda puan topla.");
+    OnMissionChanged.ExecuteIfBound();
+}
+void AGArcadeSea::TickFleetContest(float Dt)
+{
+    if(!bActive)return;
+    Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,Dt));
+    ContestCooldown=FMath::Max(0.f,ContestCooldown-FMath::Max(0.f,Dt));
+    if(Remaining<=0.f)
+    {
+        bActive=false;bWon=false;ContestNotice=TEXT("Süre doldu.");OnMissionChanged.ExecuteIfBound();
+    }
+}
+void AGArcadeSea::FleetChoice(int32 Choice)
+{
+    if(Mode!=3||!bActive||ContestCooldown>0.f||Choice<0||Choice>2)return;
+    if(Choice==0&&Tokens==0){ContestNotice=TEXT("Jeton kalmadı. Yenileme seç.");return;}
+    ++ContestRound;Passed=ContestRound;ContestCooldown=1.f;
+    const int32 RivalCard=ContestRound%3;
+    if(Choice==0){--Tokens;ContestPoints+=60+Reserve*20;Reserve=0;}
+    else if(Choice==1){Reserve=FMath::Min(2,Reserve+1);ContestPoints+=25;}
+    else Tokens=FMath::Min(4,Tokens+2);
+    OpponentPoints+=RivalCard==0?55:RivalCard==1?35:45;
+    ContestNotice=FString::Printf(TEXT("Tur %d/5 tamamlandı."),ContestRound);
+    if(ContestRound>=5)
+    {
+        bActive=false;bWon=ContestPoints>OpponentPoints;
+        ContestNotice=bWon?TEXT("Kazandın"):ContestPoints==OpponentPoints?TEXT("Berabere"):TEXT("Rakip kazandı");
+        OnMissionChanged.ExecuteIfBound();
     }
 }
