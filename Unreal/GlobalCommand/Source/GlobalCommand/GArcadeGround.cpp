@@ -3,6 +3,7 @@
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
 #include "GArenaFX.h"
+#include "GArenaWeather.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -106,6 +107,8 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     UpdateGroundMission(DeltaSeconds,P);
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
+    WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
+    GCWeather::Update(Camera,WeatherClock,2);
     EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
     GCArenaFX::Pulse(CosmeticPulse,EffectPhase,(OnRoad()?0.f:SpeedPercent()),FVector(-200,0,-50));
     for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
