@@ -41,6 +41,44 @@ namespace
 {
 // An opaque solid brush rather than the default translucent Slate border texture.
 const FSlateColorBrush CommandSolidBrush(FLinearColor::White);
+class SGHangarOrbit final : public SImage
+{
+public:
+    SLATE_BEGIN_ARGS(SGHangarOrbit) : _Image(nullptr) {}
+        SLATE_ARGUMENT(const FSlateBrush*, Image)
+        SLATE_ARGUMENT(AGDisplayHangar*, Hangar)
+    SLATE_END_ARGS()
+    void Construct(const FArguments& Args)
+    {
+        Target=Args._Hangar;
+        SImage::Construct(SImage::FArguments().Image(Args._Image));
+    }
+    virtual FReply OnMouseButtonDown(const FGeometry&,const FPointerEvent& E) override
+    {
+        if(E.GetEffectingButton()!=EKeys::LeftMouseButton)return FReply::Unhandled();
+        if(Target.IsValid())Target->SetAutoRotate(false);
+        return FReply::Handled().CaptureMouse(AsShared());
+    }
+    virtual FReply OnMouseButtonUp(const FGeometry&,const FPointerEvent& E) override
+    {
+        return E.GetEffectingButton()==EKeys::LeftMouseButton&&HasMouseCapture()?FReply::Handled().ReleaseMouseCapture():FReply::Unhandled();
+    }
+    virtual FReply OnMouseMove(const FGeometry&,const FPointerEvent& E) override
+    {
+        if(!HasMouseCapture()||!Target.IsValid())return FReply::Unhandled();
+        const FVector2D D=E.GetCursorDelta();
+        Target->Orbit(float(D.X)*0.45f,float(D.Y)*0.003f);
+        return FReply::Handled();
+    }
+    virtual FReply OnMouseWheel(const FGeometry&,const FPointerEvent& E) override
+    {
+        if(!Target.IsValid())return FReply::Unhandled();
+        Target->SetZoom(FMath::Lerp(1700.f,650.f,FMath::Clamp(Target->ZoomValue()+E.GetWheelDelta()*0.08f,0.f,1.f)));
+        return FReply::Handled();
+    }
+private:
+    TWeakObjectPtr<AGDisplayHangar> Target;
+};
 class FGSandboxShortcut final : public IInputProcessor
 {
 public:
@@ -553,7 +591,7 @@ void AGCommandController::ShowHangar()
     }
     Hangar->SetPreviewVisible(true);
     HangarBrush.SetResourceObject(Hangar->Target());
-    HangarBrush.ImageSize=FVector2D(960,540);
+    HangarBrush.ImageSize=FVector2D(800,450);
     HangarBrush.DrawAs=ESlateBrushDrawType::Image;
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Araç inceleme | Model kataloğu"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",21))];
     const int32 Groups[][6]={{7,8,10,-1,-1,-1},{12,13,14,15,-1,-1},{16,17,18,-1,-1,-1},{0,3,1,4,2,5}};
@@ -586,14 +624,9 @@ void AGCommandController::ShowHangar()
         + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[SNew(SButton).Text(FText::FromString(TEXT("Otomatik"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SetDetailLevel(0);return FReply::Handled();})]
         + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[SNew(SButton).Text(FText::FromString(TEXT("Yüksek"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SetDetailLevel(1);return FReply::Handled();})]
         + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Düşük"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SetDetailLevel(3);return FReply::Handled();})]];
-    Details->AddSlot().AutoHeight().Padding(0,12)
-    [SNew(SBox).MaxDesiredWidth(960).HeightOverride(480)[SNew(SImage).Image(&HangarBrush)]];
-    Details->AddSlot().AutoHeight()
-    [SNew(SHorizontalBox)
-        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(SButton).Text(FText::FromString(TEXT("Sola döndür"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->RotateModel(-15);return FReply::Handled();})]
-        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,16,0)[SNew(SButton).Text(FText::FromString(TEXT("Sağa döndür"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->RotateModel(15);return FReply::Handled();})]
-        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(STextBlock).Text(FText::FromString(TEXT("Yakınlaştır")))]
-        + SHorizontalBox::Slot().FillWidth(1)[SNew(SSlider).Value_Lambda([this](){return IsValid(Hangar.Get())?Hangar->ZoomValue():0.57f;}).OnValueChanged_Lambda([this](float V){if(IsValid(Hangar.Get()))Hangar->SetZoom(FMath::Lerp(1700.f,650.f,V));})]];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Sol tuşla sürükle: döndür | Tekerlek: yakınlaştır")))];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [SNew(SBox).HAlign(HAlign_Center)[SNew(SGHangarOrbit).Image(&HangarBrush).Hangar(Hangar.Get())]];
     Details->AddSlot().AutoHeight().Padding(0,8)
     [SNew(SHorizontalBox)
         + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
