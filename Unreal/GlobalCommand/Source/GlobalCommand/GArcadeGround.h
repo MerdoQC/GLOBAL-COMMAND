@@ -16,6 +16,18 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     void ResetVehicle();
     void CycleCamera();
+    void StartDelivery();
+    void StartTrial();
+    void FreeDrive();
+    static const TArray<FVector>& Stops();
+    static FVector Garage();
+    int32 Mode() const { return Mission; }
+    int32 Progress() const { return Visited; }
+    float TimeLeft() const { return Remaining; }
+    float CargoCondition() const { return Condition; }
+    bool Won() const { return bWon; }
+    bool Active() const { return bActive; }
+    bool HasCargo() const { return bCargo; }
     float SpeedPercent() const { return FMath::Abs(Speed)/600.f; }
 private:
     UPROPERTY() TObjectPtr<USceneComponent> Root;
@@ -25,4 +37,8 @@ private:
     FVector Center=FVector::ZeroVector;
     float Speed=0, Heading=0;
     int32 CameraIndex=0;
+    int32 Mission=0, Visited=0;
+    float Remaining=0.f, Condition=1.f, StopTime=0.f;
+    bool bActive=false,bWon=false,bCargo=false;
+    void UpdateGroundMission(float Dt,const FVector& Offset);
 };
