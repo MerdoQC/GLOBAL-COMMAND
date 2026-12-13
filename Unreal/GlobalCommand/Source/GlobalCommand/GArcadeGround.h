@@ -16,6 +16,14 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     void ResetVehicle();
     void CycleCamera();
+    static const TArray<FVector>& Obstacles();
+    bool OnRoad() const;
+    float VehicleCondition() const { return Integrity; }
+    int32 CollisionCount() const { return Impacts; }
+    int32 Score() const;
+    const TCHAR* FailureReason() const;
+    void SelectVehicle(int32 Index);
+    const TCHAR* VehicleName() const { return Model==0?TEXT("Terra T-60"):TEXT("Terra T-80"); }
     void StartDelivery();
     void StartTrial();
     void FreeDrive();
@@ -28,7 +36,7 @@ public:
     bool Won() const { return bWon; }
     bool Active() const { return bActive; }
     bool HasCargo() const { return bCargo; }
-    float SpeedPercent() const { return FMath::Abs(Speed)/600.f; }
+    float SpeedPercent() const { return FMath::Clamp(FMath::Abs(Speed)/SpeedLimit(),0.f,1.f); }
 private:
     UPROPERTY() TObjectPtr<USceneComponent> Root;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
@@ -36,6 +44,11 @@ private:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Wheels;
     FVector Center=FVector::ZeroVector;
     float Speed=0, Heading=0;
+    float Integrity=1.f, ImpactCooldown=0.f;
+    int32 Impacts=0, Model=0;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Cabin;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Cargo;
+    float SpeedLimit() const {return Model==0?600.f:460.f;}
     int32 CameraIndex=0;
     int32 Mission=0, Visited=0;
     float Remaining=0.f, Condition=1.f, StopTime=0.f;
