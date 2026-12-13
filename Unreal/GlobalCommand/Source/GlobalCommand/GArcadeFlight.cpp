@@ -87,7 +87,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
             {
                 for(int32 I=0;I<OrbOffsets().Num();++I)
                     if(!Collected.Contains(I)&&FVector::DistSquared(FMath::ClosestPointOnSegment(ArenaCenter+OrbOffsets()[I],Old,New),ArenaCenter+OrbOffsets()[I])<FMath::Square(300.0))
-                        Collected.Add(I);
+                    { Collected.Add(I); OnChallengeUpdated.ExecuteIfBound(); }
                 if(Collected.Num()==OrbOffsets().Num()){bChallenge=false;bWon=true;}
             }
             else if(GateOffsets().IsValidIndex(NextGate))
@@ -155,6 +155,7 @@ void AGArcadeFlight::StartChallenge()
     Remaining=90.f;
     bWon=false;
     bChallenge=true;
+    OnChallengeUpdated.ExecuteIfBound();
 }
 
 const TArray<FVector>& AGArcadeFlight::OrbOffsets()
@@ -167,4 +168,5 @@ void AGArcadeFlight::StartOrbChallenge()
     StartChallenge();
     bOrbs=true;
     Remaining=75.f;
+    OnChallengeUpdated.ExecuteIfBound();
 }
