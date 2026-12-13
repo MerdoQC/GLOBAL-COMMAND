@@ -16,7 +16,7 @@ public:
     const TMap<FString,FGCivilRelation>& Entries() const { return Relations; }
     bool Restore(const TMap<FString,FGCivilState>& Campaign,const FString& A,const FString& B,int32 Trust,bool Agreement)
     {
-        if(A==B || !Campaign.Contains(A) || !Campaign.Contains(B) || Trust<50 || Trust>100 || (Agreement && Trust<70) || Relations.Contains(Key(A,B))) return false;
+        if(A==B || !Campaign.Contains(A) || !Campaign.Contains(B) || Trust<0 || Trust>100 || (Agreement && Trust<70) || Relations.Contains(Key(A,B))) return false;
         Relations.Add(Key(A,B),FGCivilRelation{Trust,Agreement});
         return true;
     }
@@ -24,6 +24,14 @@ public:
     {
         const auto* Value=Relations.Find(Key(A,B));
         return Value?*Value:FGCivilRelation{};
+    }
+    int32 AdjustTrust(const FString& A,const FString& B,int32 Delta)
+    {
+        if(A==B)return 50;
+        auto& R=Relations.FindOrAdd(Key(A,B));
+        R.Trust=FMath::Clamp(R.Trust+Delta,0,100);
+        if(R.Trust<70)R.bTradeAgreement=false;
+        return R.Trust;
     }
     bool Improve(TMap<FString,FGCivilState>& Campaign,const FString& A,const FString& B)
     {
