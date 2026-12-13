@@ -222,9 +222,23 @@ void AGArcadeGround::TickRallyRival(float Dt)
     RivalElapsed+=Dt;
     const FVector Old=GetActorLocation();
     const FVector Goal=Center+Stops()[RivalStop];
+    FVector Waypoint=Goal;
+    // Local avoidance for static props in the fictional civilian rally.
+    for(const FVector& O:Obstacles())
+    {
+        const FVector Prop=Center+O;
+        const FVector Segment=FMath::ClosestPointOnSegment(Prop,Old,Goal);
+        if(FVector::DistSquared2D(Segment,Prop)<FMath::Square(410.0))
+        {
+            const FVector Forward=(Goal-Old).GetSafeNormal2D();
+            const FVector Side(-Forward.Y,Forward.X,0);
+            Waypoint=Prop+Side*650.0;
+            break;
+        }
+    }
     const float Rate=(DifficultyIndex==0?170.f:DifficultyIndex==1?250.f:340.f)*(OnRoad()?1.f:0.65f);
     Speed=FMath::FInterpTo(Speed,Rate,Dt,2.f);
-    const FVector New=FMath::VInterpConstantTo(Old,Goal,Dt,Speed);
+    const FVector New=FMath::VInterpConstantTo(Old,Waypoint,Dt,Speed);
     const FVector Motion=New-Old;
     if(!Motion.IsNearlyZero())SetActorRotation(Motion.Rotation());
     SetActorLocation(New);
