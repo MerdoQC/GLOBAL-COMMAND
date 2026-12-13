@@ -72,6 +72,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     auto* PC=Cast<APlayerController>(GetController());
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
+    if(bRaceRival){TickRegattaRival(Dt);return;}
     if(bDemo)
     {
         DemoPhase=FMath::Fmod(DemoPhase+Dt*0.09f,2.f*PI);
@@ -117,7 +118,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     if(WasActive&&!bActive){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
     UpdateWake();
     AnimateHull(Dt,Turn);
-    if(PC->WasInputKeyJustPressed(EKeys::R)) { if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else FreeSailing(); }
+    if(PC->WasInputKeyJustPressed(EKeys::R)) { if(bRegatta) StartRegatta(RaceDifficulty); else if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else FreeSailing(); }
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
 }
 void AGArcadeSea::CycleCamera()
@@ -173,16 +174,19 @@ const TArray<FVector>& AGArcadeSea::CoursePoints()
 FVector AGArcadeSea::DockPoint(){return FVector(400,3450,0);}
 void AGArcadeSea::StartCourse()
 {
+    bRegatta=false;
     ResetBoat(); Mode=1; Passed=0; Remaining=100.f; HoldTime=0.f; bActive=true; bWon=false;
     OnMissionChanged.ExecuteIfBound();
 }
 void AGArcadeSea::StartDocking()
 {
+    bRegatta=false;
     ResetBoat(); Mode=2; Passed=0; Remaining=90.f; HoldTime=0.f; bActive=true; bWon=false;
     OnMissionChanged.ExecuteIfBound();
 }
 void AGArcadeSea::FreeSailing()
 {
+    bRegatta=false;
     ResetBoat(); Mode=0; Passed=0; Remaining=0.f; HoldTime=0.f; bActive=false; bWon=false;
     OnMissionChanged.ExecuteIfBound();
 }
@@ -219,5 +223,52 @@ void AGArcadeSea::UpdateWake()
         W->SetVisibility(Intensity>0.08f);
         W->SetRelativeLocation(FVector(-Sign*(Stern+180.f*Intensity),Side*(70.f+40.f*Intensity),-26.f));
         W->SetRelativeScale3D(FVector(1.f+5.f*Intensity,0.12f+0.1f*Intensity,0.018f));
+    }
+}
+
+void AGArcadeSea::StartRegatta(int32 Difficulty)
+{
+    StartCourse();
+    bRegatta=true;
+    RaceDifficulty=FMath::Clamp(Difficulty,0,2);
+    OnMissionChanged.ExecuteIfBound();
+}
+void AGArcadeSea::StartRegattaRival(int32 Difficulty)
+{
+    if(GetController())return;
+    ResetBoat();
+    bRaceRival=true;
+    RaceDifficulty=FMath::Clamp(Difficulty,0,2);
+    RivalNext=0;RivalElapsed=0.f;RivalFinish=0.f;
+    SetActorLocation(Center+FVector(0,-350,0));
+}
+void AGArcadeSea::StopRegattaRival()
+{
+    bRaceRival=false;Speed=0.f;UpdateWake();
+}
+const TCHAR* AGArcadeSea::RivalStatus() const
+{
+    if(!bRaceRival)return TEXT("Bekliyor");
+    if(RivalFinish>0.f)return TEXT("Bitirdi");
+    return TEXT("Yarışta");
+}
+void AGArcadeSea::TickRegattaRival(float Dt)
+{
+    if(RivalFinish>0.f||!CoursePoints().IsValidIndex(RivalNext))return;
+    RivalElapsed+=Dt;
+    const FVector Goal=Center+CoursePoints()[RivalNext];
+    const FVector Old=GetActorLocation();
+    const FVector Direction=(Goal-Old).GetSafeNormal();
+    const float Rate=RaceDifficulty==0?200.f:RaceDifficulty==1?290.f:380.f;
+    // Fictional civilian race token follows the buoy course.
+    Speed=FMath::FInterpTo(Speed,Rate,Dt,1.5f);
+    const FVector New=FMath::VInterpConstantTo(Old,Goal,Dt,Speed);
+    if(!Direction.IsNearlyZero())SetActorRotation(Direction.Rotation());
+    SetActorLocation(New);
+    AnimateHull(Dt,0.f);UpdateWake();
+    if(FVector::DistSquared(New,Goal)<FMath::Square(180.0))
+    {
+        ++RivalNext;
+        if(RivalNext==CoursePoints().Num()){RivalFinish=RivalElapsed;Speed=0.f;UpdateWake();}
     }
 }
