@@ -34,6 +34,13 @@ try {
     if (!(Test-Path -LiteralPath $report)) { throw 'Missing import report.' }
     $results = @(Get-Content -LiteralPath $report -Raw | ConvertFrom-Json)
     if ($results.Count -ne 6 -or @($results | Where-Object { $_.status -notin @('imported','skipped_existing') }).Count -gt 0) { throw "Incomplete import: $report" }
+    $actualNames = @($results | ForEach-Object { $_.name } | Sort-Object)
+    if (@(Compare-Object ($names | Sort-Object) $actualNames).Count -ne 0) { throw 'Vehicle report has missing or unexpected model names.' }
+    foreach ($row in $results) {
+        if ([int]$row.lod_count -lt 3) { throw "Incomplete LOD chain: $($row.name)" }
+        $expected = "/Game/Vehicles/$($row.name)/SM_$($row.name)"
+        if ($row.asset -ne $expected) { throw "Unexpected asset path: $($row.asset)" }
+    }
     $results | Format-Table
     Write-Host "Vehicle import report: $report"
 } finally {
