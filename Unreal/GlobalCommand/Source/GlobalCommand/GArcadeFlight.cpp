@@ -2,6 +2,7 @@
 #include "GVehicleVisual.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
+#include "GArenaFX.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -15,6 +16,10 @@ AGArcadeFlight::AGArcadeFlight()
     PrimaryActorTick.bCanEverTick=true;
     FlightRoot=CreateDefaultSubobject<USceneComponent>(TEXT("FlightRoot"));
     SetRootComponent(FlightRoot);
+    CosmeticPulse=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CosmeticPulse"));
+    CosmeticPulse->SetupAttachment(FlightRoot);
+    CosmeticPulse->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CosmeticPulse->SetVisibility(false);
     EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
     EngineLoop->SetupAttachment(FlightRoot);
     EngineLoop->bAutoActivate=false;
@@ -46,7 +51,7 @@ void AGArcadeFlight::BeginPlay()
     ArenaCenter=GetActorLocation();
     ResetFlight();
     RefreshVehicleVisual();
-    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("FlightLoop"));
+    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("FlightLoop"));GCArenaFX::Init(CosmeticPulse,FLinearColor(.55f,.72f,.85f));
 }
 void AGArcadeFlight::ResetFlight()
 {
@@ -123,6 +128,8 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     }
     if(WasActive&&!bChallenge){UpdateRecords();GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));}
     GCArenaAudio::UpdateLoop(EngineLoop,Throttle,bEngineLoopAvailable);
+    EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
+    GCArenaFX::Pulse(CosmeticPulse,EffectPhase,Throttle,FVector(-230,0,0));
     SetActorLocation(New);
     SetActorRotation(Rotation);
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bDuel)StartDuel();else if(bOrbs)StartOrbChallenge();else StartChallenge();}
