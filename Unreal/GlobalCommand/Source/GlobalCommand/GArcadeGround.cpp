@@ -2,6 +2,7 @@
 #include "GVehicleVisual.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
+#include "GArenaFX.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -15,6 +16,10 @@ AGArcadeGround::AGArcadeGround()
     PrimaryActorTick.bCanEverTick=true;
     Root=CreateDefaultSubobject<USceneComponent>(TEXT("VehicleRoot"));
     SetRootComponent(Root);
+    CosmeticPulse=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CosmeticPulse"));
+    CosmeticPulse->SetupAttachment(Root);
+    CosmeticPulse->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CosmeticPulse->SetVisibility(false);
     EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
     EngineLoop->SetupAttachment(Root);
     EngineLoop->bAutoActivate=false;
@@ -55,7 +60,7 @@ AGArcadeGround::AGArcadeGround()
     Camera->SetRelativeLocation(FVector(-750,0,300));
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
-void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));}
+void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));GCArenaFX::Init(CosmeticPulse,FLinearColor(.45f,.36f,.24f));}
 void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);}
 void AGArcadeGround::CycleCamera()
 {
@@ -101,6 +106,8 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     UpdateGroundMission(DeltaSeconds,P);
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
+    EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
+    GCArenaFX::Pulse(CosmeticPulse,EffectPhase,(OnRoad()?0.f:SpeedPercent()),FVector(-200,0,-50));
     for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bRally)StartRally(DifficultyIndex);else if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else if(Mission==3)StartZoneContest();else FreeDrive();}
