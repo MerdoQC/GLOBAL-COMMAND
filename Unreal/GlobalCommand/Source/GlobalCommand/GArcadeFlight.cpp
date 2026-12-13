@@ -1,5 +1,6 @@
 #include "GArcadeFlight.h"
 #include "GVehicleVisual.h"
+#include "GArenaAudio.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -13,6 +14,9 @@ AGArcadeFlight::AGArcadeFlight()
     PrimaryActorTick.bCanEverTick=true;
     FlightRoot=CreateDefaultSubobject<USceneComponent>(TEXT("FlightRoot"));
     SetRootComponent(FlightRoot);
+    EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
+    EngineLoop->SetupAttachment(FlightRoot);
+    EngineLoop->bAutoActivate=false;
     Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
     Body->SetupAttachment(FlightRoot);
     Body->SetRelativeScale3D(FVector(2.8,0.55,0.55));
@@ -41,6 +45,7 @@ void AGArcadeFlight::BeginPlay()
     ArenaCenter=GetActorLocation();
     ResetFlight();
     RefreshVehicleVisual();
+    GCArenaAudio::InitLoop(EngineLoop,TEXT("FlightLoop"));
 }
 void AGArcadeFlight::ResetFlight()
 {
@@ -66,7 +71,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
         return;
     }
     const auto* PC=Cast<APlayerController>(GetController());
-    if(!PC) return;
+    if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
     TickDuel(DeltaSeconds);
     auto Axis=[PC](FKey Positive,FKey Negative){return float(PC->IsInputKeyDown(Positive))-float(PC->IsInputKeyDown(Negative));};
@@ -99,7 +104,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
             {
                 for(int32 I=0;I<OrbOffsets().Num();++I)
                     if(!Collected.Contains(I)&&FVector::DistSquared(FMath::ClosestPointOnSegment(ArenaCenter+OrbOffsets()[I],Old,New),ArenaCenter+OrbOffsets()[I])<FMath::Square(300.0))
-                    { Collected.Add(I); OnChallengeUpdated.ExecuteIfBound(); }
+                    { Collected.Add(I); GCArenaAudio::Cue(this,TEXT("Checkpoint")); OnChallengeUpdated.ExecuteIfBound(); }
                 if(Collected.Num()==OrbOffsets().Num()){bChallenge=false;bWon=true;}
             }
             else if(GateOffsets().IsValidIndex(NextGate))
@@ -107,13 +112,14 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
                 const FVector Gate=ArenaCenter+GateOffsets()[NextGate];
                 if(FVector::DistSquared(FMath::ClosestPointOnSegment(Gate,Old,New),Gate)<FMath::Square(350.0))
                 {
-                    ++NextGate;
+                    ++NextGate;GCArenaAudio::Cue(this,TEXT("Checkpoint"));
                     if(NextGate==GateOffsets().Num()){bChallenge=false;bWon=true;}
                 }
             }
         }
     }
-    if(WasActive&&!bChallenge) UpdateRecords();
+    if(WasActive&&!bChallenge){UpdateRecords();GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));}
+    GCArenaAudio::UpdateLoop(EngineLoop,Throttle,true);
     SetActorLocation(New);
     SetActorRotation(Rotation);
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bDuel)StartDuel();else if(bOrbs)StartOrbChallenge();else StartChallenge();}
