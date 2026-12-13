@@ -28,12 +28,12 @@ AGDisplayHangar::AGDisplayHangar()
     auto* Light=CreateDefaultSubobject<UPointLightComponent>(TEXT("KeyLight"));
     Light->SetupAttachment(SceneRoot);
     Light->SetRelativeLocation(FVector(300,-350,450));
-    Light->SetIntensity(18000);
+    Light->SetIntensity(28000);
     Light->SetAttenuationRadius(1600);
     auto* Fill=CreateDefaultSubobject<UPointLightComponent>(TEXT("FillLight"));
     Fill->SetupAttachment(SceneRoot);
     Fill->SetRelativeLocation(FVector(-350,300,250));
-    Fill->SetIntensity(10000);
+    Fill->SetIntensity(22000);
     Fill->SetAttenuationRadius(1600);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> C(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> S(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -48,7 +48,7 @@ void AGDisplayHangar::BeginPlay()
     RenderTarget=NewObject<UTextureRenderTarget2D>(this);
     RenderTarget->RenderTargetFormat=RTF_RGBA8;
     RenderTarget->ClearColor=FLinearColor(0.045f,0.055f,0.065f,1);
-    RenderTarget->InitAutoFormat(960,540);
+    RenderTarget->InitAutoFormat(1280,720);
     RenderTarget->UpdateResourceImmediate(true);
     Capture->TextureTarget=RenderTarget;
     BuildArchitecture();
@@ -167,6 +167,11 @@ void AGDisplayHangar::RotateModel(float Degrees)
     ModelRoot->SetRelativeRotation(FRotator(0,ModelYaw,0));
     UpdateCapture();
 }
+void AGDisplayHangar::Orbit(float YawDelta,float ElevationDelta)
+{
+    Elevation=FMath::Clamp(Elevation+ElevationDelta,0.08f,0.95f);
+    RotateModel(YawDelta);
+}
 void AGDisplayHangar::SetZoom(float Value)
 {
     Distance=FMath::Clamp(Value,650.f,1700.f);
@@ -175,7 +180,7 @@ void AGDisplayHangar::SetZoom(float Value)
 void AGDisplayHangar::UpdateCapture()
 {
     if(!RenderTarget) return;
-    const FVector Focus(0,0,35), Position(Distance,-Distance*0.32f,Distance*Elevation);
+    const FVector Focus(0,0,0), Position(Distance,-Distance*0.32f,Distance*Elevation);
     Capture->SetRelativeLocation(Position);
     Capture->SetRelativeRotation((Focus-Position).Rotation());
     Capture->CaptureScene();
@@ -307,7 +312,7 @@ void AGDisplayHangar::Tick(float DeltaSeconds)
 void AGDisplayHangar::ResetCamera()
 {
     SetAutoRotate(false);
-    Distance=1100.f;
+    Distance=800.f;
     Elevation=0.35f;
     ModelYaw=25.f;
     ModelRoot->SetRelativeRotation(FRotator(0,ModelYaw,0));
