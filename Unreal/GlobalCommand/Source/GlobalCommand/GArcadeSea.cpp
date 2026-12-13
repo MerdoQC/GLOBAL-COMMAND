@@ -1,5 +1,6 @@
 #include "GArcadeSea.h"
 #include "GVehicleVisual.h"
+#include "EngineUtils.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
 #include "GArenaFX.h"
@@ -121,9 +122,22 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     Offset.Z=0;
     const FVector Old=GetActorLocation();
     // Abstract harbor props: simple game-space overlap, not hydrodynamics.
-    const bool Island=FMath::Abs(Offset.X+3600)<850&&FMath::Abs(Offset.Y+3600)<750;
-    const bool Quay=FMath::Abs(Offset.X)<1950&&Offset.Y>3970;
-    if(Island||Quay)
+    const double Margin=ModelIndex==0?260.0:325.0;
+    const bool Island=FMath::Abs(Offset.X+3600)<600+Margin&&FMath::Abs(Offset.Y+3600)<500+Margin;
+    const bool Quay=(FMath::Abs(Offset.X)<1700+Margin&&Offset.Y>4050-Margin)
+        ||(FMath::Abs(Offset.X)<1100+Margin&&Offset.Y>3600-Margin);
+    bool bTrafficOverlap=false;
+    for(TActorIterator<AGArcadeSea> It(GetWorld());It;++It)
+    {
+        const AGArcadeSea* Other=*It;
+        if(Other==this||Other->IsHidden())continue;
+        const double Separation=Margin+(Other->ModelIndex==0?260.0:325.0);
+        const FVector OtherPos=Other->GetActorLocation();
+        if(FVector::DistSquared2D(Center+Offset,OtherPos)<FMath::Square(Separation)
+            &&FVector::DistSquared2D(Center+Offset,OtherPos)<FVector::DistSquared2D(Old,OtherPos))
+        {bTrafficOverlap=true;break;}
+    }
+    if(Island||Quay||bTrafficOverlap)
     {
         if(ImpactCooldown<=0.f&&FMath::Abs(Speed)>20.f)
         {
