@@ -29,6 +29,7 @@ public:
     const TCHAR* CameraName() const;
     void SetDemoRoute(float Phase, float Radius);
     void SetShowFormation(bool Enabled) { bFormation=Enabled; }
+    FSimpleDelegate OnChallengeUpdated;
     void StartOrbChallenge();
     bool IsOrbChallenge() const { return bOrbs; }
     int32 OrbCount() const { return Collected.Num(); }
