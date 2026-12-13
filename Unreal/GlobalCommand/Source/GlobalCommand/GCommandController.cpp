@@ -125,11 +125,11 @@ void AGCommandController::BeginPlay()
                             return FReply::Handled();
                         }) ]
                     + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
-                    [ SNew(SButton).Text(FText::FromString(TEXT("Kaydet"))).OnClicked(this,&AGCommandController::SaveCampaign) ]
+                    [ SNew(SButton).Text(FText::FromString(TEXT("Kaydet"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::SaveCampaign)) ]
                     + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
-                    [ SNew(SButton).Text(FText::FromString(TEXT("Yükle"))).OnClicked(this,&AGCommandController::LoadCampaign) ]
+                    [ SNew(SButton).Text(FText::FromString(TEXT("Yükle"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::LoadCampaign)) ]
                     + SHorizontalBox::Slot().AutoWidth()
-                    [ SNew(SButton).Text(FText::FromString(TEXT("Sonraki gün  >"))).OnClicked(this,&AGCommandController::AdvanceDay) ]
+                    [ SNew(SButton).Text(FText::FromString(TEXT("Sonraki gün  >"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::AdvanceDay)) ]
                 ]
             ]
             + SVerticalBox::Slot().FillHeight(1)
@@ -177,11 +177,11 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bSandboxView=false; bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(this,&AGCommandController::StartFlight) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartFlight)) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Deniz arenası"))).OnClicked(this,&AGCommandController::StartSea) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Deniz arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartSea)) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Kara arenası"))).OnClicked(this,&AGCommandController::StartGround) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Kara arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartGround)) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(SButton).Text(FText::FromString(TEXT("Aetheria | Sandbox"))).OnClicked_Lambda([this](){bSandboxView=true;Refresh();return FReply::Handled();}) ]
                             + SVerticalBox::Slot().AutoHeight()
@@ -310,7 +310,7 @@ void AGCommandController::Refresh()
                 + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("İnşa et")))
                     .ToolTipText(FText::FromString(TEXT("20.000 kredi + 50 hammadde; tarım 3 gün, imalat 5 gün")))
                     .IsEnabled(FGCivilStrategy::CanBuild(*State,bFarm))
-                    .OnClicked(this,&AGCommandController::BuildFacility,bFarm)]];
+                    .OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::BuildFacility,bFarm))]];
         };
         Facility(TEXT("Tarım tesisi"),State->Farms,true);
         Facility(TEXT("İmalat tesisi"),State->Workshops,false);
@@ -326,7 +326,7 @@ void AGCommandController::Refresh()
                 + SHorizontalBox::Slot().FillWidth(1)
                 [SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d. %s | %s | Tamamlanma: %d gün"),I+1,Job.bFarm?TEXT("Tarım"):TEXT("İmalat"),I==0?TEXT("İnşaatta"):TEXT("Bekliyor"),TotalDays)))]
                 + SHorizontalBox::Slot().AutoWidth()
-                [SNew(SButton).Text(FText::FromString(TEXT("İptal"))).ToolTipText(FText::FromString(TEXT("Kalan iş oranında kaynak iadesi"))).OnClicked(this,&AGCommandController::CancelFacility,I)]];
+                [SNew(SButton).Text(FText::FromString(TEXT("İptal"))).ToolTipText(FText::FromString(TEXT("Kalan iş oranında kaynak iadesi"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::CancelFacility,I))]];
         }
         if(State->BuildQueue.IsEmpty()) Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Bekleyen inşaat yok.")))];
 
@@ -352,7 +352,7 @@ void AGCommandController::Refresh()
             + SHorizontalBox::Slot().AutoWidth()
             [ SNew(SButton).Text(FText::FromString(TEXT("Yatırım yap")))
                 .IsEnabled(State->Treasury>=10000 && Score<100)
-                .OnClicked(this,&AGCommandController::Invest,Field) ]
+                .OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::Invest,Field)) ]
         ];
         Details->AddSlot().AutoHeight()[SNew(SSeparator)];
     };
@@ -472,7 +472,7 @@ void AGCommandController::ShowTrade()
     Details->AddSlot().AutoHeight().Padding(0,8)
     [ SNew(SButton).Text(FText::FromString(TEXT("İşlemi onayla")))
       .IsEnabled_Lambda([this](){const auto* B=Campaign.Find(bSell?PartnerCode:SelectedCode);const auto* S=Campaign.Find(bSell?SelectedCode:PartnerCode);return B&&S&&FGCivilStrategy::CanTrade(*B,*S,TradeResource,TradeQuantity,Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement);})
-      .OnClicked(this,&AGCommandController::ExecuteTrade) ];
+      .OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::ExecuteTrade)) ];
 }
 
 FReply AGCommandController::ExecuteTrade()
@@ -771,7 +771,7 @@ FReply AGCommandController::StartFlight()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get())) Flight->CycleCamera();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopFlight)]]];
+          [SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StopFlight))]]];
     GEngine->GameViewport->AddViewportWidgetContent(FlightHUD.ToSharedRef(),30);
     FInputModeGameAndUI Mode;
     Mode.SetHideCursorDuringCapture(false);
@@ -983,7 +983,7 @@ FReply AGCommandController::StartSea()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->CycleCamera();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopSea)]]];
+          [SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StopSea))]]];
     GEngine->GameViewport->AddViewportWidgetContent(SeaHUD.ToSharedRef(),30);
     FInputModeGameAndUI Mode;
     Mode.SetHideCursorDuringCapture(false);
@@ -1148,7 +1148,7 @@ FReply AGCommandController::StartGround()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Ground.Get())?FText::FromString(Ground->ScenarioName()):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Serbest sürüş"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->FreeDrive();return FReply::Handled();})]
-        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopGround)]]];
+        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StopGround))]]];
     GEngine->GameViewport->AddViewportWidgetContent(GroundHUD.ToSharedRef(),30);
     FInputModeGameAndUI Mode;Mode.SetHideCursorDuringCapture(false);SetInputMode(Mode);bShowMouseCursor=true;
     return FReply::Handled();
