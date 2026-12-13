@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$BlenderExe,
     [Parameter(Mandatory=$true)][string]$UnrealEditorCmd,
-    [switch]$ReplaceModels
+    [switch]$ReplaceModels,
+    [switch]$SkipGeneration
 )
 $ErrorActionPreference = 'Stop'
 $tools = $PSScriptRoot
@@ -13,8 +14,10 @@ foreach ($file in @($BlenderExe,$UnrealEditorCmd,$project)) {
 if (Get-Process UnrealEditor -ErrorAction SilentlyContinue) { throw 'Close Unreal Editor before importing assets.' }
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $output = (Resolve-Path -LiteralPath $output).Path
-& $BlenderExe -b -t 4 --python-exit-code 1 --python (Join-Path $tools 'generate_civil_models.py') -- --output $output
-if ($LASTEXITCODE -ne 0) { throw "Blender failed: $LASTEXITCODE" }
+if (!$SkipGeneration) {
+    & $BlenderExe -b -t 4 --python-exit-code 1 --python (Join-Path $tools 'generate_civil_models.py') -- --output $output
+    if ($LASTEXITCODE -ne 0) { throw "Blender failed: $LASTEXITCODE" }
+}
 $names = @('Aero_A100','Aero_A200','Terra_T60','Terra_T80','Maris_M40','Maris_M70')
 foreach ($name in $names) {
     foreach ($suffix in @('', '_LOD1', '_LOD2')) {
@@ -29,7 +32,7 @@ if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report }
 try {
     $project = (Resolve-Path -LiteralPath $project).Path
     $script = Join-Path $tools 'import_civil_models.py'
-    & $UnrealEditorCmd $project '-run=pythonscript' "-script=$script" '-unattended' '-nop4' '-nosplash'
+    & $UnrealEditorCmd $project "-ExecutePythonScript=$script" '-unattended' '-nop4' '-nosplash' '-nullrhi'
     if ($LASTEXITCODE -ne 0) { throw "Unreal import failed: $LASTEXITCODE" }
     if (!(Test-Path -LiteralPath $report)) { throw 'Missing import report.' }
     $results = @(Get-Content -LiteralPath $report -Raw | ConvertFrom-Json)
