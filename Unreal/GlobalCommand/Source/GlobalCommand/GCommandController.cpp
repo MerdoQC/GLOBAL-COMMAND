@@ -150,7 +150,7 @@ void AGCommandController::Refresh()
     {
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Coğrafi küre önizlemesi | Sürükle: döndür · Tekerlek: yakınlaştır")))];
         Details->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(440)[WorldGlobe.ToSharedRef()]];
-        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Sınırlar ve yüzey dokusu henüz eklenmedi. Ülke seçimi sol listeden yapılır.")))];
+        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Natural Earth 1:110m • Fiili sınırlar, genelleştirilmiş gösterim. Ülke seçimi sol listeden yapılır.")))];
         return;
     }
     Details->AddSlot().AutoHeight().Padding(0,16,0,8)
