@@ -1,5 +1,8 @@
 #include "GCommandController.h"
 #include "GArcadeFlight.h"
+#include "GArcadeSea.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -122,6 +125,8 @@ void AGCommandController::BeginPlay()
                             [ SNew(SButton).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(this,&AGCommandController::StartFlight) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Deniz arenası"))).OnClicked(this,&AGCommandController::StartSea) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -342,6 +347,11 @@ void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
     HangarBrush.SetResourceObject(nullptr);
     if(IsValid(Hangar.Get())) Hangar->Destroy();
     Hangar=nullptr;
+    if(SeaHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(SeaHUD.ToSharedRef());
+    SeaHUD.Reset();
+    if(IsValid(Sea.Get())) Sea->Destroy();
+    for(const auto& A:SeaArena) if(IsValid(A.Get())) A->Destroy();
+    SeaArena.Reset();
     Super::EndPlay(EndPlayReason);
 }
 
@@ -638,6 +648,87 @@ FReply AGCommandController::StopFlight()
     Flight=nullptr;
     for(const auto& A:FlightArena) if(IsValid(A.Get())) A->Destroy();
     FlightArena.Reset();
+    if(CommandWidget.IsValid())
+    {
+        CommandWidget->SetVisibility(EVisibility::Visible);
+        FInputModeUIOnly Mode;
+        Mode.SetWidgetToFocus(CommandWidget);
+        SetInputMode(Mode);
+    }
+    bShowMouseCursor=true;
+    Refresh();
+    return FReply::Handled();
+}
+
+FReply AGCommandController::StartSea()
+{
+    if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Sea.Get())||IsValid(Flight.Get())) return FReply::Handled();
+    const FVector Center(0,0,300000);
+    Sea=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
+    if(!IsValid(Sea.Get())) {Notice=TEXT("Deniz arenası başlatılamadı.");return FReply::Handled();}
+    if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
+    UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if(Mesh)
+    {
+        auto Block=[this,Mesh,Base,Center](FVector Offset,FVector Scale,FLinearColor Color)
+        {
+            auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(Center+Offset,FRotator::ZeroRotator);
+            if(!A) return;
+            auto* C=A->GetStaticMeshComponent();
+            C->SetMobility(EComponentMobility::Movable);
+            C->SetStaticMesh(Mesh);
+            C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            if(Base)
+            {
+                auto* M=UMaterialInstanceDynamic::Create(Base,C);
+                if(M){M->SetVectorParameterValue(TEXT("Color"),Color);C->SetMaterial(0,M);}
+            }
+            A->SetActorScale3D(Scale);
+            SeaArena.Add(A);
+        };
+        Block(FVector(0,0,-80),FVector(150,150,1),FLinearColor(0.035f,0.15f,0.24f));
+        for(float X:{-4500.f,4500.f}) for(float Y:{-4500.f,4500.f})
+            Block(FVector(X,Y,0),FVector(1,1,1.5),FLinearColor(0.9f,0.52f,0.08f));
+        Block(FVector(0,4200,-5),FVector(22,3,1),FLinearColor(0.25f,0.28f,0.29f));
+    }
+    CommandWidget->SetVisibility(EVisibility::Collapsed);
+    Possess(Sea.Get());
+    SetViewTarget(Sea.Get());
+    SAssignNew(SeaHUD,SVerticalBox)
+      + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(16)
+      [SNew(SBorder).Padding(10)
+        [SNew(SVerticalBox)
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text(FText::FromString(TEXT("KURGUSAL DENİZ ARENASI")))]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString::Printf(TEXT("Hız: %d%% | Yön: %.0f°"),FMath::RoundToInt(Sea->SpeedPercent()*100),Sea->HeadingDegrees())):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Sea.Get())?Sea->SpeedPercent():0.f;})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S güç | A/D yön | Space dur | C kamera | R sıfırla")))]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Kamera: "))+Sea->CameraName()):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->CycleCamera();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopSea)]]];
+    GEngine->GameViewport->AddViewportWidgetContent(SeaHUD.ToSharedRef(),30);
+    FInputModeGameAndUI Mode;
+    Mode.SetHideCursorDuringCapture(false);
+    SetInputMode(Mode);
+    bShowMouseCursor=true;
+    return FReply::Handled();
+}
+FReply AGCommandController::StopSea()
+{
+    if(SeaHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(SeaHUD.ToSharedRef());
+    SeaHUD.Reset();
+    UnPossess();
+    if(IsValid(Sea.Get())) Sea->Destroy();
+    Sea=nullptr;
+    for(const auto& A:SeaArena) if(IsValid(A.Get())) A->Destroy();
+    SeaArena.Reset();
     if(CommandWidget.IsValid())
     {
         CommandWidget->SetVisibility(EVisibility::Visible);
