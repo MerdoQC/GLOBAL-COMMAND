@@ -13,6 +13,7 @@
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SSlider.h"
 #include "GCivilSave.h"
+#include "GCivilAI.h"
 #include "SGWorldGlobe.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -328,8 +329,14 @@ FReply AGCommandController::AdvanceDay()
     auto Next = Campaign;
     bool bOK = true;
     for (auto& Pair : Next) if (!FGCivilStrategy::Advance(Pair.Value)) { bOK = false; break; }
-    if (bOK) Campaign = MoveTemp(Next);
-    Notice = bOK ? TEXT("Tüm ülkeler için bir gün ilerledi.") : TEXT("Takvim ilerletilemedi.");
+    if(bOK)
+    {
+        auto NextDiplomacy=Diplomacy;
+        const auto Report=FGCivilAI::Advance(Next,NextDiplomacy,SelectedCode);
+        Campaign=MoveTemp(Next);Diplomacy=MoveTemp(NextDiplomacy);
+        Notice=FString::Printf(TEXT("Gün ilerledi | AI: %d yatırım, %d inşaat, %d ticaret, %d ilişki, %d anlaşma"),Report.Investments,Report.Builds,Report.Trades,Report.Relations,Report.Agreements);
+    }
+    else Notice=TEXT("Takvim ilerletilemedi.");
     Refresh();
     return FReply::Handled();
 }
