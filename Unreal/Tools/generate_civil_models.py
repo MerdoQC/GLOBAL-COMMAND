@@ -27,6 +27,9 @@ trim = material("Amber trim", (0.82,0.35,0.04), 0.15)
 glass = material("Tinted glazing", (0.025,0.07,0.10), 0.5,0.17)
 rubber = material("Rubber", (0.025,0.025,0.025),0,0.85)
 metal = material("Brushed alloy", (0.45,0.48,0.51),0.75,0.32)
+white = material("Ivory lamps", (.85,.87,.78),.15,.22)
+red = material("Red marker", (.65,.025,.02),.1,.27)
+green = material("Green marker", (.025,.45,.12),.1,.27)
 
 def finish(obj, name, scale, mat, bevel=0):
     obj.name = name
@@ -63,6 +66,11 @@ def air(large):
         wing.rotation_euler.z=side*.22
         cylinder("Civil nacelle",(.25,side*1.13,.65),.24,.95,metal,(0,math.pi/2,0))
         box("Side stripe",(0,side*.48,1.02),(length*1.3,.025,.10),trim,.008)
+    for side in (-1,1):
+        for i in range(4 if large else 3):
+            x = -.45 + i*.32
+            box("Passenger window",(x,side*.51,1.17),(.20,.035,.15),glass,.025)
+        ellipsoid("Wingtip marker",(-.15,side*2.45,.94),(.13,.08,.065),red if side<0 else green)
     box("Tailplane",(-length*.78,0,1.12),(.75,1.8,.11),metal)
     box("Vertical tail",(-length*.79,0,1.57),(.55,.13,.95),body)
     for x,y in ((1.5,0),(-.8,-.52),(-.8,.52)):
@@ -80,6 +88,18 @@ def land(large):
     for y in (-.84,.84):
         box("Trim",(-.55,y,1.12),(1.9,.025,.12),trim,.008)
 
+    box("Front bumper",(1.98,0,.65),(.18,1.78,.23),metal,.025)
+    box("Radiator grille",(1.83,0,1.04),(.04,.75,.25),rubber,.015)
+    for side in (-1,1):
+        box("Headlight",(1.88,side*.61,1.02),(.06,.28,.20),white,.025)
+        box("Rear marker",(-1.98,side*.65,.75),(.07,.25,.16),red,.02)
+        box("Side window",(1.2,side*.81,1.48),(.65,.035,.38),glass,.025)
+        box("Mirror arm",(1.65,side*.98,1.42),(.08,.36,.07),metal,.012)
+        box("Mirror",(1.65,side*1.15,1.42),(.16,.08,.22),glass,.02)
+        box("Cab step",(1.2,side*.94,.57),(.62,.25,.09),metal,.015)
+        for x in (-1.35,0,1.35):
+            box("Mudguard",(x,side*.91,.94),(.88,.38,.09),rubber,.035)
+
 def sea(large):
     ellipsoid("Hull",(0,0,.48),(3.1,1.0,.48),body)
     box("Deck",(0,0,.91),(4.8,1.65,.15),metal)
@@ -90,6 +110,17 @@ def sea(large):
     cylinder("Navigation mast",(-1.45,0,2.08),.035,.7,metal)
     for y in (-.78,.78):
         box("Deck railing",(0,y,1.11),(4.5,.035,.035),metal,.005)
+
+    for side in (-1,1):
+        box("Bridge side glazing",(-1.45,side*.74,1.57),(.85,.04,.25),glass,.02)
+        for x in (-2.1,-1.1,0,1.1,2.1):
+            cylinder("Rail stanchion",(x,side*.78,1.02),.025,.25,metal)
+        box("Navigation marker",(-.95,side*.77,1.85),(.13,.09,.12),red if side<0 else green,.02)
+    for x in (-2.15,2.15):
+        for y in (-.5,.5):
+            cylinder("Mooring bollard",(x,y,1.09),.08,.20,metal)
+    box("Bridge roof",(-1.45,0,1.83),(1.35,1.55,.10),metal,.025)
+    ellipsoid("Radar dome",(-1.45,0,2.46),(.14,.14,.12),white)
 
 def export(name, builder, large):
     bpy.ops.object.select_all(action="SELECT")
