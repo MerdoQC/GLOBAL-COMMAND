@@ -27,6 +27,6 @@ namespace GCArenaAudio
         if(!bEnabled||Intensity<0.03f){if(Component->IsPlaying())Component->Stop();return;}
         Component->SetVolumeMultiplier(FMath::Lerp(0.10f,0.45f,Intensity));
         Component->SetPitchMultiplier(FMath::Lerp(0.8f,1.35f,Intensity));
-        if(Component->Sound&&!Component->IsPlaying())Component->Play();
+        if(!Component->IsPlaying())Component->Play();
     }
 }
