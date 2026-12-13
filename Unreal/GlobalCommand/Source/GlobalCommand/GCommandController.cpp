@@ -918,6 +918,22 @@ FReply AGCommandController::StartGround()
         for(const FVector& O:AGArcadeGround::Obstacles())
             Block(O+FVector(0,0,20),FVector(3.5,3.5,1.8),FLinearColor(0.5f,0.35f,0.16f));
     }
+    auto* Rival=GetWorld()->SpawnActor<AGArcadeGround>(AGArcadeGround::StaticClass(),Center,FRotator::ZeroRotator);
+    if(Rival)
+    {
+        Rival->Tags.Add(TEXT("GCGroundRival"));Rival->SetActorHiddenInGame(true);GroundArena.Add(Rival);
+        Ground->OnRallyChanged.BindLambda([this]()
+        {
+            if(!IsValid(Ground.Get()))return;
+            for(const auto& A:GroundArena)
+                if(IsValid(A.Get())&&A->ActorHasTag(TEXT("GCGroundRival")))
+                    if(auto* R=Cast<AGArcadeGround>(A.Get()))
+                    {
+                        if(!Ground->IsRally()){R->StopRallyRival();R->SetActorHiddenInGame(true);}
+                        else if(R->IsHidden()){R->StartRallyRival(Ground->RallyDifficulty());R->SetActorHiddenInGame(false);}
+                    }
+        });
+    }
     CommandWidget->SetVisibility(EVisibility::Collapsed);
     Possess(Ground.Get());SetViewTarget(Ground.Get());
     SAssignNew(GroundHUD,SVerticalBox)
@@ -948,6 +964,22 @@ FReply AGCommandController::StartGround()
         + SVerticalBox::Slot().AutoHeight()[SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Ground.Get())?Ground->CargoCondition():0.f;})]
         + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Teslimat görevi"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartDelivery();return FReply::Handled();})]
         + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Sürüş parkuru"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartTrial();return FReply::Handled();})]
+        + SVerticalBox::Slot().AutoHeight()
+        [SNew(SHorizontalBox)
+          + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Kolay ralli"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartRally(0);return FReply::Handled();})]
+          + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Normal ralli"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartRally(1);return FReply::Handled();})]
+          + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Zor ralli"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartRally(2);return FReply::Handled();})]]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){
+            if(!IsValid(Ground.Get())||!Ground->IsRally())return FText::GetEmpty();
+            for(const auto& A:GroundArena)if(IsValid(A.Get())&&A->ActorHasTag(TEXT("GCGroundRival")))
+                if(auto* R=Cast<AGArcadeGround>(A.Get()))
+                {
+                    const float P=Ground->PlayerFinishTime(),T=R->RivalFinishTime();
+                    const TCHAR* Result=P>0.f&&T>0.f?(FMath::IsNearlyEqual(P,T,0.1f)?TEXT("Berabere"):P<T?TEXT("Kazandın"):TEXT("Rakip kazandı")):!Ground->Active()&&!Ground->Won()?TEXT("Görev başarısız"):TEXT("Yarış sonucu bekleniyor");
+                    return FText::FromString(FString::Printf(TEXT("Rakip %d/4 | Sen %.1f sn | Rakip %.1f sn | %s"),R->RivalProgress(),P,T,Result));
+                }
+            return FText::FromString(TEXT("Rakip başlatılamadı"));
+        })]
         + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Serbest sürüş"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->FreeDrive();return FReply::Handled();})]
         + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopGround)]]];
     GEngine->GameViewport->AddViewportWidgetContent(GroundHUD.ToSharedRef(),30);
