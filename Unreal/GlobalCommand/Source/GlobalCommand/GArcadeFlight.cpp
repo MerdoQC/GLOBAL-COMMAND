@@ -176,6 +176,7 @@ const TArray<FVector>& AGArcadeFlight::GateOffsets()
 }
 void AGArcadeFlight::StartChallenge()
 {
+    ScenarioLabel.Reset();
     bDuel=false;bDuelActive=false;
     ResetFlight();
     bOrbs=false;
@@ -214,6 +215,7 @@ void AGArcadeFlight::UpdateRecords()
 }
 void AGArcadeFlight::FreeFlight()
 {
+    ScenarioLabel.Reset();
     bDuel=false;bDuelActive=false;
     bChallenge=false;
     bWon=false;
@@ -315,4 +317,10 @@ void AGArcadeFlight::RefreshVehicleVisual()
     bImportedVisual=GCVisual::Load(ImportedVisual,VisualModel==0?TEXT("Aero_A100"):TEXT("Aero_A200"),VisualModel==0?180.0:220.0,-40.0);
     Body->SetVisibility(!bImportedVisual);Wings->SetVisibility(!bImportedVisual);
     if(!bImportedVisual){Body->SetRelativeScale3D(VisualModel==0?FVector(2.8,.55,.55):FVector(3.6,.65,.65));}
+}
+
+void AGArcadeFlight::StartVariableChallenge(int32 Seed)
+{
+    FRandomStream Random(Seed);
+    if(Random.RandRange(0,1)==0){StartChallenge();ScenarioLabel=TEXT("Değişken geçit parkuru");}else{StartOrbChallenge();ScenarioLabel=TEXT("Değişken küre görevi");}
 }
