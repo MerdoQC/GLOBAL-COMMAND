@@ -53,7 +53,23 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     {
         DemoPhase=FMath::Fmod(DemoPhase+FMath::Clamp(DeltaSeconds,0.f,0.05f)*0.22f,2.f*PI);
         const FVector Offset(FMath::Cos(DemoPhase)*DemoRadius,FMath::Sin(DemoPhase)*DemoRadius,350.f);
-        SetActorLocation(ArenaCenter+Offset);
+        const FVector Old=GetActorLocation();
+    const FVector New=ArenaCenter+Offset;
+    if(bChallenge)
+    {
+        Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,DeltaSeconds));
+        if(Remaining<=0.f) bChallenge=false;
+        else if(GateOffsets().IsValidIndex(NextGate)&&FVector::DistSquared(Old,New)<1000000.0)
+        {
+            const FVector Gate=ArenaCenter+GateOffsets()[NextGate];
+            if(FVector::DistSquared(FMath::ClosestPointOnSegment(Gate,Old,New),Gate)<FMath::Square(350.0))
+            {
+                ++NextGate;
+                if(NextGate==GateOffsets().Num()){bChallenge=false;bWon=true;}
+            }
+        }
+    }
+    SetActorLocation(New);
         SetActorRotation(FVector(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0).Rotation());
         return;
     }
@@ -77,7 +93,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     Offset.Z=FMath::Clamp(Offset.Z,-1200.0,1800.0);
     SetActorLocation(ArenaCenter+Offset);
     SetActorRotation(Rotation);
-    if(PC->WasInputKeyJustPressed(EKeys::R)) ResetFlight();
+    if(PC->WasInputKeyJustPressed(EKeys::R)) StartChallenge();
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
 }
 
@@ -113,4 +129,18 @@ void AGArcadeFlight::UpdateCamera()
         Camera->SetRelativeLocation(FVector(-650,0,190));
         Camera->SetRelativeRotation(FRotator(-10,0,0));
     }
+}
+
+const TArray<FVector>& AGArcadeFlight::GateOffsets()
+{
+    static const TArray<FVector> Gates={FVector(1400,0,0),FVector(2800,800,200),FVector(2400,2600,400),FVector(0,3000,300),FVector(-2200,1000,0)};
+    return Gates;
+}
+void AGArcadeFlight::StartChallenge()
+{
+    ResetFlight();
+    NextGate=0;
+    Remaining=90.f;
+    bWon=false;
+    bChallenge=true;
 }
