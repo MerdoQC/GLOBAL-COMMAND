@@ -49,6 +49,11 @@ bool ProjectMarker(const FAtlasMarker& M,double Yaw,double Pitch,FVector2D Cente
     return Y*FMath::Sin(Pitch)+Z*FMath::Cos(Pitch)>0.05;
 }
 struct FBorderRing { FString Code; TArray<FIntPoint> Points; };
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable:4883)
+#pragma optimize("", off)
+#endif
 const TArray<FBorderRing>& Borders()
 {
     static const TArray<FBorderRing> Data = {
@@ -56,6 +61,10 @@ const TArray<FBorderRing>& Borders()
     };
     return Data;
 }
+#if defined(_MSC_VER)
+#pragma optimize("", on)
+#pragma warning(pop)
+#endif
 }
 
 int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle&,bool) const
