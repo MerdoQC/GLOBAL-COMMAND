@@ -1,6 +1,7 @@
 #include "GArcadeSea.h"
 #include "GVehicleVisual.h"
 #include "GArenaAudio.h"
+#include "GArenaCamera.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -96,6 +97,8 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         return;
     }
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
+    const FVector CameraTarget=CameraIndex==0?FVector(-850,0,320):CameraIndex==1?FVector(-60,0,130):FVector(-200,0,1500);
+    GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(FVector(0,0,40)-CameraTarget).Rotation(),Dt);
     const bool WasActive=bActive;
     if(Mode==3)TickFleetContest(DeltaSeconds);
     const auto Axis=[PC](FKey P,FKey N){return float(PC->IsInputKeyDown(P))-float(PC->IsInputKeyDown(N));};
@@ -138,7 +141,6 @@ void AGArcadeSea::Tick(float DeltaSeconds)
 void AGArcadeSea::CycleCamera()
 {
     CameraIndex=(CameraIndex+1)%3;
-    UpdateCamera();
 }
 const TCHAR* AGArcadeSea::CameraName() const
 {
