@@ -83,6 +83,8 @@ private:
     bool bRally=false,bRallyRival=false;
     int32 DifficultyIndex=1,RivalStop=0;
     float RivalElapsed=0.f,RivalFinish=0.f;
+    FVector RivalDetour=FVector::ZeroVector;
+    bool bRivalDetour=false;
     void TickRallyRival(float Dt);
     int32 Mission=0, Visited=0;
     int32 ZonePoints=0,RivalPoints=0;
