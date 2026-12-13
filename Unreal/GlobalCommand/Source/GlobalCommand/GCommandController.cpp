@@ -17,6 +17,7 @@
 #include "GCivilAI.h"
 #include "SGWorldGlobe.h"
 #include "Engine/Engine.h"
+#include "GameFramework/GameUserSettings.h"
 #include "Engine/GameViewportClient.h"
 #include "Widgets/SBoxPanel.h"
 #include "Styling/CoreStyle.h"
@@ -91,6 +92,37 @@ void AGCommandController::BeginPlay()
                             if(bSandboxView)return FText::FromString(FString::Printf(TEXT("AET | Gün %d | Hazine %lld"),Sandbox.Day,static_cast<long long>(Sandbox.Money)));
                             const auto* State = Campaign.Find(SelectedCode);
                             return State ? FText::FromString(FString::Printf(TEXT("Gün %d     |     Hazine: %lld     |     Gelir: +%lld / gün"), State->Day, static_cast<long long>(State->Treasury), static_cast<long long>(FGCivilStrategy::DailyIncome(*State)))) : FText::GetEmpty();
+                        }) ]
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
+                    [ SNew(SButton).Text(FText::FromString(TEXT("Performans"))).OnClicked_Lambda([this]()
+                        {
+                            if(auto* Settings=GEngine?GEngine->GetGameUserSettings():nullptr)
+                            {
+                                Settings->SetOverallScalabilityLevel(0);
+                                Settings->SetResolutionScaleValueEx(65.f);
+                                Settings->SetFrameRateLimit(60.f);
+                                Settings->ApplySettings(false);
+                                Settings->SaveSettings();
+                                Notice=TEXT("Performans profili uygulandı: %65 render, 60 FPS sınırı.");
+                            }
+                            return FReply::Handled();
+                        }) ]
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
+                    [ SNew(SButton).Text(FText::FromString(TEXT("Dengeli"))).OnClicked_Lambda([this]()
+                        {
+                            if(auto* Settings=GEngine?GEngine->GetGameUserSettings():nullptr)
+                            {
+                                Settings->SetOverallScalabilityLevel(1);
+                                Settings->SetShadowQuality(0);
+                                Settings->SetGlobalIlluminationQuality(0);
+                                Settings->SetReflectionQuality(0);
+                                Settings->SetResolutionScaleValueEx(75.f);
+                                Settings->SetFrameRateLimit(60.f);
+                                Settings->ApplySettings(false);
+                                Settings->SaveSettings();
+                                Notice=TEXT("Dengeli profil uygulandı: %75 render, 60 FPS sınırı.");
+                            }
+                            return FReply::Handled();
                         }) ]
                     + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
                     [ SNew(SButton).Text(FText::FromString(TEXT("Kaydet"))).OnClicked(this,&AGCommandController::SaveCampaign) ]
