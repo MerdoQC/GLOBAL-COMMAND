@@ -52,7 +52,13 @@ public:
     bool Active() const { return bActive; }
     bool HasCargo() const { return bCargo; }
     float SpeedPercent() const { return FMath::Clamp(FMath::Abs(Speed)/SpeedLimit(),0.f,1.f); }
+public:
+    bool HasImportedVisual() const { return bImportedVisual; }
 private:
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
+    bool bImportedVisual=false;
+
+    void RefreshVehicleVisual();
     UPROPERTY() TObjectPtr<USceneComponent> Root;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
