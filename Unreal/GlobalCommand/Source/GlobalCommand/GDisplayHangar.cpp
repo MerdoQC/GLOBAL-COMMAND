@@ -4,6 +4,8 @@
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/EngineTypes.h"
 #include "UObject/ConstructorHelpers.h"
@@ -36,6 +38,8 @@ AGDisplayHangar::AGDisplayHangar()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> S(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Y(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     Cube=C.Object; Sphere=S.Object; Cylinder=Y.Object;
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> M(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    BaseMaterial=M.Object;
 }
 void AGDisplayHangar::BeginPlay()
 {
@@ -46,6 +50,7 @@ void AGDisplayHangar::BeginPlay()
     RenderTarget->InitAutoFormat(960,540);
     RenderTarget->UpdateResourceImmediate(true);
     Capture->TextureTarget=RenderTarget;
+    BuildArchitecture();
     SelectModel(0);
 }
 void AGDisplayHangar::Part(UStaticMesh* Mesh,FVector Location,FVector Scale,FRotator Rotation)
@@ -59,6 +64,7 @@ void AGDisplayHangar::Part(UStaticMesh* Mesh,FVector Location,FVector Scale,FRot
     C->SetRelativeScale3D(Scale);
     C->SetRelativeRotation(Rotation);
     C->RegisterComponent();
+    ApplyColor(C, Mesh==Sphere ? FLinearColor(0.32f,0.44f,0.49f) : FLinearColor(0.23f,0.29f,0.32f));
     Parts.Add(C);
     Capture->ShowOnlyComponent(C);
 }
@@ -66,6 +72,7 @@ void AGDisplayHangar::SelectModel(int32 Index)
 {
     if(Index<0||Index>2) return;
     Capture->ClearShowOnlyComponents();
+    for(const auto& C:Architecture) if(IsValid(C.Get())) Capture->ShowOnlyComponent(C.Get());
     for(const auto& C:Parts) if(IsValid(C.Get())) C->DestroyComponent();
     Parts.Reset();
     // Original fictional civil transport silhouettes; no real performance data.
@@ -91,6 +98,37 @@ void AGDisplayHangar::SelectModel(int32 Index)
         Part(Cube,FVector(-125,0,75),FVector(1.0,1.15,0.65));
         Part(Cube,FVector(45,0,64),FVector(1.6,1.1,0.45));
     }
+    // Distinct trim, windows and running gear on fictional civilian display models.
+    if(Index==0)
+    {
+        Part(Sphere,FVector(145,0,48),FVector(1.1,0.75,0.35));
+        if(!Parts.IsEmpty()) ApplyColor(Parts.Last().Get(),FLinearColor(0.035f,0.10f,0.14f));
+        for(float Side:{-1.f,1.f})
+        {
+            Part(Cube,FVector(0,Side*38,25),FVector(2.9,0.03,0.12));
+            if(!Parts.IsEmpty()) ApplyColor(Parts.Last().Get(),FLinearColor(0.7f,0.42f,0.1f));
+        }
+    }
+    else if(Index==1)
+    {
+        Part(Cube,FVector(145,0,127),FVector(0.14,1.35,0.35));
+        if(!Parts.IsEmpty()) ApplyColor(Parts.Last().Get(),FLinearColor(0.035f,0.10f,0.14f));
+        for(float Side:{-1.f,1.f})
+        {
+            Part(Cube,FVector(-35,Side*82,65),FVector(1.8,0.05,0.16));
+            if(!Parts.IsEmpty()) ApplyColor(Parts.Last().Get(),FLinearColor(0.7f,0.42f,0.1f));
+        }
+    }
+    else
+    {
+        Part(Cube,FVector(-75,0,94),FVector(0.12,1.05,0.23));
+        if(!Parts.IsEmpty()) ApplyColor(Parts.Last().Get(),FLinearColor(0.035f,0.10f,0.14f));
+        for(float X:{0.f,60.f,120.f})
+        {
+            Part(Cube,FVector(X,0,81),FVector(0.5,0.95,0.25));
+            if(!Parts.IsEmpty()) ApplyColor(Parts.Last().Get(),FLinearColor(0.53f,0.33f,0.17f));
+        }
+    }
     ModelRoot->SetRelativeRotation(FRotator(0,ModelYaw,0));
     UpdateCapture();
 }
@@ -112,4 +150,48 @@ void AGDisplayHangar::UpdateCapture()
     Capture->SetRelativeLocation(Position);
     Capture->SetRelativeRotation((Focus-Position).Rotation());
     Capture->CaptureScene();
+}
+
+void AGDisplayHangar::ApplyColor(UStaticMeshComponent* Component,FLinearColor Color)
+{
+    if(!Component||!BaseMaterial) return;
+    auto* Material=UMaterialInstanceDynamic::Create(BaseMaterial,Component);
+    if(!Material) return;
+    Material->SetVectorParameterValue(TEXT("Color"),Color);
+    Component->SetMaterial(0,Material);
+}
+void AGDisplayHangar::ArchitecturePart(FVector Location,FVector Scale,FLinearColor Color)
+{
+    if(!Cube) return;
+    auto* C=NewObject<UStaticMeshComponent>(this);
+    C->SetStaticMesh(Cube);
+    C->SetupAttachment(SceneRoot);
+    C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    C->SetRelativeLocation(Location);
+    C->SetRelativeScale3D(Scale);
+    C->RegisterComponent();
+    ApplyColor(C,Color);
+    Architecture.Add(C);
+}
+void AGDisplayHangar::BuildArchitecture()
+{
+    const FLinearColor Floor(0.17f,0.19f,0.20f), Wall(0.26f,0.29f,0.31f), Steel(0.11f,0.15f,0.18f), Mark(0.65f,0.43f,0.09f);
+    ArchitecturePart(FVector(0,0,-65),FVector(24,20,0.2),Floor);
+    // Open front and camera-side walls preserve the inspection view.
+    ArchitecturePart(FVector(-1000,0,300),FVector(0.3,20,7),Wall);
+    ArchitecturePart(FVector(0,900,300),FVector(20,0.3,7),Wall);
+    for(int32 I=-3;I<=3;++I)
+    {
+        ArchitecturePart(FVector(I*280,870,280),FVector(0.35,0.55,6.6),Steel);
+        ArchitecturePart(FVector(-970,I*250,280),FVector(0.55,0.35,6.6),Steel);
+    }
+    ArchitecturePart(FVector(-980,0,580),FVector(0.7,19,0.5),Steel);
+    ArchitecturePart(FVector(0,880,580),FVector(19,0.7,0.5),Steel);
+    for(float Side:{-1.f,1.f})
+    {
+        ArchitecturePart(FVector(0,Side*350,-54),FVector(9,0.06,0.02),Mark);
+        ArchitecturePart(FVector(Side*450,0,-54),FVector(0.06,7,0.02),Mark);
+    }
+    for(int32 I=-4;I<=4;++I)
+        ArchitecturePart(FVector(I*200,0,-54),FVector(0.025,18,0.01),Steel);
 }
