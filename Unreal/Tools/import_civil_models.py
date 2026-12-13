@@ -22,7 +22,14 @@ def import_vehicle(name):
         if not file.is_file() or not file.stat().st_size:
             raise RuntimeError("Missing source: " + str(file))
     if unreal.EditorAssetLibrary.does_asset_exist(path) and not replace:
-        return {"name":name,"status":"skipped_existing"}
+        existing = unreal.EditorAssetLibrary.load_asset(path)
+        if not isinstance(existing, unreal.StaticMesh):
+            raise RuntimeError("Existing asset is not a static mesh: " + path)
+        subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        count = subsystem.get_lod_count(existing)
+        if count < 3:
+            raise RuntimeError("Existing model lacks required LODs; reimport with replacement: " + path)
+        return {"name":name,"status":"skipped_existing","asset":path,"lod_count":count}
     task = unreal.AssetImportTask()
     for key,value in {
         "filename":str(source),"destination_path":folder,
@@ -48,6 +55,8 @@ def import_vehicle(name):
         actual = subsystem.import_lod(mesh,index,str(file))
         if actual != index:
             raise RuntimeError("LOD import failed: "+str(file))
+    if subsystem.get_lod_count(mesh) < 3:
+        raise RuntimeError("Incomplete LOD chain: " + path)
     if not unreal.EditorAssetLibrary.save_loaded_asset(mesh,False):
         raise RuntimeError("Could not save "+path)
     unreal.EditorAssetLibrary.save_directory(folder,only_if_is_dirty=True,recursive=True)
