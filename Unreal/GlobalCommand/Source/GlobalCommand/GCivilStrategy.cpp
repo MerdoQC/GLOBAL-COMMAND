@@ -274,8 +274,17 @@ TMap<FString, FGCivilState> FGCivilStrategy::CreateCampaign()
         State.Infrastructure /= Count;
         State.Development /= Count;
     }
+    Result.FindChecked(TEXT("EMU")).IncomeBonus=20;
+    Result.FindChecked(TEXT("AIA")).FoodBonus=25;
+    Result.FindChecked(TEXT("CBF")).GoodsBonus=20;
+    Result.FindChecked(TEXT("PIC")).MaterialsBonus=30;
     return Result;
 }
+
+int64 FGCivilStrategy::DailyIncome(const FGCivilState& S) { return int64(1000+S.Development*50)*(100+S.IncomeBonus)/100; }
+int32 FGCivilStrategy::DailyFood(const FGCivilState& S) { return S.Farms*20*(100+S.FoodBonus)/100; }
+int32 FGCivilStrategy::DailyMaterials(const FGCivilState& S) { return (10+S.Infrastructure/10)*(100+S.MaterialsBonus)/100; }
+int32 FGCivilStrategy::DailyGoodsCapacity(const FGCivilState& S) { return S.Workshops*5*(100+S.GoodsBonus)/100; }
 
 bool FGCivilStrategy::Invest(FGCivilState& State, EGCivilInvestment Field)
 {
@@ -297,11 +306,12 @@ bool FGCivilStrategy::Advance(FGCivilState& State)
 {
     if (State.Day < 1 || State.Day == MAX_int32 || State.Treasury < 0 ||
         State.Development < 0 || State.Development > 100) return false;
-    const int64 Income = 1000 + State.Development * 50;
+    if (State.Infrastructure<0 || State.Infrastructure>100 || State.IncomeBonus<0 || State.IncomeBonus>30 || State.FoodBonus<0 || State.FoodBonus>30 || State.MaterialsBonus<0 || State.MaterialsBonus>30 || State.GoodsBonus<0 || State.GoodsBonus>30) return false;
+    const int64 Income = DailyIncome(State);
     if (State.Treasury > MAX_int64 - Income) return false;
     if (State.Farms < 1 || State.Farms > 100 || State.Workshops < 1 || State.Workshops > 100 ||
         State.Food < 0 || State.Materials < 0 || State.ConsumerGoods < 0 ||
-        State.Food > MAX_int64-2000 || State.Materials > MAX_int64-2000 || State.ConsumerGoods > MAX_int64-2000) return false;
+        State.Food > MAX_int64-3000 || State.Materials > MAX_int64-2000 || State.ConsumerGoods > MAX_int64-2000) return false;
     if (State.BuildQueue.Num()>5) return false;
     int32 PendingFarms=0, PendingWorkshops=0;
     for (const auto& Job : State.BuildQueue)
@@ -312,9 +322,9 @@ bool FGCivilStrategy::Advance(FGCivilState& State)
     if (State.Farms+PendingFarms>100 || State.Workshops+PendingWorkshops>100) return false;
     ++State.Day;
     State.Treasury += Income;
-    State.Food += State.Farms*20;
-    State.Materials += 10 + State.Infrastructure/10;
-    const int64 Output = FMath::Min<int64>(State.Materials/2, State.Workshops*5);
+    State.Food += DailyFood(State);
+    State.Materials += DailyMaterials(State);
+    const int64 Output = FMath::Min<int64>(State.Materials/2, DailyGoodsCapacity(State));
     State.Materials -= Output*2;
     State.ConsumerGoods += Output;
     // One construction crew; production uses completed facilities only.
