@@ -363,6 +363,11 @@ void AGCommandController::ApplyDiplomaticDecision(int32 Decision)
         }
         if(++Count>=3)break;
     }
+    const int32 After=Diplomacy.Get(SelectedCode,PartnerCode).Trust;
+    if(Before>=25&&After<25)
+        RecordEvent(Partner+TEXT(" ikili ticari ilişkileri askıya aldı."));
+    if(Before<25&&After>=25)
+        RecordEvent(Partner+TEXT(" ticaret görüşmelerini yeniden açtı."));
     Notice=TEXT("Diplomatik olay günlüğü güncellendi.");
     Refresh();
 }
@@ -616,6 +621,12 @@ void AGCommandController::ShowTrade()
 
 FReply AGCommandController::ExecuteTrade()
 {
+    if(Diplomacy.Get(SelectedCode,PartnerCode).Trust<25)
+    {
+        Notice=TEXT("Ticari ilişkiler askıda. Önce diplomatik görüşme gerekli.");
+        RecordEvent(CountryLabel(PartnerCode)+TEXT(" ticaret talebini reddetti."));
+        return FReply::Handled();
+    }
     auto* B=Campaign.Find(bSell?PartnerCode:SelectedCode);
     auto* S=Campaign.Find(bSell?SelectedCode:PartnerCode);
     Notice=B&&S&&FGCivilStrategy::Trade(*B,*S,TradeResource,TradeQuantity,Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement)?TEXT("Ticaret tamamlandı."):TEXT("İşlem reddedildi.");
@@ -651,6 +662,8 @@ void AGCommandController::ShowDiplomacy()
     [SNew(SButton).Text(FText::FromString(TEXT("Arabuluculuk öner (2.500 kredi)")))
         .IsEnabled_Lambda([this](){return SelectedCode!=PartnerCode&&Campaign.Contains(PartnerCode);})
         .OnClicked_Lambda([this](){ApplyDiplomaticDecision(2);return FReply::Handled();})];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(Diplomacy.Get(SelectedCode,PartnerCode).Trust<25?TEXT("Ticari durum: Askıda"):TEXT("Ticari durum: Açık"));})];
     Details->AddSlot().AutoHeight().Padding(0,16)
     [SNew(STextBlock).Text(FText::FromString(TEXT("Dünya olay günlüğü | Kurgusal diplomasi"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",21))];
     for(const auto& Event:EventLog)
