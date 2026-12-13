@@ -12,7 +12,8 @@
 
 AGDisplayHangar::AGDisplayHangar()
 {
-    PrimaryActorTick.bCanEverTick=false;
+    PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.bStartWithTickEnabled=false;
     SceneRoot=CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     SetRootComponent(SceneRoot);
     ModelRoot=CreateDefaultSubobject<USceneComponent>(TEXT("DisplayModel"));
@@ -173,7 +174,7 @@ void AGDisplayHangar::SetZoom(float Value)
 void AGDisplayHangar::UpdateCapture()
 {
     if(!RenderTarget) return;
-    const FVector Focus(0,0,35), Position(Distance,-Distance*0.32f,Distance*0.35f);
+    const FVector Focus(0,0,35), Position(Distance,-Distance*0.32f,Distance*Elevation);
     Capture->SetRelativeLocation(Position);
     Capture->SetRelativeRotation((Focus-Position).Rotation());
     Capture->CaptureScene();
@@ -274,5 +275,44 @@ void AGDisplayHangar::SetDetailLevel(int32 Level)
             if(IsValid(C.Get())&&C->GetStaticMesh())
                 C->SetForcedLodModel(FMath::Clamp(DetailLevel,0,C->GetStaticMesh()->GetNumLODs()));
     }
+    UpdateCapture();
+}
+
+void AGDisplayHangar::SetPreviewVisible(bool Visible)
+{
+    bPreviewVisible=Visible;
+    SetActorTickEnabled(bPreviewVisible&&bAutoRotate);
+    if(Visible) UpdateCapture();
+}
+void AGDisplayHangar::SetAutoRotate(bool Enabled)
+{
+    bAutoRotate=Enabled;
+    CaptureAccumulator=0.f;
+    SetActorTickEnabled(bPreviewVisible&&bAutoRotate);
+}
+void AGDisplayHangar::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if(!bPreviewVisible||!bAutoRotate) return;
+    CaptureAccumulator+=DeltaSeconds;
+    if(CaptureAccumulator>=1.f/24.f)
+    {
+        const float Elapsed=CaptureAccumulator;
+        CaptureAccumulator=0.f;
+        RotateModel(Elapsed*22.f);
+    }
+}
+void AGDisplayHangar::ResetCamera()
+{
+    SetAutoRotate(false);
+    Distance=1100.f;
+    Elevation=0.35f;
+    ModelYaw=25.f;
+    ModelRoot->SetRelativeRotation(FRotator(0,ModelYaw,0));
+    UpdateCapture();
+}
+void AGDisplayHangar::SetElevation(float Value)
+{
+    Elevation=FMath::Clamp(Value,0.08f,0.95f);
     UpdateCapture();
 }
