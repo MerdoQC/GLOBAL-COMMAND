@@ -22,7 +22,7 @@ AGDisplayHangar::AGDisplayHangar()
     Capture->SetupAttachment(SceneRoot);
     Capture->bCaptureEveryFrame=false;
     Capture->bCaptureOnMovement=false;
-    Capture->FOVAngle=42;
+    Capture->FOVAngle=48;
     Capture->CaptureSource=SCS_FinalColorLDR;
     Capture->PrimitiveRenderMode=ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
     auto* Light=CreateDefaultSubobject<UPointLightComponent>(TEXT("KeyLight"));
@@ -52,7 +52,7 @@ void AGDisplayHangar::BeginPlay()
     RenderTarget->UpdateResourceImmediate(true);
     Capture->TextureTarget=RenderTarget;
     BuildArchitecture();
-    SelectModel(0);
+    SelectModel(8);
 }
 void AGDisplayHangar::Part(UStaticMesh* Mesh,FVector Location,FVector Scale,FRotator Rotation)
 {
@@ -209,25 +209,11 @@ void AGDisplayHangar::ArchitecturePart(FVector Location,FVector Scale,FLinearCol
 }
 void AGDisplayHangar::BuildArchitecture()
 {
-    const FLinearColor Floor(0.17f,0.19f,0.20f), Wall(0.26f,0.29f,0.31f), Steel(0.11f,0.15f,0.18f), Mark(0.65f,0.43f,0.09f);
-    ArchitecturePart(FVector(0,0,-65),FVector(24,20,0.2),Floor);
-    // Open front and camera-side walls preserve the inspection view.
-    ArchitecturePart(FVector(-1000,0,300),FVector(0.3,20,7),Wall);
-    ArchitecturePart(FVector(0,900,300),FVector(20,0.3,7),Wall);
-    for(int32 I=-3;I<=3;++I)
-    {
-        ArchitecturePart(FVector(I*280,870,280),FVector(0.35,0.55,6.6),Steel);
-        ArchitecturePart(FVector(-970,I*250,280),FVector(0.55,0.35,6.6),Steel);
-    }
-    ArchitecturePart(FVector(-980,0,580),FVector(0.7,19,0.5),Steel);
-    ArchitecturePart(FVector(0,880,580),FVector(19,0.7,0.5),Steel);
-    for(float Side:{-1.f,1.f})
-    {
-        ArchitecturePart(FVector(0,Side*350,-54),FVector(9,0.06,0.02),Mark);
-        ArchitecturePart(FVector(Side*450,0,-54),FVector(0.06,7,0.02),Mark);
-    }
-    for(int32 I=-4;I<=4;++I)
-        ArchitecturePart(FVector(I*200,0,-54),FVector(0.025,18,0.01),Steel);
+    // Neutral studio: remove distracting wall geometry and floor stripes.
+    ArchitecturePart(FVector(0,0,-65),FVector(30,30,0.2),FLinearColor(0.065f,0.085f,0.11f));
+    ArchitecturePart(FVector(-1400,0,500),FVector(0.3,30,12),FLinearColor(0.045f,0.065f,0.09f));
+    ArchitecturePart(FVector(0,1400,500),FVector(30,0.3,12),FLinearColor(0.045f,0.065f,0.09f));
+
 }
 
 const TCHAR* AGDisplayHangar::ModelName(int32 Index)
@@ -263,7 +249,7 @@ bool AGDisplayHangar::TryImportedModel(int32 Index)
     C->SetupAttachment(ModelRoot);
     C->SetStaticMesh(Mesh);
     C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    const double Scale=250.0/Extent;
+    const double Scale=300.0/Extent;
     const FVector Center=Bounds.Origin*Scale;
     C->SetRelativeScale3D(FVector(Scale));
     C->SetRelativeLocation(FVector(-Center.X,-Center.Y,-55-Center.Z+Bounds.BoxExtent.Z*Scale));
