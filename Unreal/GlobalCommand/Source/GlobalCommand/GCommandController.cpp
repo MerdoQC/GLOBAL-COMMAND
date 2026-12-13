@@ -1,4 +1,9 @@
 #include "GCommandController.h"
+#include "GDisplayHangar.h"
+#include "Engine/World.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SSlider.h"
 #include "GCivilSave.h"
 #include "SGWorldGlobe.h"
 #include "Engine/Engine.h"
@@ -100,15 +105,17 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().AutoHeight().Padding(0,24,0,8)
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("YÖNETİM"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",12)) ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -192,6 +199,7 @@ void AGCommandController::Refresh()
         Details->AddSlot().AutoHeight().Padding(0,8)
         [ SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Kurgusal koalisyon | Üyeler: ") + FString::Join(Names,TEXT(", ")))) ];
     }
+    if (bHangarView) { ShowHangar(); return; }
     if (bWorldView && WorldGlobe.IsValid())
     {
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Dünya | Tıkla: ülke seç · Sürükle: döndür · Tekerlek: yakınlaştır")))];
@@ -319,6 +327,9 @@ void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
     Details.Reset();
     CountryList.Reset();
     WorldGlobe.Reset();
+    HangarBrush.SetResourceObject(nullptr);
+    if(IsValid(Hangar.Get())) Hangar->Destroy();
+    Hangar=nullptr;
     Super::EndPlay(EndPlayReason);
 }
 
@@ -409,4 +420,32 @@ FReply AGCommandController::LoadCampaign()
     }
     else Notice=TEXT("Geçerli kayıt bulunamadı. Mevcut oyun korundu.");
     return FReply::Handled();
+}
+
+void AGCommandController::ShowHangar()
+{
+    if(!IsValid(Hangar.Get()) && GetWorld())
+        Hangar=GetWorld()->SpawnActor<AGDisplayHangar>(AGDisplayHangar::StaticClass(),FVector(0,0,-20000),FRotator::ZeroRotator);
+    if(!IsValid(Hangar.Get()) || !Hangar->Target())
+    {
+        Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("3D önizleme başlatılamadı.")))];
+        return;
+    }
+    HangarBrush.SetResourceObject(Hangar->Target());
+    HangarBrush.ImageSize=FVector2D(960,540);
+    HangarBrush.DrawAs=ESlateBrushDrawType::Image;
+    Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Araç inceleme | Geometrik prototipler"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
+    Details->AddSlot().AutoHeight()
+    [SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(SButton).Text(FText::FromString(TEXT("Hava"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SelectModel(0);return FReply::Handled();})]
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(SButton).Text(FText::FromString(TEXT("Kara"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SelectModel(1);return FReply::Handled();})]
+        + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Deniz"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SelectModel(2);return FReply::Handled();})]];
+    Details->AddSlot().AutoHeight().Padding(0,12)
+    [SNew(SBox).MaxDesiredWidth(960).HeightOverride(480)[SNew(SImage).Image(&HangarBrush)]];
+    Details->AddSlot().AutoHeight()
+    [SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(SButton).Text(FText::FromString(TEXT("Sola döndür"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->RotateModel(-15);return FReply::Handled();})]
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,16,0)[SNew(SButton).Text(FText::FromString(TEXT("Sağa döndür"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->RotateModel(15);return FReply::Handled();})]
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(STextBlock).Text(FText::FromString(TEXT("Yakınlaştır")))]
+        + SHorizontalBox::Slot().FillWidth(1)[SNew(SSlider).Value(0.57f).OnValueChanged_Lambda([this](float V){if(IsValid(Hangar.Get()))Hangar->SetZoom(FMath::Lerp(1700.f,650.f,V));})]];
 }
