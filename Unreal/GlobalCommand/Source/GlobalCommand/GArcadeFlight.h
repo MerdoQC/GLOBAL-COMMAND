@@ -19,6 +19,15 @@ public:
     float HeightPercent() const;
     void ResetFlight();
     void StartChallenge();
+    void StartDuel();
+    void DuelChoice(int32 Choice);
+    bool IsDuel() const { return bDuel; }
+    bool DuelActive() const { return bDuelActive; }
+    int32 PlayerShield() const { return Shield; }
+    int32 OpponentShield() const { return RivalShield; }
+    int32 DuelCharge() const { return Charge; }
+    float DuelTime() const { return DuelRemaining; }
+    const FString& DuelMessage() const { return DuelNotice; }
     void FreeFlight();
     float EnergyPercent() const { return Energy; }
     int32 BestScore(bool Orbs) const { return Orbs?BestOrbScore:BestGateScore; }
@@ -47,6 +56,11 @@ public:
     bool OrbCollected(int32 Index) const { return Collected.Contains(Index); }
     static const TArray<FVector>& OrbOffsets();
 private:
+    bool bDuel=false,bDuelActive=false;
+    int32 Shield=100,RivalShield=100,Charge=3,Round=0;
+    float DuelRemaining=60.f,DuelCooldown=0.f;
+    FString DuelNotice;
+    void TickDuel(float DeltaSeconds);
     float Energy=1.f;
     int32 BestOrbScore=0, BestGateScore=0, Wins=0;
     float BestOrbTime=0.f, BestGateTime=0.f;
