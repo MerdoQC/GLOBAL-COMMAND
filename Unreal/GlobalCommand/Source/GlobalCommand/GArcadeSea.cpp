@@ -60,7 +60,7 @@ void AGArcadeSea::BeginPlay()
 }
 void AGArcadeSea::ResetBoat()
 {
-    Throttle=0.f; Speed=0.f; Heading=0.f; WaveTime=0.f;
+    Throttle=0.f; Speed=0.f; Heading=0.f; WaveTime=0.f; Integrity=1.f; ImpactCooldown=0.f; Impacts=0;
     SetActorLocation(Center);
     SetActorRotation(FRotator::ZeroRotator);
     VisualRoot->SetRelativeLocation(FVector::ZeroVector);
@@ -87,7 +87,8 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     const auto Axis=[PC](FKey P,FKey N){return float(PC->IsInputKeyDown(P))-float(PC->IsInputKeyDown(N));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.65f,-0.35f,1.f);
     if(PC->IsInputKeyDown(EKeys::SpaceBar)) Throttle=0.f;
-    Speed=FMath::FInterpTo(Speed,Throttle*SpeedLimit(),Dt,1.5f);
+    ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
+    Speed=FMath::FInterpTo(Speed,Integrity>0.f?Throttle*SpeedLimit():0.f,Dt,1.5f);
     const float Turn=Axis(EKeys::D,EKeys::A);
     Heading=FMath::UnwindDegrees(Heading+Turn*Dt*48.f*FMath::Clamp(FMath::Abs(Speed)/200.f,0.f,1.f));
     const FRotator Facing(0,Heading,0);
@@ -96,9 +97,24 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     Offset.Y=FMath::Clamp(Offset.Y,-4800.0,4800.0);
     Offset.Z=0;
     const FVector Old=GetActorLocation();
+    // Abstract harbor props: simple game-space overlap, not hydrodynamics.
+    const bool Island=FMath::Abs(Offset.X+3600)<850&&FMath::Abs(Offset.Y+3600)<750;
+    const bool Quay=FMath::Abs(Offset.X)<1950&&Offset.Y>3970;
+    if(Island||Quay)
+    {
+        if(ImpactCooldown<=0.f&&FMath::Abs(Speed)>20.f)
+        {
+            Integrity=FMath::Max(0.f,Integrity-0.05f-SpeedPercent()*0.15f);
+            ++Impacts;ImpactCooldown=0.8f;
+        }
+        Offset=Old-Center;Speed=0.f;Throttle=0.f;
+    }
+    if(Integrity<=0.f&&bActive){bActive=false;OnMissionChanged.ExecuteIfBound();}
+    const bool WasActive=bActive;
     SetActorLocation(Center+Offset);
     SetActorRotation(Facing);
     UpdateMission(DeltaSeconds,Old,GetActorLocation());
+    if(WasActive&&!bActive){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
     UpdateWake();
     AnimateHull(Dt,Turn);
     if(PC->WasInputKeyJustPressed(EKeys::R)) { if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else FreeSailing(); }
