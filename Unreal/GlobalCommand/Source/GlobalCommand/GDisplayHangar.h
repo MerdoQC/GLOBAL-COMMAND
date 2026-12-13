@@ -24,6 +24,7 @@ public:
     static const TCHAR* ModelName(int32 Index);
     static const TCHAR* ModelDescription(int32 Index);
     void RotateModel(float Degrees);
+    void Orbit(float YawDelta,float ElevationDelta);
     void ResetCamera();
     void SetAutoRotate(bool Enabled);
     bool IsAutoRotate() const { return bAutoRotate; }
@@ -53,9 +54,9 @@ private:
     void UpdateCapture();
     bool TryImportedModel(int32 Index);
     bool bImportedModel=false;
-    int32 DetailLevel=0;
+    int32 DetailLevel=1;
     int32 SelectedModel=0;
-    float Distance=1100;
+    float Distance=800;
     float ModelYaw=25;
     float Elevation=0.35f;
     bool bAutoRotate=false;
