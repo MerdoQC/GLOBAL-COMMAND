@@ -60,7 +60,13 @@ public:
     const TCHAR* CameraName() const;
 protected:
     virtual void BeginPlay() override;
+public:
+    bool HasImportedVisual() const { return bImportedVisual; }
 private:
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
+    bool bImportedVisual=false;
+
+    void RefreshVehicleVisual();
     UPROPERTY() TObjectPtr<USceneComponent> BoatRoot;
     UPROPERTY() TObjectPtr<USceneComponent> VisualRoot;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Hull;
