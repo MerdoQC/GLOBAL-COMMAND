@@ -1,6 +1,7 @@
 #include "GArcadeGround.h"
 #include "GVehicleVisual.h"
 #include "GArenaAudio.h"
+#include "GArenaCamera.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -59,9 +60,6 @@ void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;Integrity=1.f;Impacts=0;Im
 void AGArcadeGround::CycleCamera()
 {
     CameraIndex=(CameraIndex+1)%3;
-    const FVector P=CameraIndex==0?FVector(-750,0,300):CameraIndex==1?FVector(180,0,80):FVector(-100,0,1300);
-    Camera->SetRelativeLocation(P);
-    Camera->SetRelativeRotation(CameraIndex==1?FRotator::ZeroRotator:(-P).Rotation());
 }
 void AGArcadeGround::Tick(float DeltaSeconds)
 {
@@ -70,6 +68,8 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     auto* PC=Cast<APlayerController>(GetController());
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
+    const FVector CameraTarget=CameraIndex==0?FVector(-750,0,300):CameraIndex==1?FVector(180,0,80):FVector(-100,0,1300);
+    GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(-CameraTarget).Rotation(),Dt);
     const float Drive=float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
     const float Turn=float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
     const float Surface=OnRoad()?1.f:0.65f;
