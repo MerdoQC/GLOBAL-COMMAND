@@ -248,7 +248,7 @@ bool AGDisplayHangar::TryImportedModel(int32 Index)
 {
     static const TCHAR* Names[]={TEXT("Aero_A100"),TEXT("Terra_T60"),TEXT("Maris_M40"),TEXT("Aero_A200"),TEXT("Terra_T80"),TEXT("Maris_M70"),TEXT("F16"),TEXT("F4"),TEXT("Rafale"),TEXT("Mirage2000"),TEXT("Su27"),TEXT("Leopard2A4"),TEXT("Leopard2A6"),TEXT("ChallengerII"),TEXT("T72"),TEXT("BTR80"),TEXT("GeraldFord"),TEXT("Type23"),TEXT("Nimitz")};
     if(Index<0||Index>=UE_ARRAY_COUNT(Names)) return false;
-    const FString Path=FString::Printf(Index<6?TEXT("/Game/Vehicles/%s/SM_%s.SM_%s"):TEXT("/Game/Exhibition/%s/SM_%s.SM_%s"),Names[Index],Names[Index],Names[Index]);
+    const FString Path=FString::Printf(TEXT("/Game/%s/%s/SM_%s.SM_%s"),Index<6?TEXT("Vehicles"):TEXT("Exhibition"),Names[Index],Names[Index],Names[Index]);
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet);
     if(!Mesh) return false;
     const FBoxSphereBounds Bounds=Mesh->GetBounds();
