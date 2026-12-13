@@ -42,6 +42,8 @@ private:
     void PickCountry(const FString& Code);
     TArray<FString> EventLog;
     void RecordEvent(const FString& Message);
+    void ApplyDiplomaticDecision(int32 Decision);
+    FString CountryLabel(const FString& Code) const;
     FString Notice;
     TSharedPtr<SWidget> CommandWidget;
     TSharedPtr<SVerticalBox> Details;
