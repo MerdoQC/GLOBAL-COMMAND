@@ -13,6 +13,13 @@ class FGCivilDiplomacy
     static FString Key(const FString& A,const FString& B)
     { return A<B ? A+TEXT("|")+B : B+TEXT("|")+A; }
 public:
+    const TMap<FString,FGCivilRelation>& Entries() const { return Relations; }
+    bool Restore(const TMap<FString,FGCivilState>& Campaign,const FString& A,const FString& B,int32 Trust,bool Agreement)
+    {
+        if(A==B || !Campaign.Contains(A) || !Campaign.Contains(B) || Trust<50 || Trust>100 || (Agreement && Trust<70) || Relations.Contains(Key(A,B))) return false;
+        Relations.Add(Key(A,B),FGCivilRelation{Trust,Agreement});
+        return true;
+    }
     FGCivilRelation Get(const FString& A,const FString& B) const
     {
         const auto* Value=Relations.Find(Key(A,B));
