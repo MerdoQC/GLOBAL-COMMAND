@@ -21,6 +21,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Widgets/SBoxPanel.h"
 #include "Styling/CoreStyle.h"
+#include "Brushes/SlateColorBrush.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Input/SButton.h"
@@ -38,6 +39,8 @@
 
 namespace
 {
+// An opaque solid brush rather than the default translucent Slate border texture.
+const FSlateColorBrush CommandSolidBrush(FLinearColor::White);
 class FGSandboxShortcut final : public IInputProcessor
 {
 public:
@@ -74,13 +77,14 @@ void AGCommandController::BeginPlay()
         else Notice=TEXT("Bu harita bölgesi yönetim kataloğunda yok.");
     });
     SAssignNew(CommandWidget, SBorder)
+        .BorderImage(&CommandSolidBrush)
         .BorderBackgroundColor(FLinearColor(0.085f,0.095f,0.105f,1))
         .Padding(0)
         [
             SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()
             [
-                SNew(SBorder).Padding(FMargin(18,12))
+                SNew(SBorder).BorderImage(&CommandSolidBrush).Padding(FMargin(18,12))
                 .BorderBackgroundColor(FLinearColor(0.045f,0.05f,0.055f,1))
                 [
                     SNew(SHorizontalBox)
@@ -139,7 +143,7 @@ void AGCommandController::BeginPlay()
                 [
                     SNew(SBox).WidthOverride(240)
                     [
-                        SNew(SBorder).Padding(14).BorderBackgroundColor(FLinearColor(0.06f,0.07f,0.08f,1))
+                        SNew(SBorder).BorderImage(&CommandSolidBrush).Padding(14).BorderBackgroundColor(FLinearColor(0.06f,0.07f,0.08f,1))
                         [
                             SNew(SVerticalBox)
                             + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
@@ -198,7 +202,7 @@ void AGCommandController::BeginPlay()
             ]
             + SVerticalBox::Slot().AutoHeight()
             [
-                SNew(SBorder).Padding(FMargin(18,8))
+                SNew(SBorder).BorderImage(&CommandSolidBrush).BorderBackgroundColor(FLinearColor(0.045f,0.05f,0.055f,1)).Padding(FMargin(18,8))
                 [ SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(Notice.IsEmpty()?TEXT("Hazır. Ekonomik değerler oyun senaryosuna aittir."):Notice); }) ]
             ]
         ];
