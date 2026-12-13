@@ -35,6 +35,8 @@ jobs:
         run: godot --headless --path . --script res://tests/strategy_core_test.gd
       - name: Data validation regression tests
         run: godot --headless --path . --script res://tests/data_validation_test.gd
+      - name: Civil campaign regression tests
+        run: godot --headless --path . --script res://tests/civil_campaign_test.gd
       - name: Startup smoke test
         run: |
           set -o pipefail
