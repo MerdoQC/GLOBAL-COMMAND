@@ -18,7 +18,15 @@ public:
     float SpeedPercent() const { return Throttle; }
     float HeightPercent() const;
     void ResetFlight();
+    void CycleCamera();
+    const TCHAR* CameraName() const;
+    void SetDemoRoute(float Phase, float Radius);
 private:
+    int32 CameraIndex=0;
+    bool bDemoRoute=false;
+    float DemoPhase=0.f;
+    float DemoRadius=1800.f;
+    void UpdateCamera();
     UPROPERTY() TObjectPtr<USceneComponent> FlightRoot;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Wings;
