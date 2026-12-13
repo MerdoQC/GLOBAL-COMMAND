@@ -6,6 +6,7 @@
 class UStaticMeshComponent;
 class USceneComponent;
 class UCameraComponent;
+class UAudioComponent;
 
 // Abstract arcade flight in a fictional training arena; no real flight performance.
 UCLASS()
@@ -62,6 +63,7 @@ public:
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
     bool bImportedVisual=false;
+    UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
     int32 VisualModel=0;
     void RefreshVehicleVisual();
     bool bDuel=false,bDuelActive=false;
