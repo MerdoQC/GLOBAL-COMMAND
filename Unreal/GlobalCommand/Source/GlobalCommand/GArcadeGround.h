@@ -54,10 +54,13 @@ public:
     bool HasCargo() const { return bCargo; }
     float SpeedPercent() const { return FMath::Clamp(FMath::Abs(Speed)/SpeedLimit(),0.f,1.f); }
 public:
+    void StartVariableChallenge(int32 Seed);
+    const FString& ScenarioName() const { return ScenarioLabel; }
     bool HasImportedVisual() const { return bImportedVisual; }
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
     bool bImportedVisual=false;
+    FString ScenarioLabel;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
     bool bEngineLoopAvailable=false;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CosmeticPulse;
