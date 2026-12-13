@@ -74,6 +74,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Wheels;
     FVector Center=FVector::ZeroVector;
     float Speed=0, Heading=0;
+    float WheelSpin=0.f;
     float Integrity=1.f, ImpactCooldown=0.f;
     int32 Impacts=0, Model=0;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cabin;
