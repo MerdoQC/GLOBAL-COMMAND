@@ -18,6 +18,10 @@ var notice = ""
 var slot = 1
 var globe: Node3D
 var map_active = false
+var hangar_active = false
+var hangar_angle: float = 0.45
+var hangar_radius: float = 15.0
+var hangar_display: Node3D
 var catalog = [{"name":"Aero One","type":"JET","seller":"Atlas","price":40000,"days":2,"tech":0},{"name":"Comet Trainer","type":"ROKET","seller":"Nova","price":18000,"days":1,"tech":0},{"name":"Wave Explorer","type":"GEMI","seller":"Meridian","price":55000,"days":3,"tech":1},{"name":"Aero Two","type":"JET","seller":"Meridian","price":75000,"days":3,"tech":2}]
 
 var day = 1
@@ -73,6 +77,7 @@ func button(t: String, cb: Callable):
 func page(title: String):
 	flight = false
 	map_active = false
+	hangar_active = false
 	if is_instance_valid(world):
 		world.queue_free()
 		world = null
@@ -476,15 +481,67 @@ func show_country_profile(country: String):
 	button("Komuta merkezine dön",menu)
 func show_base():
 	scene_view()
-	box(world,Vector3(30,0.5,30),Vector3.ZERO,Color("64836d"))
+	hangar_active = true
+	hangar_angle = 0.45
+	hangar_radius = 15.0
+	var env = WorldEnvironment.new()
+	var settings = Environment.new()
+	settings.background_mode = Environment.BG_COLOR
+	settings.background_color = Color("152331")
+	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	settings.ambient_light_color = Color("c2d5ed")
+	settings.ambient_light_energy = 0.65
+	env.environment = settings
+	world.add_child(env)
+	box(world,Vector3(32,0.4,34),Vector3(0,-0.2,0),Color("414c56"))
+	box(world,Vector3(32,8,0.35),Vector3(0,4,-16),Color("596b7a"))
+	for side in [-1,1]:
+		box(world,Vector3(0.35,8,30),Vector3(side*15.8,4,0),Color("657685"))
+		for i in range(5):
+			box(world,Vector3(0.4,8,0.5),Vector3(side*15.3,4,-12+i*6),Color("313f4c"))
+	for i in range(5):
+		box(world,Vector3(30,0.35,0.5),Vector3(0,8,-12+i*6),Color("7c8b96"))
+		var light = OmniLight3D.new()
+		light.position = Vector3(0,7,-12+i*6)
+		light.light_energy = 2.0
+		light.omni_range = 18
+		world.add_child(light)
+		for side in [-1,1]:
+			box(world,Vector3(0.12,0.025,4),Vector3(side*5,0.025,-12+i*6),Color("e4b94e"))
 	for i in range(4):
-		box(world,Vector3(4,3,5),Vector3(-8+i*5,1.5,-5),Color("8294a5"))
-		box(world,Vector3(4.4,0.3,5.4),Vector3(-8+i*5,3.1,-5),Color("a6b8c5"))
-	box(world,Vector3(5,0.1,24),Vector3(0,0.3,0),Color("414b54"))
-	var plane=vehicle(world,true,Color("dce5ee")); plane.position=Vector3(0,1,5)
-	camera.position=Vector3(22,19,27); camera.look_at(Vector3.ZERO)
-	label("3B eğitim yerleşkesi",22)
+		box(world,Vector3(2.2,1.5,1.1),Vector3(-12+i*3,0.75,-13),Color("354959"))
+	var platform = CylinderMesh.new()
+	platform.top_radius = 5.0
+	platform.bottom_radius = 5.0
+	platform.height = 0.25
+	mesh(world,platform,Vector3(0,0.125,0),Color("26333f"))
+	hangar_display = Node3D.new()
+	world.add_child(hangar_display)
+	hangar_display.position.y = 1.1
+	show_hangar_model(true)
+	update_hangar_camera()
+	label("3B ARAÇ SERGİ HANGARI",24)
+	label("A-D: kamera döndür | W-S: yakınlaş / uzaklaş",17)
+	button("Eğitim uçağını incele",func(): show_hangar_model(true))
+	button("Araştırma roketini incele",func(): show_hangar_model(false))
 	button("Geri",bases)
+
+func show_hangar_model(jet: bool):
+	for child in hangar_display.get_children():
+		hangar_display.remove_child(child)
+		child.queue_free()
+	var model = vehicle(hangar_display,jet,Color("dce5ee"))
+	# Static exhibition: remove the animated-looking exhaust mesh.
+	var children = model.get_children()
+	if not children.is_empty():
+		var exhaust = children.back()
+		model.remove_child(exhaust)
+		exhaust.queue_free()
+
+func update_hangar_camera():
+	camera.position = Vector3(sin(hangar_angle)*hangar_radius,4.8,cos(hangar_angle)*hangar_radius)
+	camera.look_at(Vector3(0,1.2,0))
+
 func mesh(parent: Node3D, m: Mesh, pos: Vector3, color: Color):
 	var n = MeshInstance3D.new()
 	n.mesh = m
@@ -549,6 +606,10 @@ func start_flight(m: String):
 	hud = Label.new(); hud.position = Vector2(20,20); hud.add_theme_font_size_override("font_size",22); ui.add_child(hud)
 	flight = true
 func _physics_process(dt):
+	if hangar_active and is_instance_valid(hangar_display):
+		hangar_angle += dt*(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)))
+		hangar_radius = clampf(hangar_radius + dt*7*(float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))),6,15)
+		update_hangar_camera()
 	if map_active and is_instance_valid(globe):
 		globe.rotation.y += dt*(0.12+float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)))
 		camera.position.z=clampf(camera.position.z+dt*5*(float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))),9,20)
