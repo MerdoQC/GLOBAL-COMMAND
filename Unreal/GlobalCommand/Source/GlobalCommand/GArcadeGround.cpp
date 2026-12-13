@@ -19,6 +19,16 @@ AGArcadeGround::AGArcadeGround()
     Body->SetStaticMesh(Cube.Object);
     Body->SetRelativeScale3D(FVector(3.2,1.7,0.85));
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Cabin=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Cabin"));
+    Cargo=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Cargo"));
+    for(auto* C:{Cabin.Get(),Cargo.Get()})
+    {
+        C->SetupAttachment(Root);C->SetStaticMesh(Cube.Object);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    }
+    Cabin->SetRelativeLocation(FVector(100,0,65));
+    Cabin->SetRelativeScale3D(FVector(1.05,1.55,0.65));
+    Cargo->SetRelativeLocation(FVector(-60,0,52));
+    Cargo->SetRelativeScale3D(FVector(1.8,1.5,0.35));
     for(int32 I=0;I<4;++I)
     {
         auto* W=CreateDefaultSubobject<UStaticMeshComponent>(FName(*FString::Printf(TEXT("Wheel%d"),I)));
@@ -36,7 +46,7 @@ AGArcadeGround::AGArcadeGround()
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
 void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();}
-void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);}
+void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);}
 void AGArcadeGround::CycleCamera()
 {
     CameraIndex=(CameraIndex+1)%3;
@@ -52,14 +62,33 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
     const float Drive=float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
     const float Turn=float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
-    Speed=FMath::FInterpTo(Speed,PC->IsInputKeyDown(EKeys::SpaceBar)?0.f:Drive*(Drive<0?240.f:600.f),Dt,2.f);
+    const float Surface=OnRoad()?1.f:0.65f;
+    const float Target=Integrity<=0.f||PC->IsInputKeyDown(EKeys::SpaceBar)?0.f:Drive*SpeedLimit()*(Drive<0?0.4f:1.f)*Surface;
+    Speed=FMath::FInterpTo(Speed,Target,Dt,2.f);
+    ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
     Heading=FMath::UnwindDegrees(Heading+Turn*Dt*85.f*FMath::Clamp(FMath::Abs(Speed)/100.f,0.f,1.f));
     const FRotator Facing(0,Heading,0);
     FVector P=GetActorLocation()-Center+Facing.Vector()*Speed*Dt;
     P.X=FMath::Clamp(P.X,-4500.0,4500.0); P.Y=FMath::Clamp(P.Y,-4500.0,4500.0); P.Z=0;
+    const FVector Old=GetActorLocation()-Center;
+    for(const FVector& O:Obstacles())
+    {
+        if(FVector::DistSquared2D(P,O)<FMath::Square(270.0))
+        {
+            if(ImpactCooldown<=0.f&&FMath::Abs(Speed)>20.f)
+            {
+                const float Loss=0.05f+SpeedPercent()*0.15f;
+                Integrity=FMath::Max(0.f,Integrity-Loss);
+                if(bCargo)Condition=FMath::Max(0.f,Condition-Loss);
+                ++Impacts;ImpactCooldown=0.8f;
+            }
+            P=Old;Speed=0.f;break;
+        }
+    }
     SetActorLocation(Center+P);SetActorRotation(Facing);
+    Cargo->SetVisibility(Model==1||bCargo);
     UpdateGroundMission(DeltaSeconds,P);
-    for(auto& W:Wheels) W->AddLocalRotation(FRotator(0,0,Speed*Dt*1.5f));
+    for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else FreeDrive();}
 }
@@ -85,6 +114,7 @@ void AGArcadeGround::FreeDrive()
 void AGArcadeGround::UpdateGroundMission(float Dt,const FVector& Offset)
 {
     if(!bActive)return;
+    if(Integrity<=0.f){bActive=false;return;}
     Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,Dt));
     if(Remaining<=0.f){bActive=false;return;}
     if(Mission==1)
@@ -105,4 +135,36 @@ void AGArcadeGround::UpdateGroundMission(float Dt,const FVector& Offset)
             if(Visited==Stops().Num()){bWon=true;bActive=false;}
         }
     }
+}
+
+const TArray<FVector>& AGArcadeGround::Obstacles()
+{
+    static const TArray<FVector> Values={FVector(1300,900,0),FVector(-1300,1100,0),FVector(2800,-1600,0),FVector(-700,-2600,0)};
+    return Values;
+}
+bool AGArcadeGround::OnRoad() const
+{
+    const FVector P=GetActorLocation()-Center;
+    return FMath::Abs(P.X)<=450.0||FMath::Abs(P.Y)<=450.0;
+}
+int32 AGArcadeGround::Score() const
+{
+    if(Mission==1)return bWon?FMath::RoundToInt(Condition*500.f):0;
+    return Mission==2?FMath::Max(0,Visited*125-Impacts*15):0;
+}
+const TCHAR* AGArcadeGround::FailureReason() const
+{
+    if(Integrity<=0.f)return TEXT("Araç devre dışı");
+    if(Condition<=0.f)return TEXT("Yük hasarlı");
+    if(Remaining<=0.f)return TEXT("Süre doldu");
+    return TEXT("Görev tamamlanmadı");
+}
+void AGArcadeGround::SelectVehicle(int32 Index)
+{
+    if(Index<0||Index>1||bActive)return;
+    Model=Index;
+    Body->SetRelativeScale3D(Model==0?FVector(3.2,1.7,0.85):FVector(3.5,1.8,0.85));
+    Cargo->SetRelativeScale3D(Model==0?FVector(1.8,1.5,0.35):FVector(2.0,1.6,1.2));
+    Cargo->SetRelativeLocation(FVector(-60,0,Model==0?52:96));
+    FreeDrive();
 }
