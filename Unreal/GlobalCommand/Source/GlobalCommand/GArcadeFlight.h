@@ -33,6 +33,12 @@ public:
     void CycleCamera();
     const TCHAR* CameraName() const;
     void SetDemoRoute(float Phase, float Radius);
+    void StartRaceRival(int32 Difficulty);
+    void StopRaceRival();
+    bool IsRaceRival() const { return bRival; }
+    int32 RivalScore() const { return RivalGate*100; }
+    float RivalFinishTime() const { return RivalFinishedAt; }
+    const TCHAR* RivalStatus() const;
     void SetShowFormation(bool Enabled) { bFormation=Enabled; }
     FSimpleDelegate OnChallengeUpdated;
     void StartOrbChallenge();
@@ -45,6 +51,11 @@ private:
     int32 BestOrbScore=0, BestGateScore=0, Wins=0;
     float BestOrbTime=0.f, BestGateTime=0.f;
     void UpdateRecords();
+    bool bRival=false;
+    int32 RivalGate=0, RivalDifficulty=1;
+    float RivalElapsed=0.f, RivalFinishedAt=0.f, RivalEnergy=1.f;
+    bool bRecovering=false;
+    void TickRival(float Dt);
     bool bFormation=false;
     bool bOrbs=false;
     TSet<int32> Collected;
