@@ -70,7 +70,10 @@ void AGDisplayHangar::Part(UStaticMesh* Mesh,FVector Location,FVector Scale,FRot
 }
 void AGDisplayHangar::SelectModel(int32 Index)
 {
-    if(Index<0||Index>2) return;
+    if(Index<0||Index>5) return;
+    SelectedModel=Index;
+    const int32 Variant=Index;
+    Index=Index%3;
     Capture->ClearShowOnlyComponents();
     for(const auto& C:Architecture) if(IsValid(C.Get())) Capture->ShowOnlyComponent(C.Get());
     for(const auto& C:Parts) if(IsValid(C.Get())) C->DestroyComponent();
@@ -97,6 +100,23 @@ void AGDisplayHangar::SelectModel(int32 Index)
         Part(Cube,FVector(0,0,38),FVector(4.0,1.35,0.25));
         Part(Cube,FVector(-125,0,75),FVector(1.0,1.15,0.65));
         Part(Cube,FVector(45,0,64),FVector(1.6,1.1,0.45));
+    }
+    // Additional fictional civilian variants use distinct silhouette details.
+    if(Variant==3)
+    {
+        Part(Sphere,FVector(-35,0,58),FVector(2.1,0.9,0.65));
+        Part(Cube,FVector(-100,0,95),FVector(0.8,0.13,1.1));
+    }
+    else if(Variant==4)
+    {
+        Part(Cube,FVector(-55,0,118),FVector(2.1,1.48,0.52));
+        Part(Cube,FVector(-150,0,84),FVector(0.22,1.48,0.95));
+    }
+    else if(Variant==5)
+    {
+        Part(Cube,FVector(35,0,85),FVector(2.3,1.1,0.55));
+        Part(Cube,FVector(-130,0,127),FVector(0.7,0.85,0.42));
+        Part(Cylinder,FVector(-130,0,166),FVector(0.07,0.07,0.65));
     }
     // Distinct trim, windows and running gear on fictional civilian display models.
     if(Index==0)
@@ -194,4 +214,22 @@ void AGDisplayHangar::BuildArchitecture()
     }
     for(int32 I=-4;I<=4;++I)
         ArchitecturePart(FVector(I*200,0,-54),FVector(0.025,18,0.01),Steel);
+}
+
+const TCHAR* AGDisplayHangar::ModelName(int32 Index)
+{
+    static const TCHAR* Names[]={TEXT("Aero A-100"),TEXT("Terra T-60"),TEXT("Maris M-40"),TEXT("Aero A-200"),TEXT("Terra T-80"),TEXT("Maris M-70")};
+    return Index>=0&&Index<6?Names[Index]:TEXT("Bilinmeyen model");
+}
+const TCHAR* AGDisplayHangar::ModelDescription(int32 Index)
+{
+    static const TCHAR* Descriptions[]={
+        TEXT("Hava | Genel amaçlı sivil nakliye"),
+        TEXT("Kara | Altı tekerlekli lojistik aracı"),
+        TEXT("Deniz | Kıyı yük taşımacılığı"),
+        TEXT("Hava | Genişletilmiş sivil kargo kabini"),
+        TEXT("Kara | Kapalı kasalı dağıtım aracı"),
+        TEXT("Deniz | Sivil servis ve yolcu taşımacılığı")
+    };
+    return Index>=0&&Index<6?Descriptions[Index]:TEXT("");
 }
