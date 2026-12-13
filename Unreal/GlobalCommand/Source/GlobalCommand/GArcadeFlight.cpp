@@ -52,24 +52,9 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(bDemoRoute)
     {
         DemoPhase=FMath::Fmod(DemoPhase+FMath::Clamp(DeltaSeconds,0.f,0.05f)*0.22f,2.f*PI);
-        const FVector Offset(FMath::Cos(DemoPhase)*DemoRadius,FMath::Sin(DemoPhase)*DemoRadius,350.f);
-        const FVector Old=GetActorLocation();
-    const FVector New=ArenaCenter+Offset;
-    if(bChallenge)
-    {
-        Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,DeltaSeconds));
-        if(Remaining<=0.f) bChallenge=false;
-        else if(GateOffsets().IsValidIndex(NextGate)&&FVector::DistSquared(Old,New)<1000000.0)
-        {
-            const FVector Gate=ArenaCenter+GateOffsets()[NextGate];
-            if(FVector::DistSquared(FMath::ClosestPointOnSegment(Gate,Old,New),Gate)<FMath::Square(350.0))
-            {
-                ++NextGate;
-                if(NextGate==GateOffsets().Num()){bChallenge=false;bWon=true;}
-            }
-        }
-    }
-    SetActorLocation(New);
+        const float Radius=bFormation?2200.f:DemoRadius;
+        const FVector Offset(FMath::Cos(DemoPhase)*Radius,FMath::Sin(DemoPhase)*Radius,350.f);
+        SetActorLocation(ArenaCenter+Offset);
         SetActorRotation(FVector(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0).Rotation());
         return;
     }
@@ -91,7 +76,32 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(Offset.Y>4500) Offset.Y=-4500;
     if(Offset.Y<-4500) Offset.Y=4500;
     Offset.Z=FMath::Clamp(Offset.Z,-1200.0,1800.0);
-    SetActorLocation(ArenaCenter+Offset);
+    const FVector Old=GetActorLocation(), New=ArenaCenter+Offset;
+    if(bChallenge)
+    {
+        Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,DeltaSeconds));
+        if(Remaining<=0.f) bChallenge=false;
+        else if(FVector::DistSquared(Old,New)<1000000.0)
+        {
+            if(bOrbs)
+            {
+                for(int32 I=0;I<OrbOffsets().Num();++I)
+                    if(!Collected.Contains(I)&&FVector::DistSquared(FMath::ClosestPointOnSegment(ArenaCenter+OrbOffsets()[I],Old,New),ArenaCenter+OrbOffsets()[I])<FMath::Square(300.0))
+                        Collected.Add(I);
+                if(Collected.Num()==OrbOffsets().Num()){bChallenge=false;bWon=true;}
+            }
+            else if(GateOffsets().IsValidIndex(NextGate))
+            {
+                const FVector Gate=ArenaCenter+GateOffsets()[NextGate];
+                if(FVector::DistSquared(FMath::ClosestPointOnSegment(Gate,Old,New),Gate)<FMath::Square(350.0))
+                {
+                    ++NextGate;
+                    if(NextGate==GateOffsets().Num()){bChallenge=false;bWon=true;}
+                }
+            }
+        }
+    }
+    SetActorLocation(New);
     SetActorRotation(Rotation);
     if(PC->WasInputKeyJustPressed(EKeys::R)) StartChallenge();
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
@@ -139,8 +149,22 @@ const TArray<FVector>& AGArcadeFlight::GateOffsets()
 void AGArcadeFlight::StartChallenge()
 {
     ResetFlight();
+    bOrbs=false;
+    Collected.Reset();
     NextGate=0;
     Remaining=90.f;
     bWon=false;
     bChallenge=true;
+}
+
+const TArray<FVector>& AGArcadeFlight::OrbOffsets()
+{
+    static const TArray<FVector> Orbs={FVector(1200,-1000,200),FVector(-1300,-1800,450),FVector(-2800,400,0),FVector(1600,2300,500),FVector(3200,-1200,-200)};
+    return Orbs;
+}
+void AGArcadeFlight::StartOrbChallenge()
+{
+    StartChallenge();
+    bOrbs=true;
+    Remaining=75.f;
 }
