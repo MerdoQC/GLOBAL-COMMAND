@@ -26,6 +26,8 @@ private:
     TSharedPtr<SWidget> CommandWidget;
     TSharedPtr<SVerticalBox> Details;
     bool bWorldView = false;
+    bool bEconomyView = false;
+    FReply BuildFacility(bool bFarm);
     TSharedPtr<SWidget> WorldGlobe;
     void Refresh();
     FReply Invest(EGCivilInvestment Field);
