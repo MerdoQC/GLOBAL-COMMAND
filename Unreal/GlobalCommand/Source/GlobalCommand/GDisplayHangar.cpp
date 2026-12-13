@@ -71,7 +71,7 @@ void AGDisplayHangar::Part(UStaticMesh* Mesh,FVector Location,FVector Scale,FRot
 }
 void AGDisplayHangar::SelectModel(int32 Index)
 {
-    if(Index<0||Index>5) return;
+    if(Index<0||Index>18) return;
     SelectedModel=Index;
     const int32 Variant=Index;
     Index=Index%3;
@@ -86,6 +86,7 @@ void AGDisplayHangar::SelectModel(int32 Index)
         UpdateCapture();
         return;
     }
+    if(Variant>=6){UpdateCapture();return;} // Missing exhibition assets never use substitute geometry.
     // Original fictional civil transport silhouettes; no real performance data.
     if(Index==0)
     {
@@ -226,8 +227,8 @@ void AGDisplayHangar::BuildArchitecture()
 
 const TCHAR* AGDisplayHangar::ModelName(int32 Index)
 {
-    static const TCHAR* Names[]={TEXT("Aero A-100"),TEXT("Terra T-60"),TEXT("Maris M-40"),TEXT("Aero A-200"),TEXT("Terra T-80"),TEXT("Maris M-70")};
-    return Index>=0&&Index<6?Names[Index]:TEXT("Bilinmeyen model");
+    static const TCHAR* Names[]={TEXT("Aero A-100"),TEXT("Terra T-60"),TEXT("Maris M-40"),TEXT("Aero A-200"),TEXT("Terra T-80"),TEXT("Maris M-70"),TEXT("F-16 Fighting Falcon"),TEXT("F-4 Phantom II"),TEXT("Dassault Rafale"),TEXT("Mirage 2000-5F"),TEXT("Sukhoi Su-27"),TEXT("Leopard 2A4"),TEXT("Leopard 2A6"),TEXT("Challenger II"),TEXT("T-72"),TEXT("BTR-80"),TEXT("Gerald Ford"),TEXT("Type 23"),TEXT("USS Nimitz")};
+    return Index>=0&&Index<UE_ARRAY_COUNT(Names)?Names[Index]:TEXT("Bilinmeyen model");
 }
 const TCHAR* AGDisplayHangar::ModelDescription(int32 Index)
 {
@@ -239,14 +240,15 @@ const TCHAR* AGDisplayHangar::ModelDescription(int32 Index)
         TEXT("Kara | Kapalı kasalı dağıtım aracı"),
         TEXT("Deniz | Sivil servis ve yolcu taşımacılığı")
     };
+    if(Index>=6&&Index<=18)return TEXT("3D sergi modeli | CC BY 4.0");
     return Index>=0&&Index<6?Descriptions[Index]:TEXT("");
 }
 
 bool AGDisplayHangar::TryImportedModel(int32 Index)
 {
-    static const TCHAR* Names[]={TEXT("Aero_A100"),TEXT("Terra_T60"),TEXT("Maris_M40"),TEXT("Aero_A200"),TEXT("Terra_T80"),TEXT("Maris_M70")};
+    static const TCHAR* Names[]={TEXT("Aero_A100"),TEXT("Terra_T60"),TEXT("Maris_M40"),TEXT("Aero_A200"),TEXT("Terra_T80"),TEXT("Maris_M70"),TEXT("F16"),TEXT("F4"),TEXT("Rafale"),TEXT("Mirage2000"),TEXT("Su27"),TEXT("Leopard2A4"),TEXT("Leopard2A6"),TEXT("ChallengerII"),TEXT("T72"),TEXT("BTR80"),TEXT("GeraldFord"),TEXT("Type23"),TEXT("Nimitz")};
     if(Index<0||Index>=UE_ARRAY_COUNT(Names)) return false;
-    const FString Path=FString::Printf(TEXT("/Game/Vehicles/%s/SM_%s.SM_%s"),Names[Index],Names[Index],Names[Index]);
+    const FString Path=FString::Printf(Index<6?TEXT("/Game/Vehicles/%s/SM_%s.SM_%s"):TEXT("/Game/Exhibition/%s/SM_%s.SM_%s"),Names[Index],Names[Index],Names[Index]);
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet);
     if(!Mesh) return false;
     const FBoxSphereBounds Bounds=Mesh->GetBounds();
