@@ -1,4 +1,5 @@
 #include "GCivilStrategy.h"
+#include "GCivilDiplomacy.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGCivilStrategyTest, "GlobalCommand.CivilStrategy.Campaign", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
@@ -52,6 +53,32 @@ bool FGCivilStrategyTest::RunTest(const FString& Parameters)
     Seller.Food=0;
     TestEqual(TEXT("Scarcity price"),FGCivilStrategy::Quote(Seller,EGCivilResource::Food),45);
     TestFalse(TEXT("Empty stock"),FGCivilStrategy::CanTrade(Buyer,Seller,EGCivilResource::Food,1));
+    FGCivilState Construction;
+    Construction.Treasury=100000;
+    TestTrue(TEXT("Queue farm"),FGCivilStrategy::Build(Construction,true));
+    TestTrue(TEXT("Queue workshop"),FGCivilStrategy::Build(Construction,false));
+    TestEqual(TEXT("Reserved credits"),Construction.Treasury,int64(60000));
+    TestEqual(TEXT("Reserved materials"),Construction.Materials,int64(100));
+    TestEqual(TEXT("No instant facility"),Construction.Farms,1);
+    TestTrue(TEXT("First construction day"),FGCivilStrategy::Advance(Construction));
+    TestEqual(TEXT("Remaining days"),Construction.BuildQueue[0].DaysLeft,2);
+    TestEqual(TEXT("Waiting job does not progress"),Construction.BuildQueue[1].DaysLeft,5);
+    const int64 RefundStart=Construction.Treasury;
+    TestTrue(TEXT("Cancel waiting job"),FGCivilStrategy::CancelBuild(Construction,1));
+    TestEqual(TEXT("Full refund"),Construction.Treasury,RefundStart+20000);
+    TestTrue(TEXT("Second construction day"),FGCivilStrategy::Advance(Construction));
+    TestTrue(TEXT("Third construction day"),FGCivilStrategy::Advance(Construction));
+    TestEqual(TEXT("Completed farm"),Construction.Farms,2);
+    TestEqual(TEXT("Queue empty"),Construction.BuildQueue.Num(),0);
+    FGCivilDiplomacy Diplomacy;
+    TestFalse(TEXT("Neutral agreement rejected"),Diplomacy.SetAgreement(States,TEXT("TR"),TEXT("US"),true));
+    TestTrue(TEXT("Improve relationship"),Diplomacy.Improve(States,TEXT("TR"),TEXT("US")));
+    TestTrue(TEXT("Improve relationship again"),Diplomacy.Improve(States,TEXT("TR"),TEXT("US")));
+    TestEqual(TEXT("Symmetric trust"),Diplomacy.Get(TEXT("US"),TEXT("TR")).Trust,70);
+    TestTrue(TEXT("Agreement accepted"),Diplomacy.SetAgreement(States,TEXT("TR"),TEXT("US"),true));
+    TestTrue(TEXT("Symmetric agreement"),Diplomacy.Get(TEXT("US"),TEXT("TR")).bTradeAgreement);
+    Seller.Food=200;
+    TestEqual(TEXT("Agreement discount"),FGCivilStrategy::Quote(Seller,EGCivilResource::Food,true),27);
     return true;
 }
 #endif
