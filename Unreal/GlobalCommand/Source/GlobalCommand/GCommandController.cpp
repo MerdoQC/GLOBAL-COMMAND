@@ -22,7 +22,16 @@ void AGCommandController::BeginPlay()
     Campaign = FGCivilStrategy::CreateCampaign();
     for (const TCHAR* Region : {TEXT("Tümü"),TEXT("Afrika"),TEXT("Asya"),TEXT("Avrupa"),TEXT("Kuzey Amerika"),TEXT("Güney Amerika"),TEXT("Okyanusya")})
         RegionOptions.Add(MakeShared<FString>(Region));
-    WorldGlobe = SNew(SGWorldGlobe);
+    WorldGlobe = SNew(SGWorldGlobe).OnCountryPicked_Lambda([this](const FString& Code)
+    {
+        if (Campaign.Contains(Code))
+        {
+            SelectedCode=Code;
+            Notice.Reset();
+            Refresh();
+        }
+        else Notice=TEXT("Bu harita bölgesi yönetim kataloğunda yok.");
+    });
     SAssignNew(CommandWidget, SBorder)
         .BorderBackgroundColor(FLinearColor(0.085f,0.095f,0.105f,1))
         .Padding(0)
@@ -137,6 +146,7 @@ void AGCommandController::Refresh()
 {
     if (!Details.IsValid()) return;
     Details->ClearChildren();
+    if (WorldGlobe.IsValid()) StaticCastSharedPtr<SGWorldGlobe>(WorldGlobe)->SetSelectedCountry(SelectedCode);
     const FGCivilState* State = Campaign.Find(SelectedCode);
     if (!State) return;
     for (const auto& Country : FGCivilStrategy::Countries())
@@ -148,9 +158,9 @@ void AGCommandController::Refresh()
         }
     if (bWorldView && WorldGlobe.IsValid())
     {
-        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Coğrafi küre önizlemesi | Sürükle: döndür · Tekerlek: yakınlaştır")))];
+        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Dünya | Tıkla: ülke seç · Sürükle: döndür · Tekerlek: yakınlaştır")))];
         Details->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(440)[WorldGlobe.ToSharedRef()]];
-        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Natural Earth 1:110m • Fiili sınırlar, genelleştirilmiş gösterim. Ülke seçimi sol listeden yapılır.")))];
+        Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Natural Earth 1:110m • Fiili sınırlar, genelleştirilmiş gösterim. Küçük ülkeler için sol listeyi kullan.")))];
         return;
     }
     Details->AddSlot().AutoHeight().Padding(0,16,0,8)
