@@ -55,7 +55,15 @@ public:
     int32 OrbCount() const { return Collected.Num(); }
     bool OrbCollected(int32 Index) const { return Collected.Contains(Index); }
     static const TArray<FVector>& OrbOffsets();
+public:
+    bool HasImportedVisual() const { return bImportedVisual; }
+    void SelectAircraft(int32 Index);
+    int32 AircraftModel() const { return VisualModel; }
 private:
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
+    bool bImportedVisual=false;
+    int32 VisualModel=0;
+    void RefreshVehicleVisual();
     bool bDuel=false,bDuelActive=false;
     int32 Shield=100,RivalShield=100,Charge=3,Round=0;
     float DuelRemaining=60.f,DuelCooldown=0.f;
