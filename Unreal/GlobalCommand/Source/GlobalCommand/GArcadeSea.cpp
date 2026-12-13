@@ -3,6 +3,7 @@
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
 #include "GArenaFX.h"
+#include "GArenaWeather.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -139,6 +140,8 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     UpdateWake();
     AnimateHull(Dt,Turn);
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
+    WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
+    GCWeather::Update(Camera,WeatherClock,1);
     EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
     GCArenaFX::Pulse(CosmeticPulse,EffectPhase,SpeedPercent(),FVector(-350,0,-24));
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
@@ -163,7 +166,7 @@ void AGArcadeSea::UpdateCamera()
 void AGArcadeSea::AnimateHull(float Dt,float Turn)
 {
     WaveTime=FMath::Fmod(WaveTime+Dt,1000.f);
-    VisualRoot->SetRelativeLocation(FVector(0,0,FMath::Sin(WaveTime*1.7f)*7.f));
+    VisualRoot->SetRelativeLocation(FVector(0,0,FMath::Sin(WaveTime*1.7f)*(7.f+4.f*FMath::Sin(WeatherClock*.04f))));
     VisualRoot->SetRelativeRotation(FRotator(FMath::Sin(WaveTime*1.1f)*2.f,0,FMath::Cos(WaveTime*1.3f)*2.f-Turn*SpeedPercent()*5.f));
 }
 void AGArcadeSea::SelectModel(int32 Model)
