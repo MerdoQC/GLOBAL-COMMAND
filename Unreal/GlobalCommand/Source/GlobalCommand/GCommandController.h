@@ -46,4 +46,6 @@ private:
     void Refresh();
     FReply Invest(EGCivilInvestment Field);
     FReply AdvanceDay();
+    FReply SaveCampaign();
+    FReply LoadCampaign();
 };
