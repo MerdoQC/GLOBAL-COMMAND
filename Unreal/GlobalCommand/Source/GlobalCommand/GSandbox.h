@@ -4,11 +4,25 @@
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
 #include "HAL/FileManager.h"
-#include "Misc/LexFromString.h"
 
 // Separate fictional island sandbox. Never mutates the normal campaign.
 struct FGSandbox
 {
+    template<typename T> static bool ParseNumber(T& Out,const TCHAR* Text)
+    {
+        if(!Text||!*Text)return false;
+        int64 Value=0;
+        const int64 Max=sizeof(T)==sizeof(int32)?int64(MAX_int32):MAX_int64;
+        for(;*Text;++Text)
+        {
+            if(*Text<TEXT('0')||*Text>TEXT('9'))return false;
+            const int64 Digit=*Text-TEXT('0');
+            if(Value>(Max-Digit)/10)return false;
+            Value=Value*10+Digit;
+        }
+        Out=static_cast<T>(Value);
+        return true;
+    }
     int64 Money=1000000, Resources=100000;
     int32 Day=1, Research=0, Facilities=1;
     bool bGod=true,bInstantBuild=false,bInstantProduction=false,bUnlockAll=false;
@@ -21,7 +35,7 @@ struct FGSandbox
         if(Cmd==TEXT("MONEY")||Cmd==TEXT("RESOURCES"))
         {
             int64 N=0;
-            if(Args.Num()!=2||!LexTryParseString(N,*Args[1])||N<1||N>1000000000LL)return TEXT("Geçerli miktar: 1–1000000000");
+            if(Args.Num()!=2||!ParseNumber(N,*Args[1])||N<1||N>1000000000LL)return TEXT("Geçerli miktar: 1–1000000000");
             auto& V=Cmd==TEXT("MONEY")?Money:Resources;
             V=FMath::Min<int64>(1000000000000LL,V+N);
             return TEXT("Sandbox bakiyesi güncellendi.");
@@ -75,9 +89,9 @@ struct FGSandbox
         const bool V2=A.Num()==13&&A[0]==TEXT("2");
         if(!V1&&!V2)return false;
         FGSandbox S;int32 G=0,B=0,P=0,U=0;
-        if(!LexTryParseString(S.Money,*A[1])||!LexTryParseString(S.Resources,*A[2])||!LexTryParseString(S.Day,*A[3])||!LexTryParseString(S.Research,*A[4])||!LexTryParseString(S.Facilities,*A[5])||!LexTryParseString(S.Pending,*A[6])||!LexTryParseString(G,*A[7])||!LexTryParseString(B,*A[8])||!LexTryParseString(P,*A[9])||!LexTryParseString(U,*A[10]))return false;
+        if(!ParseNumber(S.Money,*A[1])||!ParseNumber(S.Resources,*A[2])||!ParseNumber(S.Day,*A[3])||!ParseNumber(S.Research,*A[4])||!ParseNumber(S.Facilities,*A[5])||!ParseNumber(S.Pending,*A[6])||!ParseNumber(G,*A[7])||!ParseNumber(B,*A[8])||!ParseNumber(P,*A[9])||!ParseNumber(U,*A[10]))return false;
         if(S.Money<0||S.Money>1000000000000LL||S.Resources<0||S.Resources>1000000000000LL||S.Day<1||S.Day>1000000||S.Research<0||S.Research>100||S.Facilities<1||S.Facilities>1000||S.Pending<0||S.Pending>10||S.Facilities+S.Pending>(U?1000:100)||G<0||G>1||B<0||B>1||P<0||P>1||U<0||U>1)return false;
-        if(V2){int32 N=0;if(!LexTryParseString(S.Diplomacy,*A[11])||!LexTryParseString(N,*A[12])||S.Diplomacy<0||S.Diplomacy>100||N<0||N>1)return false;S.bNoCooldown=N!=0;}
+        if(V2){int32 N=0;if(!ParseNumber(S.Diplomacy,*A[11])||!ParseNumber(N,*A[12])||S.Diplomacy<0||S.Diplomacy>100||N<0||N>1)return false;S.bNoCooldown=N!=0;}
         S.bGod=G!=0;S.bInstantBuild=B!=0;S.bInstantProduction=P!=0;S.bUnlockAll=U!=0;*this=S;return true;
     }
 };
