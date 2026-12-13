@@ -33,6 +33,11 @@ bool Valid(const FGCivilState& S)
 }
 bool FGCivilSave::Save(const TMap<FString,FGCivilState>& States,const FGCivilDiplomacy& Diplomacy,const FString& Selected)
 {
+    return SaveTo(SavePath(),States,Diplomacy,Selected);
+}
+bool FGCivilSave::SaveTo(const FString& Path,const TMap<FString,FGCivilState>& States,const FGCivilDiplomacy& Diplomacy,const FString& Selected)
+{
+    if(Path.IsEmpty())return false;
     const auto& Entities=FGCivilStrategy::PlayableEntities();
     if(States.Num()!=Entities.Num()||!States.Contains(Selected)) return false;
     TArray<uint8> Bytes;
@@ -67,7 +72,7 @@ bool FGCivilSave::Save(const TMap<FString,FGCivilState>& States,const FGCivilDip
     }
     Ar.Close();
     if(Ar.IsError()||Bytes.Num()>2*1024*1024) return false;
-    const FString Path=SavePath(),Temp=Path+TEXT(".tmp");
+    const FString Temp=Path+TEXT(".tmp");
     IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true);
     if(!FFileHelper::SaveArrayToFile(Bytes,*Temp)) return false;
     // Keep the previous valid file if the temporary write fails.
@@ -76,7 +81,10 @@ bool FGCivilSave::Save(const TMap<FString,FGCivilState>& States,const FGCivilDip
 }
 bool FGCivilSave::Load(TMap<FString,FGCivilState>& States,FGCivilDiplomacy& Diplomacy,FString& Selected)
 {
-    const FString Path=SavePath();
+    return LoadFrom(SavePath(),States,Diplomacy,Selected);
+}
+bool FGCivilSave::LoadFrom(const FString& Path,TMap<FString,FGCivilState>& States,FGCivilDiplomacy& Diplomacy,FString& Selected)
+{
     const int64 Size=IFileManager::Get().FileSize(*Path);
     if(Size<=0||Size>2*1024*1024) return false;
     TArray<uint8> Bytes;
