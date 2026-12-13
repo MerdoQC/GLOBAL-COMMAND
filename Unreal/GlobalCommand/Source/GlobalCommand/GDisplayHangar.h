@@ -29,10 +29,15 @@ private:
     UPROPERTY() TObjectPtr<USceneCaptureComponent2D> Capture;
     UPROPERTY() TObjectPtr<UTextureRenderTarget2D> RenderTarget;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Architecture;
+    UPROPERTY() TObjectPtr<UMaterialInterface> BaseMaterial;
     UPROPERTY() TObjectPtr<UStaticMesh> Cube;
     UPROPERTY() TObjectPtr<UStaticMesh> Sphere;
     UPROPERTY() TObjectPtr<UStaticMesh> Cylinder;
     void Part(UStaticMesh* Mesh,FVector Location,FVector Scale,FRotator Rotation=FRotator::ZeroRotator);
+    void BuildArchitecture();
+    void ArchitecturePart(FVector Location,FVector Scale,FLinearColor Color);
+    void ApplyColor(UStaticMeshComponent* Component,FLinearColor Color);
     void UpdateCapture();
     float Distance=1100;
     float ModelYaw=25;
