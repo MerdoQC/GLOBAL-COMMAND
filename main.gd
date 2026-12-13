@@ -38,6 +38,7 @@ var pitch = 0.0
 var chosen = "Nova"
 var event_text = "Dünya gündemi: henüz onaylı paket yok."
 func _ready():
+	get_window().title = "GLOBAL COMMAND | Development"
 	ui = CanvasLayer.new()
 	add_child(ui)
 	load_game()
@@ -78,11 +79,28 @@ func page(title: String):
 	ui.add_child(scroll)
 	panel = VBoxContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_constant_override("separation", 9)
+	panel.add_theme_constant_override("separation", 12)
+	var theme = Theme.new()
+	theme.default_font_size = 18
+	theme.set_color("font_color", "Label", Color("dce8f4"))
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style = StyleBoxFlat.new()
+		style.bg_color = Color("22384b") if state == "normal" else Color("31566c")
+		style.set_corner_radius_all(8)
+		style.content_margin_left = 18
+		style.content_margin_right = 18
+		style.content_margin_top = 10
+		style.content_margin_bottom = 10
+		theme.set_stylebox(state, "Button", style)
+	panel.theme = theme
 	scroll.add_child(panel)
-	label("GLOBAL COMMAND / " + title, 32)
+	label("GLOBAL COMMAND", 38)
+	label(title, 25)
+	var separator = HSeparator.new()
+	panel.add_child(separator)
 	label("%s  |  Gün %d  |  %d kredi  |  Yakıt %d  |  Teknoloji %d" % [chosen,day,money,reserves,research],18)
 	if not notice.is_empty(): label(notice,16)
+	panel.add_child(HSeparator.new())
 func menu():
 	page("KOMUTA MERKEZİ")
 	button("Dünya küresi / ülke seçimi", show_globe)
@@ -319,6 +337,8 @@ func start_flight(m: String):
 		for i in range(3):
 			var rival = vehicle(world,true,Color("dd875a")); rival.position = Vector3(-30+i*30,25,-240-i*180); rivals.append(rival)
 	camera = Camera3D.new(); world.add_child(camera); camera.current = true; camera.fov = 75; camera.far = 3000
+	camera.position = craft.position + Vector3(0,5,13)
+	camera.look_at(craft.position + Vector3(0,0,-20))
 	hud = Label.new(); hud.position = Vector2(20,20); hud.add_theme_font_size_override("font_size",22); ui.add_child(hud)
 	flight = true
 func _physics_process(dt):
@@ -336,11 +356,11 @@ func _physics_process(dt):
 	speed = lerpf(speed,70.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 40.0,dt*2)
 	craft.position += Vector3(x*30,0.0 if mode=="GEMI" else sin(pitch)*speed,-speed)*dt
 	fuel -= dt*(1.8 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
-	camera.position = camera.position.lerp(craft.position+Vector3(0,5,13),minf(1,dt*7)); camera.look_at(craft.position+Vector3(0,0,-20))
+	camera.position = camera.position.lerp(craft.position+Vector3(0,5,13),minf(1,dt*7)); camera.look_at(craft.position+Vector3(0,0,-12))
 	for i in range(wing.size()):
 		wing[i].position = craft.position+Vector3((1 if i%2==0 else -1)*(7+i*3),0,5+i*2); wing[i].rotation = craft.rotation
 	for r in rings.duplicate():
-		if craft.position.distance_to(r.position)<10:
+		if craft.position.distance_to(r.position)<8:
 			score += 100; rings.erase(r); r.queue_free()
 	for r in rivals:
 		r.position.x = sin(Time.get_ticks_msec()*0.001+r.position.z)*45
