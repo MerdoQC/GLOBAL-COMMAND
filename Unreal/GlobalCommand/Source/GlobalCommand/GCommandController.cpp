@@ -524,6 +524,16 @@ FReply AGCommandController::StartFlight()
             AddBlock(FVector(I*1000,0,-1440),FVector(0.2,98,0.1));
             AddBlock(FVector(0,I*1000,-1440),FVector(98,0.2,0.1));
         }
+        for(float X:{-4200.f,4200.f}) for(float Y:{-4200.f,4200.f})
+            AddBlock(FVector(X,Y,-1180),FVector(0.6,0.6,5));
+    }
+    // Decorative demonstration traffic follows predetermined circular paths.
+    for(int32 I=0;I<3;++I)
+    {
+        auto* Demo=GetWorld()->SpawnActor<AGArcadeFlight>(AGArcadeFlight::StaticClass(),Center,FRotator::ZeroRotator);
+        if(!Demo) continue;
+        Demo->SetDemoRoute(float(I)*2.f*PI/3.f,1800.f+I*400.f);
+        FlightArena.Add(Demo);
     }
     CommandWidget->SetVisibility(EVisibility::Collapsed);
     Possess(Flight.Get());
@@ -537,7 +547,11 @@ FReply AGCommandController::StartFlight()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Hız: %d%%  |  Yükseklik: %d%%"),FMath::RoundToInt(Flight->SpeedPercent()*100),FMath::RoundToInt(Flight->HeightPercent()*100))):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S hız | A/D yön | Yukarı/Aşağı irtifa | R sıfırla")))]
+          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S hız | A/D yön | Yukarı/Aşağı irtifa | C kamera | R sıfırla")))]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString(TEXT("Kamera: "))+Flight->CameraName()):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Flight.Get())) Flight->CycleCamera();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopFlight)]]];
     GEngine->GameViewport->AddViewportWidgetContent(FlightHUD.ToSharedRef(),30);
