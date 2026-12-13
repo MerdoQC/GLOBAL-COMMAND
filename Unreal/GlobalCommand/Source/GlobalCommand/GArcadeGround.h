@@ -25,6 +25,12 @@ public:
     void SelectVehicle(int32 Index);
     const TCHAR* VehicleName() const { return Model==0?TEXT("Terra T-60"):TEXT("Terra T-80"); }
     void StartDelivery();
+    void StartZoneContest();
+    static const TArray<FVector>& ContestZones();
+    int32 ZoneIndex() const { return Visited; }
+    float ZoneHold() const { return StopTime/3.f; }
+    int32 RivalZoneScore() const { return RivalPoints; }
+    const FString& ZoneResult() const { return ContestResult; }
     void StartTrial();
     void StartRally(int32 Difficulty);
     void StartRallyRival(int32 Difficulty);
@@ -64,6 +70,10 @@ private:
     float RivalElapsed=0.f,RivalFinish=0.f;
     void TickRallyRival(float Dt);
     int32 Mission=0, Visited=0;
+    int32 ZonePoints=0,RivalPoints=0;
+    float RivalClock=0.f;
+    FString ContestResult;
+    void UpdateZoneContest(float Dt,const FVector& Offset);
     float Remaining=0.f, Condition=1.f, StopTime=0.f;
     bool bActive=false,bWon=false,bCargo=false;
     void UpdateGroundMission(float Dt,const FVector& Offset);
