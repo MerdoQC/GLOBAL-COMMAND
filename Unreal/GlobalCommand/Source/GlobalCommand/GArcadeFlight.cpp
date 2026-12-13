@@ -1,6 +1,7 @@
 #include "GArcadeFlight.h"
 #include "GVehicleVisual.h"
 #include "GArenaAudio.h"
+#include "GArenaCamera.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -73,6 +74,8 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     const auto* PC=Cast<APlayerController>(GetController());
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
+    const FVector CameraTarget=CameraIndex==0?FVector(-650,0,190):CameraIndex==1?FVector(160,0,35):FVector(-1100,650,450);
+    GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==0?FRotator(-10,0,0):CameraIndex==1?FRotator::ZeroRotator:(-CameraTarget).Rotation(),Dt);
     TickDuel(DeltaSeconds);
     auto Axis=[PC](FKey Positive,FKey Negative){return float(PC->IsInputKeyDown(Positive))-float(PC->IsInputKeyDown(Negative));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.35f,0.f,1.f);
@@ -135,7 +138,6 @@ void AGArcadeFlight::SetDemoRoute(float Phase,float Radius)
 void AGArcadeFlight::CycleCamera()
 {
     CameraIndex=(CameraIndex+1)%3;
-    UpdateCamera();
 }
 const TCHAR* AGArcadeFlight::CameraName() const
 {
