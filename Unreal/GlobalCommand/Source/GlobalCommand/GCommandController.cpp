@@ -544,7 +544,7 @@ void AGCommandController::ShowHangar()
     HangarBrush.ImageSize=FVector2D(960,540);
     HangarBrush.DrawAs=ESlateBrushDrawType::Image;
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Araç inceleme | Model kataloğu"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
-    const int32 Groups[][6]={{6,7,8,9,10,-1},{11,12,13,14,15,-1},{16,17,18,-1,-1,-1},{0,3,1,4,2,5}};
+    const int32 Groups[][6]={{7,8,10,-1,-1,-1},{12,13,14,15,-1,-1},{16,17,18,-1,-1,-1},{0,3,1,4,2,5}};
     const TCHAR* GroupLabels[]={TEXT("Hava sergisi"),TEXT("Kara sergisi"),TEXT("Deniz sergisi"),TEXT("Sivil prototipler")};
     for(int32 Group=0;Group<4;++Group)
     {
