@@ -5,7 +5,13 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGCivilStrategyTest, "GlobalCommand.CivilStrate
 bool FGCivilStrategyTest::RunTest(const FString& Parameters)
 {
     auto States = FGCivilStrategy::CreateCampaign();
-    TestEqual(TEXT("Country count"), States.Num(), 195);
+    TestEqual(TEXT("Atlas country count"), FGCivilStrategy::Countries().Num(), 195);
+    TestEqual(TEXT("Playable entity count"), States.Num(), 176);
+    TestEqual(TEXT("Entity directory count"), FGCivilStrategy::PlayableEntities().Num(), 176);
+    TestEqual(TEXT("European coalition mapping"), FGCivilStrategy::ResolveEntity(TEXT("AD")), FString(TEXT("EMU")));
+    TestEqual(TEXT("Pacific membership"), FGCivilStrategy::CoalitionMembers(TEXT("PIC")).Num(), 8);
+    TestTrue(TEXT("Independent Singapore"), States.Contains(TEXT("SG")));
+    TestFalse(TEXT("No duplicate member budget"), States.Contains(TEXT("AD")));
     auto* Turkey = States.Find(TEXT("TR"));
     auto* USA = States.Find(TEXT("US"));
     if (!Turkey || !USA) { AddError(TEXT("Missing countries")); return false; }
