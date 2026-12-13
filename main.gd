@@ -329,21 +329,79 @@ func scene_view():
 	panel=VBoxContainer.new(); ui.add_child(panel); panel.position=Vector2(20,20)
 func show_globe():
 	scene_view()
-	map_active=true
-	globe=Node3D.new(); world.add_child(globe)
-	var sphere=SphereMesh.new(); sphere.radius=4; sphere.height=8
-	mesh(globe,sphere,Vector3.ZERO,Color("235a83"))
-	for i in range(16):
-		var ring=SphereMesh.new(); ring.radius=1; ring.height=2
-		var a=float(i)*2.399
-		var y=sin(i*1.71)*0.8
-		var pos=Vector3(cos(a)*sqrt(1-y*y),y,sin(a)*sqrt(1-y*y))*3.93
-		var land=mesh(globe,ring,pos,Color("62956d")); land.scale=Vector3(0.55,0.3,0.7)
-	camera.position=Vector3(0,2,13); camera.look_at(Vector3.ZERO)
-	label("Kurgusal dünya / A-D döndür, W-S yakınlaş",18)
+	map_active = true
+	globe = Node3D.new()
+	world.add_child(globe)
+	var env = WorldEnvironment.new()
+	var settings = Environment.new()
+	settings.background_mode = Environment.BG_COLOR
+	settings.background_color = Color("071322")
+	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	settings.ambient_light_color = Color("b9d8ef")
+	settings.ambient_light_energy = 0.65
+	env.environment = settings
+	world.add_child(env)
+	var sphere = SphereMesh.new()
+	sphere.radius = 4
+	sphere.height = 8
+	var planet = mesh(globe,sphere,Vector3.ZERO,Color("235a83"))
+	var image = Image.create(512,256,false,Image.FORMAT_RGB8)
+	var noise = FastNoiseLite.new()
+	noise.seed = 37
+	noise.frequency = 0.012
+	for y in range(256):
+		for x in range(512):
+			var lat = PI * (float(y)/255.0 - 0.5)
+			var lon = TAU * float(x)/512.0
+			var p = Vector3(cos(lat)*cos(lon),sin(lat),cos(lat)*sin(lon))*180.0
+			var h = noise.get_noise_3d(p.x,p.y,p.z)
+			var color = Color("164c78").lerp(Color("397eab"),clampf(h+0.45,0,1))
+			if h > 0.04:
+				color = Color("71995e").lerp(Color("b9aa79"),clampf(h*2,0,1))
+			if absf(lat)>1.38:
+				color = color.lerp(Color("dde8ef"),0.85)
+			image.set_pixel(x,y,color)
+	var material = planet.material_override as StandardMaterial3D
+	material.albedo_color = Color.WHITE
+	material.albedo_texture = ImageTexture.create_from_image(image)
+	material.roughness = 0.85
+	for i in range(12):
+		var points = PackedVector3Array()
+		for j in range(129):
+			var angle = TAU*float(j)/128.0
+			var latitude = PI*(float(i+1)/13.0-0.5)
+			points.append(Vector3(cos(latitude)*cos(angle),sin(latitude),cos(latitude)*sin(angle))*4.012)
+		var lines = ImmediateMesh.new()
+		var line_mat = StandardMaterial3D.new()
+		line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		line_mat.albedo_color = Color("507f99")
+		lines.surface_begin(Mesh.PRIMITIVE_LINE_STRIP,line_mat)
+		for point in points: lines.surface_add_vertex(point)
+		lines.surface_end()
+		var grid_line = MeshInstance3D.new()
+		grid_line.mesh = lines
+		globe.add_child(grid_line)
+	camera.position = Vector3(0,2,13)
+	camera.look_at(Vector3.ZERO)
+	label("KURGUSAL DÜNYA",26)
+	label("A-D: döndür | W-S: yakınlaş",18)
+	label("Yönetim profili: "+chosen,18)
 	for k in relations:
-		button(k + " seç", func(): chosen=k; notice="Devlet seçildi."; menu())
+		button(k + " / profil",func(): show_country_profile(k))
 	button("Geri",menu)
+
+func show_country_profile(country: String):
+	page("DEVLET PROFİLİ / "+country)
+	label("Kurgusal yönetim senaryosu",18)
+	label("Ticari güven: %d / 100" % int(relations[country]))
+	label("Ticaret: "+("Kapalı" if embargoes[country] else "Açık"))
+	label("Bu seçim mevcut kayıtlı kaynakları değiştirmez.",16)
+	button("Yönetim profili olarak seç",func():
+		chosen = country
+		notice = "Yönetim profili seçildi."
+		menu())
+	button("Dünya küresine dön",show_globe)
+	button("Komuta merkezine dön",menu)
 func show_base():
 	scene_view()
 	box(world,Vector3(30,0.5,30),Vector3.ZERO,Color("64836d"))
