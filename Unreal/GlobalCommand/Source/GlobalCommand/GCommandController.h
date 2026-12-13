@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "GCivilStrategy.h"
+#include "GCivilDiplomacy.h"
 #include "Input/Reply.h"
 #include "GCommandController.generated.h"
 
@@ -28,6 +29,9 @@ private:
     bool bWorldView = false;
     bool bEconomyView = false;
     bool bTradeView = false;
+    bool bDiplomacyView = false;
+    FGCivilDiplomacy Diplomacy;
+    void ShowDiplomacy();
     TArray<TSharedPtr<FString>> TradePartners;
     TArray<TSharedPtr<FString>> TradeProducts;
     FString PartnerCode = TEXT("DE");
