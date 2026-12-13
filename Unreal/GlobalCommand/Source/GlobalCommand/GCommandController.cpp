@@ -1,4 +1,8 @@
 #include "GCommandController.h"
+#include "GArcadeFlight.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "GDisplayHangar.h"
 #include "Engine/World.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -116,6 +120,8 @@ void AGCommandController::BeginPlay()
                             [ SNew(SButton).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(this,&AGCommandController::StartFlight) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -324,6 +330,11 @@ void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     if (CommandWidget.IsValid() && GEngine && GEngine->GameViewport)
         GEngine->GameViewport->RemoveViewportWidgetContent(CommandWidget.ToSharedRef());
+    if(FlightHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(FlightHUD.ToSharedRef());
+    FlightHUD.Reset();
+    if(IsValid(Flight.Get())) Flight->Destroy();
+    for(const auto& A:FlightArena) if(IsValid(A.Get())) A->Destroy();
+    FlightArena.Reset();
     CommandWidget.Reset();
     Details.Reset();
     CountryList.Reset();
@@ -484,4 +495,75 @@ void AGCommandController::ShowHangar()
         + SHorizontalBox::Slot().FillWidth(1)
         [SNew(SSlider).Value(0.31f).OnValueChanged_Lambda([this](float V){if(IsValid(Hangar.Get()))Hangar->SetElevation(FMath::Lerp(0.08f,0.95f,V));})]];
 
+}
+
+FReply AGCommandController::StartFlight()
+{
+    if(!GetWorld()||!GEngine||!GEngine->GameViewport||IsValid(Flight.Get())) return FReply::Handled();
+    const FVector Center(0,0,200000);
+    Flight=GetWorld()->SpawnActor<AGArcadeFlight>(AGArcadeFlight::StaticClass(),Center,FRotator::ZeroRotator);
+    if(!IsValid(Flight.Get())) {Notice=TEXT("Uçuş arenası başlatılamadı.");return FReply::Handled();}
+    if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
+    UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if(Mesh)
+    {
+        auto AddBlock=[this,Mesh,Center](FVector Offset,FVector Scale)
+        {
+            auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(Center+Offset,FRotator::ZeroRotator);
+            if(!A) return;
+            auto* C=A->GetStaticMeshComponent();
+            C->SetMobility(EComponentMobility::Movable);
+            C->SetStaticMesh(Mesh);
+            C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            A->SetActorScale3D(Scale);
+            FlightArena.Add(A);
+        };
+        AddBlock(FVector(0,0,-1500),FVector(100,100,1));
+        for(int32 I=-4;I<=4;++I)
+        {
+            AddBlock(FVector(I*1000,0,-1440),FVector(0.2,98,0.1));
+            AddBlock(FVector(0,I*1000,-1440),FVector(98,0.2,0.1));
+        }
+    }
+    CommandWidget->SetVisibility(EVisibility::Collapsed);
+    Possess(Flight.Get());
+    SetViewTarget(Flight.Get());
+    SAssignNew(FlightHUD,SVerticalBox)
+      + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(16)
+      [SNew(SBorder).Padding(10)
+        [SNew(SVerticalBox)
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text(FText::FromString(TEXT("KURGUSAL UÇUŞ ARENASI")))]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Hız: %d%%  |  Yükseklik: %d%%"),FMath::RoundToInt(Flight->SpeedPercent()*100),FMath::RoundToInt(Flight->HeightPercent()*100))):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S hız | A/D yön | Yukarı/Aşağı irtifa | R sıfırla")))]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopFlight)]]];
+    GEngine->GameViewport->AddViewportWidgetContent(FlightHUD.ToSharedRef(),30);
+    FInputModeGameAndUI Mode;
+    Mode.SetHideCursorDuringCapture(false);
+    SetInputMode(Mode);
+    bShowMouseCursor=true;
+    return FReply::Handled();
+}
+FReply AGCommandController::StopFlight()
+{
+    if(FlightHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(FlightHUD.ToSharedRef());
+    FlightHUD.Reset();
+    UnPossess();
+    if(IsValid(Flight.Get())) Flight->Destroy();
+    Flight=nullptr;
+    for(const auto& A:FlightArena) if(IsValid(A.Get())) A->Destroy();
+    FlightArena.Reset();
+    if(CommandWidget.IsValid())
+    {
+        CommandWidget->SetVisibility(EVisibility::Visible);
+        FInputModeUIOnly Mode;
+        Mode.SetWidgetToFocus(CommandWidget);
+        SetInputMode(Mode);
+    }
+    bShowMouseCursor=true;
+    Refresh();
+    return FReply::Handled();
 }
