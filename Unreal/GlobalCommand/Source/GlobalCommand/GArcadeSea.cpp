@@ -18,12 +18,24 @@ AGArcadeSea::AGArcadeSea()
     Deck=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Deck"));
     Cabin=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Cabin"));
     Cargo=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Cargo"));
+    WakeLeft=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WakeLeft"));
+    WakeRight=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WakeRight"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
     Hull->SetStaticMesh(Sphere.Object);
     Deck->SetStaticMesh(Cube.Object);
     Cabin->SetStaticMesh(Cube.Object);
     Cargo->SetStaticMesh(Cube.Object);
+    for(auto* W:{WakeLeft.Get(),WakeRight.Get()})
+    {
+        W->SetupAttachment(BoatRoot);
+        W->SetStaticMesh(Sphere.Object);
+        W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        W->SetCastShadow(false);
+        W->SetVisibility(false);
+    }
+    WakeLeft->SetRelativeRotation(FRotator(0,12,0));
+    WakeRight->SetRelativeRotation(FRotator(0,-12,0));
     for(auto* C:{Hull.Get(),Deck.Get(),Cabin.Get(),Cargo.Get()})
     {
         C->SetupAttachment(VisualRoot);
@@ -53,6 +65,7 @@ void AGArcadeSea::ResetBoat()
     SetActorRotation(FRotator::ZeroRotator);
     VisualRoot->SetRelativeLocation(FVector::ZeroVector);
     VisualRoot->SetRelativeRotation(FRotator::ZeroRotator);
+    UpdateWake();
 }
 void AGArcadeSea::Tick(float DeltaSeconds)
 {
@@ -65,7 +78,9 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         const FVector Direction(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0);
         SetActorLocation(Center+FVector(FMath::Cos(DemoPhase)*DemoRadius,FMath::Sin(DemoPhase)*DemoRadius,0));
         SetActorRotation(Direction.Rotation());
+        Speed=DemoRadius*0.09f;
         AnimateHull(Dt,0.f);
+        UpdateWake();
         return;
     }
     if(!PC) return;
@@ -80,10 +95,13 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     Offset.X=FMath::Clamp(Offset.X,-4800.0,4800.0);
     Offset.Y=FMath::Clamp(Offset.Y,-4800.0,4800.0);
     Offset.Z=0;
+    const FVector Old=GetActorLocation();
     SetActorLocation(Center+Offset);
     SetActorRotation(Facing);
+    UpdateMission(DeltaSeconds,Old,GetActorLocation());
+    UpdateWake();
     AnimateHull(Dt,Turn);
-    if(PC->WasInputKeyJustPressed(EKeys::R)) ResetBoat();
+    if(PC->WasInputKeyJustPressed(EKeys::R)) { if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else FreeSailing(); }
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
 }
 void AGArcadeSea::CycleCamera()
@@ -129,4 +147,61 @@ void AGArcadeSea::SetDemoRoute(float Phase,float Radius)
     bDemo=true;
     DemoPhase=Phase;
     DemoRadius=FMath::Clamp(Radius,1200.f,3200.f);
+}
+
+const TArray<FVector>& AGArcadeSea::CoursePoints()
+{
+    static const TArray<FVector> Points={FVector(1100,0,0),FVector(2400,1000,0),FVector(1800,2600,0),FVector(-500,2700,0),FVector(-2200,900,0)};
+    return Points;
+}
+FVector AGArcadeSea::DockPoint(){return FVector(400,3450,0);}
+void AGArcadeSea::StartCourse()
+{
+    ResetBoat(); Mode=1; Passed=0; Remaining=100.f; HoldTime=0.f; bActive=true; bWon=false;
+    OnMissionChanged.ExecuteIfBound();
+}
+void AGArcadeSea::StartDocking()
+{
+    ResetBoat(); Mode=2; Passed=0; Remaining=90.f; HoldTime=0.f; bActive=true; bWon=false;
+    OnMissionChanged.ExecuteIfBound();
+}
+void AGArcadeSea::FreeSailing()
+{
+    ResetBoat(); Mode=0; Passed=0; Remaining=0.f; HoldTime=0.f; bActive=false; bWon=false;
+    OnMissionChanged.ExecuteIfBound();
+}
+void AGArcadeSea::UpdateMission(float DeltaSeconds,const FVector& Old,const FVector& New)
+{
+    if(!bActive) return;
+    Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,DeltaSeconds));
+    if(Remaining<=0.f){bActive=false;OnMissionChanged.ExecuteIfBound();return;}
+    if(Mode==1&&CoursePoints().IsValidIndex(Passed))
+    {
+        const FVector Point=Center+CoursePoints()[Passed];
+        if(FVector::DistSquared(FMath::ClosestPointOnSegment(Point,Old,New),Point)<=FMath::Square(350.0))
+        {
+            ++Passed;
+            if(Passed==CoursePoints().Num()){bWon=true;bActive=false;}
+            OnMissionChanged.ExecuteIfBound();
+        }
+    }
+    else if(Mode==2)
+    {
+        const bool InZone=FVector::DistSquared(New,Center+DockPoint())<=FMath::Square(300.0);
+        HoldTime=InZone&&SpeedPercent()<0.08f?FMath::Min(3.f,HoldTime+FMath::Clamp(DeltaSeconds,0.f,0.1f)):0.f;
+        if(HoldTime>=3.f){Passed=5;bWon=true;bActive=false;OnMissionChanged.ExecuteIfBound();}
+    }
+}
+void AGArcadeSea::UpdateWake()
+{
+    const float Intensity=SpeedPercent();
+    const float Sign=Speed>=0.f?1.f:-1.f;
+    const float Stern=ModelIndex==0?260.f:325.f;
+    for(auto* W:{WakeLeft.Get(),WakeRight.Get()})
+    {
+        const float Side=W==WakeLeft.Get()?-1.f:1.f;
+        W->SetVisibility(Intensity>0.08f);
+        W->SetRelativeLocation(FVector(-Sign*(Stern+180.f*Intensity),Side*(70.f+40.f*Intensity),-26.f));
+        W->SetRelativeScale3D(FVector(1.f+5.f*Intensity,0.12f+0.1f*Intensity,0.018f));
+    }
 }
