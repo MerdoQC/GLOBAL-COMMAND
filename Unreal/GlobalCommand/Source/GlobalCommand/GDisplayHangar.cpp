@@ -78,6 +78,13 @@ void AGDisplayHangar::SelectModel(int32 Index)
     for(const auto& C:Architecture) if(IsValid(C.Get())) Capture->ShowOnlyComponent(C.Get());
     for(const auto& C:Parts) if(IsValid(C.Get())) C->DestroyComponent();
     Parts.Reset();
+    bImportedModel=TryImportedModel(Variant);
+    if(bImportedModel)
+    {
+        ModelRoot->SetRelativeRotation(FRotator(0,ModelYaw,0));
+        UpdateCapture();
+        return;
+    }
     // Original fictional civil transport silhouettes; no real performance data.
     if(Index==0)
     {
@@ -232,4 +239,40 @@ const TCHAR* AGDisplayHangar::ModelDescription(int32 Index)
         TEXT("Deniz | Sivil servis ve yolcu taşımacılığı")
     };
     return Index>=0&&Index<6?Descriptions[Index]:TEXT("");
+}
+
+bool AGDisplayHangar::TryImportedModel(int32 Index)
+{
+    static const TCHAR* Names[]={TEXT("Aero_A100"),TEXT("Terra_T60"),TEXT("Maris_M40"),TEXT("Aero_A200"),TEXT("Terra_T80"),TEXT("Maris_M70")};
+    if(Index<0||Index>=UE_ARRAY_COUNT(Names)) return false;
+    const FString Path=FString::Printf(TEXT("/Game/Vehicles/%s/SM_%s.SM_%s"),Names[Index],Names[Index],Names[Index]);
+    UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet);
+    if(!Mesh) return false;
+    const FBoxSphereBounds Bounds=Mesh->GetBounds();
+    const double Extent=Bounds.BoxExtent.GetMax();
+    if(!FMath::IsFinite(Extent)||Extent<0.01) return false;
+    auto* C=NewObject<UStaticMeshComponent>(this);
+    C->SetupAttachment(ModelRoot);
+    C->SetStaticMesh(Mesh);
+    C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    const double Scale=250.0/Extent;
+    const FVector Center=Bounds.Origin*Scale;
+    C->SetRelativeScale3D(FVector(Scale));
+    C->SetRelativeLocation(FVector(-Center.X,-Center.Y,-55-Center.Z+Bounds.BoxExtent.Z*Scale));
+    C->SetForcedLodModel(FMath::Clamp(DetailLevel,0,Mesh->GetNumLODs()));
+    C->RegisterComponent();
+    Parts.Add(C);
+    Capture->ShowOnlyComponent(C);
+    return true;
+}
+void AGDisplayHangar::SetDetailLevel(int32 Level)
+{
+    DetailLevel=FMath::Clamp(Level,0,3);
+    if(bImportedModel)
+    {
+        for(const auto& C:Parts)
+            if(IsValid(C.Get())&&C->GetStaticMesh())
+                C->SetForcedLodModel(FMath::Clamp(DetailLevel,0,C->GetStaticMesh()->GetNumLODs()));
+    }
+    UpdateCapture();
 }
