@@ -690,7 +690,28 @@ FReply AGCommandController::StartSea()
         Block(FVector(0,0,-80),FVector(150,150,1),FLinearColor(0.035f,0.15f,0.24f));
         for(float X:{-4500.f,4500.f}) for(float Y:{-4500.f,4500.f})
             Block(FVector(X,Y,0),FVector(1,1,1.5),FLinearColor(0.9f,0.52f,0.08f));
-        Block(FVector(0,4200,-5),FVector(22,3,1),FLinearColor(0.25f,0.28f,0.29f));
+        const FLinearColor Concrete(0.25f,0.28f,0.29f), Sand(0.53f,0.46f,0.31f), Green(0.19f,0.31f,0.20f);
+        Block(FVector(0,4200,-5),FVector(22,3,1),Concrete);
+        Block(FVector(0,4550,0),FVector(34,5,1.2),Concrete);
+        for(float X:{-800.f,0.f,800.f})
+        {
+            Block(FVector(X,3900,-10),FVector(2,6,0.8),Concrete);
+            Block(FVector(X,4560,100),FVector(3,2,2),FLinearColor(0.46f,0.48f,0.49f));
+        }
+        for(float X:{-1000.f,-500.f,0.f,500.f,1000.f})
+            Block(FVector(X,4060,65),FVector(0.22,0.22,0.8),FLinearColor(0.9f,0.52f,0.08f));
+        Block(FVector(-3600,-3600,-20),FVector(12,10,1.4),Sand);
+        Block(FVector(-3600,-3600,45),FVector(9,7,0.5),Green);
+        Block(FVector(-3600,-3600,155),FVector(1.4,1.4,2),Concrete);
+        Block(FVector(-3600,-3600,280),FVector(1.8,1.8,0.5),FLinearColor(0.85f,0.48f,0.12f));
+    }
+    for(int32 I=0;I<3;++I)
+    {
+        auto* Demo=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
+        if(!Demo) continue;
+        Demo->SelectModel(I%2);
+        Demo->SetDemoRoute(float(I)*2.f*PI/3.f,1600.f+I*500.f);
+        SeaArena.Add(Demo);
     }
     CommandWidget->SetVisibility(EVisibility::Collapsed);
     Possess(Sea.Get());
@@ -709,6 +730,14 @@ FReply AGCommandController::StartSea()
           [SNew(STextBlock).Text(FText::FromString(TEXT("W/S güç | A/D yön | Space dur | C kamera | R sıfırla")))]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Kamera: "))+Sea->CameraName()):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Gemi: "))+Sea->ModelName()):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SHorizontalBox)
+             + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
+             [SNew(SButton).Text(FText::FromString(TEXT("Maris M-40"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(0);return FReply::Handled();})]
+             + SHorizontalBox::Slot().AutoWidth()
+             [SNew(SButton).Text(FText::FromString(TEXT("Maris M-70"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(1);return FReply::Handled();})]]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->CycleCamera();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
