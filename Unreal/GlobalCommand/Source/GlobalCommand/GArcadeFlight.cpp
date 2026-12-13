@@ -49,6 +49,14 @@ float AGArcadeFlight::HeightPercent() const
 void AGArcadeFlight::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(bDemoRoute)
+    {
+        DemoPhase=FMath::Fmod(DemoPhase+FMath::Clamp(DeltaSeconds,0.f,0.05f)*0.22f,2.f*PI);
+        const FVector Offset(FMath::Cos(DemoPhase)*DemoRadius,FMath::Sin(DemoPhase)*DemoRadius,350.f);
+        SetActorLocation(ArenaCenter+Offset);
+        SetActorRotation(FVector(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0).Rotation());
+        return;
+    }
     const auto* PC=Cast<APlayerController>(GetController());
     if(!PC) return;
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
@@ -70,4 +78,39 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     SetActorLocation(ArenaCenter+Offset);
     SetActorRotation(Rotation);
     if(PC->WasInputKeyJustPressed(EKeys::R)) ResetFlight();
+    if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
+}
+
+void AGArcadeFlight::SetDemoRoute(float Phase,float Radius)
+{
+    bDemoRoute=true;
+    DemoPhase=Phase;
+    DemoRadius=FMath::Clamp(Radius,1000.f,3200.f);
+}
+void AGArcadeFlight::CycleCamera()
+{
+    CameraIndex=(CameraIndex+1)%3;
+    UpdateCamera();
+}
+const TCHAR* AGArcadeFlight::CameraName() const
+{
+    return CameraIndex==0?TEXT("Takip"):CameraIndex==1?TEXT("Ön görüş"):TEXT("Geniş açı");
+}
+void AGArcadeFlight::UpdateCamera()
+{
+    if(CameraIndex==1)
+    {
+        Camera->SetRelativeLocation(FVector(160,0,35));
+        Camera->SetRelativeRotation(FRotator::ZeroRotator);
+    }
+    else if(CameraIndex==2)
+    {
+        Camera->SetRelativeLocation(FVector(-1100,650,450));
+        Camera->SetRelativeRotation((FVector::ZeroVector-Camera->GetRelativeLocation()).Rotation());
+    }
+    else
+    {
+        Camera->SetRelativeLocation(FVector(-650,0,190));
+        Camera->SetRelativeRotation(FRotator(-10,0,0));
+    }
 }
