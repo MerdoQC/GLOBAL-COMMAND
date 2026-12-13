@@ -58,6 +58,9 @@ int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRec
     ++Layer;
     for (const auto& Ring : Borders())
     {
+        const bool bSelected=Ring.Code==SelectedCountry;
+        const FLinearColor BorderColor=bSelected?FLinearColor(1.f,0.79f,0.25f,1):FLinearColor(0.69f,0.75f,0.57f,1);
+        const float Width=bSelected?2.6f:1.15f;
         TArray<FVector2D> Segment;
         for (const FIntPoint& Point : Ring.Points)
         {
@@ -68,9 +71,9 @@ int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRec
             const double V=Y*FMath::Cos(Pitch)-Z*FMath::Sin(Pitch);
             const double Depth=Y*FMath::Sin(Pitch)+Z*FMath::Cos(Pitch);
             if (Depth>=0) Segment.Add(Center+FVector2D(X*R,-V*R));
-            else { Line(Segment,FLinearColor(0.69f,0.75f,0.57f,1),1.15f); Segment.Reset(); }
+            else { Line(Segment,BorderColor,Width); Segment.Reset(); }
         }
-        Line(Segment,FLinearColor(0.69f,0.75f,0.57f,1),1.15f);
+        Line(Segment,BorderColor,Width);
     }
     TArray<FVector2D> Rim;
     for(int32 I=0;I<=128;++I){const double A=I*2*PI/128;Rim.Add(Center+R*FVector2D(FMath::Cos(A),FMath::Sin(A)));}
@@ -78,12 +81,51 @@ int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRec
     return Layer;
 }
 FReply SGWorldGlobe::OnMouseButtonDown(const FGeometry&,const FPointerEvent& E)
-{ return E.GetEffectingButton()==EKeys::LeftMouseButton ? FReply::Handled().CaptureMouse(AsShared()) : FReply::Unhandled(); }
-FReply SGWorldGlobe::OnMouseButtonUp(const FGeometry&,const FPointerEvent& E)
-{ return E.GetEffectingButton()==EKeys::LeftMouseButton && HasMouseCapture()?FReply::Handled().ReleaseMouseCapture():FReply::Unhandled(); }
+{
+    if(E.GetEffectingButton()!=EKeys::LeftMouseButton) return FReply::Unhandled();
+    DragDistance=0;
+    return FReply::Handled().CaptureMouse(AsShared());
+}
+FReply SGWorldGlobe::OnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
+{
+    if(E.GetEffectingButton()!=EKeys::LeftMouseButton || !HasMouseCapture()) return FReply::Unhandled();
+    if(DragDistance<5)
+    {
+        const FVector2D Size=G.GetLocalSize();
+        const double R=FMath::Min(Size.X,Size.Y)*0.44*Zoom;
+        if(R>0)
+        {
+            const FVector2D P=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-Size*0.5)/R;
+            const double X=P.X, V=-P.Y, D=1-X*X-V*V;
+            if(D>=0)
+            {
+                const double Depth=FMath::Sqrt(D);
+                const double Y=V*FMath::Cos(Pitch)+Depth*FMath::Sin(Pitch);
+                const double Z=-V*FMath::Sin(Pitch)+Depth*FMath::Cos(Pitch);
+                const double Lat=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Y,-1.0,1.0)))*100;
+                const double Lon=FMath::RadiansToDegrees(FMath::Atan2(X,Z)-Yaw);
+                const double L=(FMath::Fmod(Lon+540.0,360.0)-180.0)*100;
+                TSet<FString> Hits;
+                for(const auto& Ring:Borders())
+                {
+                    bool Inside=false;
+                    for(int32 I=0,J=Ring.Points.Num()-1;I<Ring.Points.Num();J=I++)
+                    {
+                        const auto A=Ring.Points[I], B=Ring.Points[J];
+                        if((A.Y>Lat)!=(B.Y>Lat) && L<(double(B.X)-A.X)*(Lat-A.Y)/(double(B.Y)-A.Y)+A.X) Inside=!Inside;
+                    }
+                    if(Inside){ if(Hits.Contains(Ring.Code)) Hits.Remove(Ring.Code); else Hits.Add(Ring.Code); }
+                }
+                if(Hits.Num()==1) for(const FString& Code:Hits) OnCountryPicked.ExecuteIfBound(Code);
+            }
+        }
+    }
+    return FReply::Handled().ReleaseMouseCapture();
+}
 FReply SGWorldGlobe::OnMouseMove(const FGeometry&,const FPointerEvent& E)
 {
     if(!HasMouseCapture()) return FReply::Unhandled();
+    DragDistance+=E.GetCursorDelta().Size();
     Yaw=FMath::Fmod(Yaw+E.GetCursorDelta().X*0.008,2.0*PI);
     Pitch=FMath::Clamp(Pitch+E.GetCursorDelta().Y*0.008,-1.5,1.5);
     Invalidate(EInvalidateWidgetReason::Paint); return FReply::Handled();
