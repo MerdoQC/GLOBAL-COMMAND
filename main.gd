@@ -102,18 +102,67 @@ func page(title: String):
 	label("%s  |  Gün %d  |  %d kredi  |  Yakıt %d  |  Teknoloji %d" % [chosen,day,money,reserves,research],18)
 	if not notice.is_empty(): label(notice,16)
 	panel.add_child(HSeparator.new())
+func dashboard_metric(grid: GridContainer, heading: String, value: String):
+	var tile = PanelContainer.new()
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style = StyleBoxFlat.new()
+	style.bg_color = Color("192c3e")
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	tile.add_theme_stylebox_override("panel", style)
+	grid.add_child(tile)
+	var stack = VBoxContainer.new()
+	tile.add_child(stack)
+	var title_label = Label.new()
+	title_label.text = heading
+	title_label.modulate = Color("a2bbc9")
+	stack.add_child(title_label)
+	var number = Label.new()
+	number.text = value
+	number.add_theme_font_size_override("font_size", 26)
+	stack.add_child(number)
+
+func dashboard_action(grid: GridContainer, heading: String, detail: String, callback: Callable):
+	var action = Button.new()
+	action.text = heading + "\n" + detail
+	action.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action.custom_minimum_size.y = 82
+	action.pressed.connect(callback)
+	grid.add_child(action)
+
 func menu():
 	page("KOMUTA MERKEZİ")
-	button("Dünya küresi / ülke seçimi", show_globe)
-	button("Ekonomi ve zaman", economy)
-	button("Diplomasi", diplomacy)
-	button("Uluslararası pazar", market)
-	button("Üsler, hangarlar ve üretim", bases)
-	button("Araştırma ve teknoloji", technology)
-	button("Envanter ve operasyonlar", operations)
-	button("Dünya gündemi ve veri yönetimi", admin)
-	button("Kayıt yuvaları", saves)
-	button("Kaydet ve çık", func(): save_game(); get_tree().quit())
+	var metrics = GridContainer.new()
+	metrics.columns = 3
+	metrics.add_theme_constant_override("h_separation", 10)
+	metrics.add_theme_constant_override("v_separation", 10)
+	panel.add_child(metrics)
+	dashboard_metric(metrics, "HAZİNE", str(money))
+	dashboard_metric(metrics, "GÜNLÜK GELİR", "+" + str(StrategyCore.daily_income(int(facilities["Fabrika"]))))
+	dashboard_metric(metrics, "YAKIT REZERVİ", str(reserves))
+	dashboard_metric(metrics, "ARAÇ SAYISI", str(int(inventory["JET"])+int(inventory["ROKET"])+int(inventory["GEMI"])))
+	dashboard_metric(metrics, "BEKLEYEN SİPARİŞ", str(orders.size()))
+	dashboard_metric(metrics, "TEKNOLOJİ", "Seviye " + str(research))
+	label("YÖNETİM MODÜLLERİ", 20)
+	var actions = GridContainer.new()
+	actions.columns = 2
+	actions.add_theme_constant_override("h_separation", 10)
+	actions.add_theme_constant_override("v_separation", 10)
+	panel.add_child(actions)
+	dashboard_action(actions, "Dünya", "Kurgusal devletler ve küre", show_globe)
+	dashboard_action(actions, "Ekonomi", "Bütçe, takvim ve kaynaklar", economy)
+	dashboard_action(actions, "Diplomasi", "Ticari ilişkiler", diplomacy)
+	dashboard_action(actions, "Pazar", "Katalog ve siparişler", market)
+	dashboard_action(actions, "Tesisler", "Hangar, liman ve üretim", bases)
+	dashboard_action(actions, "Araştırma", "Teknoloji geliştirme", technology)
+	dashboard_action(actions, "Eğitim arenaları", "Araçlar ve 3B parkurlar", operations)
+	dashboard_action(actions, "Dünya gündemi", "Haber ve veri yönetimi", admin)
+	dashboard_action(actions, "Kayıtlar", "Oyun kayıt yuvaları", saves)
+	dashboard_action(actions, "Kaydet ve çık", "Oturumu sonlandır", func(): save_game(); get_tree().quit())
 func advance_day():
 	day += 1
 	money += StrategyCore.daily_income(int(facilities["Fabrika"]))
