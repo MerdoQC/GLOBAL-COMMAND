@@ -18,6 +18,8 @@ class GLOBALCOMMAND_API AGDisplayHangar : public AActor
 public:
     AGDisplayHangar();
     void SelectModel(int32 Index);
+    bool IsImportedModel() const { return bImportedModel; }
+    void SetDetailLevel(int32 Level);
     int32 CurrentModel() const { return SelectedModel; }
     static const TCHAR* ModelName(int32 Index);
     static const TCHAR* ModelDescription(int32 Index);
@@ -42,6 +44,9 @@ private:
     void ArchitecturePart(FVector Location,FVector Scale,FLinearColor Color);
     void ApplyColor(UStaticMeshComponent* Component,FLinearColor Color);
     void UpdateCapture();
+    bool TryImportedModel(int32 Index);
+    bool bImportedModel=false;
+    int32 DetailLevel=0;
     int32 SelectedModel=0;
     float Distance=1100;
     float ModelYaw=25;
