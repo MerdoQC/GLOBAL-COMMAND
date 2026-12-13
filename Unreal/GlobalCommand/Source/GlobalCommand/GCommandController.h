@@ -9,6 +9,8 @@
 
 class SWidget;
 class AGDisplayHangar;
+class AGArcadeFlight;
+class AActor;
 class SVerticalBox;
 UCLASS()
 class GLOBALCOMMAND_API AGCommandController : public APlayerController
@@ -32,6 +34,11 @@ private:
     FSlateBrush HangarBrush;
     bool bHangarView=false;
     void ShowHangar();
+    UPROPERTY() TObjectPtr<AGArcadeFlight> Flight;
+    UPROPERTY() TArray<TObjectPtr<AActor>> FlightArena;
+    TSharedPtr<SWidget> FlightHUD;
+    FReply StartFlight();
+    FReply StopFlight();
     bool bWorldView = false;
     bool bEconomyView = false;
     bool bTradeView = false;
