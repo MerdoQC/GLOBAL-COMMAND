@@ -13,6 +13,7 @@
 #include "Widgets/Layout/SSeparator.h"
 #include "Widgets/Layout/SSpacer.h"
 #include "Widgets/Input/SSearchBox.h"
+#include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Notifications/SProgressBar.h"
 
 void AGCommandController::BeginPlay()
@@ -20,6 +21,11 @@ void AGCommandController::BeginPlay()
     Super::BeginPlay();
     if (!IsLocalController() || !GEngine || !GEngine->GameViewport) return;
     Campaign = FGCivilStrategy::CreateCampaign();
+    for (const auto& Entity : FGCivilStrategy::PlayableEntities())
+        TradePartners.Add(MakeShared<FString>(Entity.Code + TEXT(" | ") + Entity.Name));
+    TradePartners.Sort([](const TSharedPtr<FString>& A,const TSharedPtr<FString>& B){return *A<*B;});
+    for (const TCHAR* Product : {TEXT("Gıda"),TEXT("Hammadde"),TEXT("Tüketim ürünleri")})
+        TradeProducts.Add(MakeShared<FString>(Product));
     for (const TCHAR* Region : {TEXT("Tümü"),TEXT("Afrika"),TEXT("Asya"),TEXT("Avrupa"),TEXT("Kuzey Amerika"),TEXT("Güney Amerika"),TEXT("Okyanusya")})
         RegionOptions.Add(MakeShared<FString>(Region));
     WorldGlobe = SNew(SGWorldGlobe).OnCountryPicked_Lambda([this](const FString& Code)
@@ -89,11 +95,13 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().AutoHeight().Padding(0,24,0,8)
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("YÖNETİM"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",12)) ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bWorldView=false; bEconomyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bWorldView=false; bEconomyView=false; bTradeView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bWorldView=true; bEconomyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bWorldView=true; bEconomyView=false; bTradeView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bEconomyView=true; bWorldView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bEconomyView=true; bWorldView=false; bTradeView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bTradeView=true; bWorldView=false; bEconomyView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -183,6 +191,7 @@ void AGCommandController::Refresh()
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Natural Earth 1:110m • Fiili sınırlar, genelleştirilmiş gösterim. Küçük ülkeler için sol listeyi kullan.")))];
         return;
     }
+    if (bTradeView) { ShowTrade(); return; }
     if (bEconomyView)
     {
         Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Kaynak stokları"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17))];
@@ -278,4 +287,52 @@ void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
     CountryList.Reset();
     WorldGlobe.Reset();
     Super::EndPlay(EndPlayReason);
+}
+
+void AGCommandController::ShowTrade()
+{
+    Details->AddSlot().AutoHeight().Padding(0,12)
+    [ SNew(STextBlock).Text(FText::FromString(TEXT("Ticaret pazarı"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",17)) ];
+    Details->AddSlot().AutoHeight().Padding(0,6)
+    [ SNew(SHorizontalBox)
+      + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
+      [ SNew(SButton).Text(FText::FromString(TEXT("Alış"))).OnClicked_Lambda([this](){ bSell=false; return FReply::Handled(); }) ]
+      + SHorizontalBox::Slot().AutoWidth()
+      [ SNew(SButton).Text(FText::FromString(TEXT("Satış"))).OnClicked_Lambda([this](){ bSell=true; return FReply::Handled(); }) ]
+      + SHorizontalBox::Slot().FillWidth(1).Padding(16,0)
+      [ SNew(STextBlock).Text_Lambda([this](){return FText::FromString(bSell?TEXT("Satış işlemi"):TEXT("Alış işlemi"));}) ] ];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [ SNew(SComboBox<TSharedPtr<FString>>).OptionsSource(&TradePartners)
+      .OnGenerateWidget_Lambda([](TSharedPtr<FString> Item){return SNew(STextBlock).Text(FText::FromString(Item.IsValid()?*Item:FString()));})
+      .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item,ESelectInfo::Type){if(Item.IsValid()) {FString Left,Right; if(Item->Split(TEXT(" | "),&Left,&Right)) PartnerCode=Left;}})
+      [ SNew(STextBlock).Text_Lambda([this](){for(const auto& E:FGCivilStrategy::PlayableEntities()) if(E.Code==PartnerCode) return FText::FromString(E.Name); return FText::FromString(TEXT("Ortak seç"));}) ] ];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [ SNew(SComboBox<TSharedPtr<FString>>).OptionsSource(&TradeProducts)
+      .OnGenerateWidget_Lambda([](TSharedPtr<FString> Item){return SNew(STextBlock).Text(FText::FromString(Item.IsValid()?*Item:FString()));})
+      .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item,ESelectInfo::Type){int32 I=TradeProducts.IndexOfByKey(Item);if(I>=0)TradeResource=static_cast<EGCivilResource>(I);})
+      [ SNew(STextBlock).Text_Lambda([this](){return FText::FromString(*TradeProducts[int32(TradeResource)]);}) ] ];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [ SNew(SSpinBox<int32>).MinValue(1).MaxValue(10000).Value_Lambda([this](){return TradeQuantity;}).OnValueChanged_Lambda([this](int32 V){TradeQuantity=FMath::Clamp(V,1,10000);}) ];
+    Details->AddSlot().AutoHeight().Padding(0,12)
+    [ SNew(STextBlock).AutoWrapText(true).Text_Lambda([this]()
+      {
+        const auto* Buyer=Campaign.Find(bSell?PartnerCode:SelectedCode);
+        const auto* Seller=Campaign.Find(bSell?SelectedCode:PartnerCode);
+        if(!Buyer||!Seller||Buyer==Seller) return FText::FromString(TEXT("Farklı bir ticaret ortağı seçin."));
+        const int32 Price=FGCivilStrategy::Quote(*Seller,TradeResource);
+        return FText::FromString(FString::Printf(TEXT("Satıcı stoku: %lld | Birim fiyat: %d | Toplam: %lld kredi | Alıcı bütçesi: %lld"),
+            static_cast<long long>(FGCivilStrategy::Stock(*Seller,TradeResource)),Price,static_cast<long long>(int64(Price)*TradeQuantity),static_cast<long long>(Buyer->Treasury)));
+      }) ];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [ SNew(SButton).Text(FText::FromString(TEXT("İşlemi onayla")))
+      .IsEnabled_Lambda([this](){const auto* B=Campaign.Find(bSell?PartnerCode:SelectedCode);const auto* S=Campaign.Find(bSell?SelectedCode:PartnerCode);return B&&S&&FGCivilStrategy::CanTrade(*B,*S,TradeResource,TradeQuantity);})
+      .OnClicked(this,&AGCommandController::ExecuteTrade) ];
+}
+
+FReply AGCommandController::ExecuteTrade()
+{
+    auto* B=Campaign.Find(bSell?PartnerCode:SelectedCode);
+    auto* S=Campaign.Find(bSell?SelectedCode:PartnerCode);
+    Notice=B&&S&&FGCivilStrategy::Trade(*B,*S,TradeResource,TradeQuantity)?TEXT("Ticaret tamamlandı."):TEXT("İşlem reddedildi.");
+    return FReply::Handled();
 }
