@@ -555,22 +555,62 @@ func mesh(parent: Node3D, m: Mesh, pos: Vector3, color: Color):
 func box(parent: Node3D, size: Vector3, pos: Vector3, color: Color):
 	var m = BoxMesh.new(); m.size = size
 	return mesh(parent,m,pos,color)
+func model_section(parent: Node3D, radius_a: float, radius_b: float, length: float, z: float, tint: Color):
+	var section = CylinderMesh.new()
+	section.top_radius = radius_a
+	section.bottom_radius = radius_b
+	section.height = length
+	section.radial_segments = 48
+	var part = mesh(parent,section,Vector3(0,0,z),tint)
+	part.rotation.x = -PI/2
+	var material = part.material_override as StandardMaterial3D
+	material.metallic = 0.55
+	material.roughness = 0.32
+	return part
+
 func vehicle(parent: Node3D, jet: bool, color: Color):
-	var root = Node3D.new(); parent.add_child(root)
-	var body = CylinderMesh.new(); body.top_radius = 0.48; body.bottom_radius = 0.65; body.height = 4.0
-	var b = mesh(root,body,Vector3.ZERO,color); b.rotation.x = -PI/2
-	var nose = CylinderMesh.new(); nose.top_radius = 0; nose.bottom_radius = 0.48; nose.height = 1.7
-	var n = mesh(root,nose,Vector3(0,0,-2.85),color); n.rotation.x = -PI/2
-	var span = 5.8 if jet else 2.0
-	box(root,Vector3(span,0.14,1.3),Vector3(0,0,0.6),color)
-	box(root,Vector3(0.13,1.3,1.1),Vector3(0,0.55,1.45),color)
+	var root = Node3D.new()
+	parent.add_child(root)
+	model_section(root,0.49,0.65,4.0,0.0,color)
+	model_section(root,0.0,0.49,1.7,-2.85,color)
+	model_section(root,0.65,0.42,0.65,2.325,Color("586674"))
+	for z in [-1.6,1.5]:
+		model_section(root,0.53 if z<0 else 0.65,0.53 if z<0 else 0.65,0.12,z,Color("415563"))
 	if jet:
-		var canopy = SphereMesh.new(); canopy.radius = 0.5; canopy.height = 1.0
-		var c = mesh(root,canopy,Vector3(0,0.42,-1),Color("306d91")); c.scale = Vector3(0.7,0.7,1.8)
-	var exhaust = CylinderMesh.new(); exhaust.top_radius = 0.08; exhaust.bottom_radius = 0.48; exhaust.height = 1.8
-	var e = mesh(root,exhaust,Vector3(0,0,2.8),Color("71dcff")); e.rotation.x = PI/2
-	var mat = e.material_override as StandardMaterial3D; mat.emission_enabled = true; mat.emission = Color("42bbff"); mat.emission_energy_multiplier = 2.0
+		for side in [-1,1]:
+			var wing_part = box(root,Vector3(2.6,0.13,1.15),Vector3(side*1.4,0,0.45),color)
+			wing_part.rotation.y = side*0.28
+			var tail = box(root,Vector3(1.1,0.12,0.7),Vector3(side*0.75,0,1.75),color)
+			tail.rotation.y = side*0.3
+		box(root,Vector3(0.14,1.3,0.85),Vector3(0,0.64,1.5),color)
+		var canopy = SphereMesh.new()
+		canopy.radius = 0.5
+		canopy.height = 1.0
+		var glass = mesh(root,canopy,Vector3(0,0.42,-1),Color("244c65"))
+		glass.scale = Vector3(0.72,0.72,1.8)
+		var glass_mat = glass.material_override as StandardMaterial3D
+		glass_mat.metallic = 0.45
+		glass_mat.roughness = 0.15
+	else:
+		for i in range(4):
+			var holder = Node3D.new()
+			root.add_child(holder)
+			holder.rotation.z = float(i)*PI/2
+			box(holder,Vector3(0.12,0.65,0.7),Vector3(0,0.75,1.5),color)
+	model_section(root,0.42,0.40,0.22,2.75,Color("202a32"))
+	var exhaust = CylinderMesh.new()
+	exhaust.top_radius = 0.02
+	exhaust.bottom_radius = 0.31
+	exhaust.height = 1.5
+	var e = mesh(root,exhaust,Vector3(0,0,3.6),Color("71dcff"))
+	e.name = "ExhibitionHiddenGlow"
+	e.rotation.x = PI/2
+	var mat = e.material_override as StandardMaterial3D
+	mat.emission_enabled = true
+	mat.emission = Color("42bbff")
+	mat.emission_energy_multiplier = 2.0
 	return root
+
 func start_flight(m: String):
 	clear_ui(); mode = m; score = 0; fuel = 100; speed = 40; bank = 0; pitch = 0
 	rings.clear(); wing.clear(); rivals.clear()
