@@ -353,30 +353,31 @@ int64 FGCivilStrategy::Stock(const FGCivilState& State, EGCivilResource Resource
     return Field ? State.*Field : 0;
 }
 
-int32 FGCivilStrategy::Quote(const FGCivilState& Seller, EGCivilResource Resource)
+int32 FGCivilStrategy::Quote(const FGCivilState& Seller, EGCivilResource Resource, bool bAgreement)
 {
     const int32 Base=ResourcePrice(Resource);
     if(Base<=0) return 0;
     const int64 Supply=FMath::Clamp<int64>(Stock(Seller,Resource),0,400);
     // Fictional local market: 150% at zero stock, 100% at 200, 50% at 400.
-    return FMath::Max(1, int32(int64(Base)*(600-Supply)/400));
+    const int32 Market = FMath::Max(1, int32(int64(Base)*(600-Supply)/400));
+    return bAgreement ? FMath::Max(1, Market*90/100) : Market;
 }
 
-bool FGCivilStrategy::CanTrade(const FGCivilState& Buyer, const FGCivilState& Seller, EGCivilResource Resource, int32 Quantity)
+bool FGCivilStrategy::CanTrade(const FGCivilState& Buyer, const FGCivilState& Seller, EGCivilResource Resource, int32 Quantity, bool bAgreement)
 {
     const auto Field=ResourceStock(Resource);
-    const int32 Price=Quote(Seller,Resource);
+    const int32 Price=Quote(Seller,Resource,bAgreement);
     if(&Buyer==&Seller || !Field || Quantity<=0 || Quantity>10000 || Price<=0) return false;
     const int64 Cost=int64(Price)*Quantity;
     return Buyer.Treasury>=Cost && Seller.Treasury>=0 && Seller.Treasury<=MAX_int64-Cost &&
         Seller.*Field>=Quantity && Buyer.*Field>=0 && Buyer.*Field<=MAX_int64-Quantity;
 }
 
-bool FGCivilStrategy::Trade(FGCivilState& Buyer, FGCivilState& Seller, EGCivilResource Resource, int32 Quantity)
+bool FGCivilStrategy::Trade(FGCivilState& Buyer, FGCivilState& Seller, EGCivilResource Resource, int32 Quantity, bool bAgreement)
 {
-    if(!CanTrade(Buyer,Seller,Resource,Quantity)) return false;
+    if(!CanTrade(Buyer,Seller,Resource,Quantity,bAgreement)) return false;
     const auto Field=ResourceStock(Resource);
-    const int64 Cost=int64(Quote(Seller,Resource))*Quantity;
+    const int64 Cost=int64(Quote(Seller,Resource,bAgreement))*Quantity;
     Buyer.Treasury-=Cost;
     Seller.Treasury+=Cost;
     Buyer.*Field+=Quantity;
