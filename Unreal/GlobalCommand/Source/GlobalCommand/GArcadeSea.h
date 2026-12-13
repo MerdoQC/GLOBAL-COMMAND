@@ -16,6 +16,19 @@ public:
     AGArcadeSea();
     virtual void Tick(float DeltaSeconds) override;
     void ResetBoat();
+    void StartCourse();
+    void StartDocking();
+    void FreeSailing();
+    static const TArray<FVector>& CoursePoints();
+    static FVector DockPoint();
+    int32 MissionMode() const { return Mode; }
+    int32 PointsPassed() const { return Passed; }
+    int32 Score() const { return Passed*100; }
+    float TimeRemaining() const { return Remaining; }
+    bool MissionActive() const { return bActive; }
+    bool MissionWon() const { return bWon; }
+    float DockProgress() const { return HoldTime/3.f; }
+    FSimpleDelegate OnMissionChanged;
     void CycleCamera();
     void SelectModel(int32 Model);
     int32 CurrentModel() const { return ModelIndex; }
@@ -37,6 +50,13 @@ private:
     FVector Center=FVector::ZeroVector;
     float Throttle=0.f, Speed=0.f, Heading=0.f, WaveTime=0.f;
     int32 ModelIndex=0;
+    int32 Mode=0, Passed=0;
+    float Remaining=0.f, HoldTime=0.f;
+    bool bActive=false, bWon=false;
+    void UpdateMission(float DeltaSeconds,const FVector& Old,const FVector& New);
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> WakeLeft;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> WakeRight;
+    void UpdateWake();
     bool bDemo=false;
     float DemoPhase=0.f, DemoRadius=2000.f;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cargo;
