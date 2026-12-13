@@ -200,6 +200,7 @@ void AGCommandController::Refresh()
         [ SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Kurgusal koalisyon | Üyeler: ") + FString::Join(Names,TEXT(", ")))) ];
     }
     if (bHangarView) { ShowHangar(); return; }
+    if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
     if (bWorldView && WorldGlobe.IsValid())
     {
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Dünya | Tıkla: ülke seç · Sürükle: döndür · Tekerlek: yakınlaştır")))];
@@ -431,6 +432,7 @@ void AGCommandController::ShowHangar()
         Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("3D önizleme başlatılamadı.")))];
         return;
     }
+    Hangar->SetPreviewVisible(true);
     HangarBrush.SetResourceObject(Hangar->Target());
     HangarBrush.ImageSize=FVector2D(960,540);
     HangarBrush.DrawAs=ESlateBrushDrawType::Image;
@@ -469,5 +471,17 @@ void AGCommandController::ShowHangar()
         + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(SButton).Text(FText::FromString(TEXT("Sola döndür"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->RotateModel(-15);return FReply::Handled();})]
         + SHorizontalBox::Slot().AutoWidth().Padding(0,0,16,0)[SNew(SButton).Text(FText::FromString(TEXT("Sağa döndür"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->RotateModel(15);return FReply::Handled();})]
         + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)[SNew(STextBlock).Text(FText::FromString(TEXT("Yakınlaştır")))]
-        + SHorizontalBox::Slot().FillWidth(1)[SNew(SSlider).Value(0.57f).OnValueChanged_Lambda([this](float V){if(IsValid(Hangar.Get()))Hangar->SetZoom(FMath::Lerp(1700.f,650.f,V));})]];
+        + SHorizontalBox::Slot().FillWidth(1)[SNew(SSlider).Value_Lambda([this](){return IsValid(Hangar.Get())?Hangar->ZoomValue():0.57f;}).OnValueChanged_Lambda([this](float V){if(IsValid(Hangar.Get()))Hangar->SetZoom(FMath::Lerp(1700.f,650.f,V));})]];
+    Details->AddSlot().AutoHeight().Padding(0,8)
+    [SNew(SHorizontalBox)
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
+        [SNew(SButton).Text_Lambda([this](){return FText::FromString(IsValid(Hangar.Get())&&Hangar->IsAutoRotate()?TEXT("Döndürmeyi durdur"):TEXT("Otomatik döndür"));})
+          .OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->SetAutoRotate(!Hangar->IsAutoRotate());return FReply::Handled();})]
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,16,0)
+        [SNew(SButton).Text(FText::FromString(TEXT("Kamerayı sıfırla"))).OnClicked_Lambda([this](){if(IsValid(Hangar.Get()))Hangar->ResetCamera();return FReply::Handled();})]
+        + SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
+        [SNew(STextBlock).Text(FText::FromString(TEXT("Kamera yüksekliği")))]
+        + SHorizontalBox::Slot().FillWidth(1)
+        [SNew(SSlider).Value(0.31f).OnValueChanged_Lambda([this](float V){if(IsValid(Hangar.Get()))Hangar->SetElevation(FMath::Lerp(0.08f,0.95f,V));})]];
+
 }
