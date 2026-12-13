@@ -3,6 +3,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GCivilStrategy.h"
 #include "GCivilDiplomacy.h"
+#include "GSandbox.h"
 #include "Input/Reply.h"
 #include "Styling/SlateBrush.h"
 #include "GCommandController.generated.h"
@@ -23,6 +24,9 @@ protected:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 private:
     TMap<FString, FGCivilState> Campaign;
+    FGSandbox Sandbox;
+    bool bSandboxView=false;
+    void ShowSandbox();
     TArray<TSharedPtr<FString>> RegionOptions;
     FString RegionFilter;
     FString CountryQuery;
