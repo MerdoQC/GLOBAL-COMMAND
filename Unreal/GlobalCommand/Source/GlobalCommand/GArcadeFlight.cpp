@@ -49,6 +49,7 @@ float AGArcadeFlight::HeightPercent() const
 void AGArcadeFlight::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(bRival){TickRival(FMath::Clamp(DeltaSeconds,0.f,0.05f));return;}
     if(bDemoRoute)
     {
         DemoPhase=FMath::Fmod(DemoPhase+FMath::Clamp(DeltaSeconds,0.f,0.05f)*0.22f,2.f*PI);
@@ -108,7 +109,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(WasActive&&!bChallenge) UpdateRecords();
     SetActorLocation(New);
     SetActorRotation(Rotation);
-    if(PC->WasInputKeyJustPressed(EKeys::R)) StartChallenge();
+    if(PC->WasInputKeyJustPressed(EKeys::R)){if(bOrbs)StartOrbChallenge();else StartChallenge();}
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
 }
 
@@ -198,4 +199,45 @@ void AGArcadeFlight::FreeFlight()
     Remaining=90.f;
     ResetFlight();
     OnChallengeUpdated.ExecuteIfBound();
+}
+
+void AGArcadeFlight::StartRaceRival(int32 Difficulty)
+{
+    if(GetController())return;
+    bRival=true; RivalDifficulty=FMath::Clamp(Difficulty,0,2);
+    RivalGate=0; RivalElapsed=0.f; RivalFinishedAt=0.f; RivalEnergy=1.f; bRecovering=false;
+    SetActorLocation(ArenaCenter+FVector(0,220,0));
+    SetActorRotation(FRotator::ZeroRotator);
+}
+void AGArcadeFlight::StopRaceRival()
+{
+    bRival=false;
+}
+const TCHAR* AGArcadeFlight::RivalStatus() const
+{
+    if(!bRival)return TEXT("Bekliyor");
+    if(RivalFinishedAt>0.f)return TEXT("Bitirdi");
+    return bRecovering?TEXT("Enerji topluyor"):TEXT("Parkurda");
+}
+void AGArcadeFlight::TickRival(float Dt)
+{
+    if(RivalFinishedAt>0.f||Dt<=0.f)return;
+    RivalElapsed+=Dt;
+    if(RivalEnergy<=0.2f)bRecovering=true;
+    if(RivalEnergy>=0.85f)bRecovering=false;
+    RivalEnergy=FMath::Clamp(RivalEnergy+Dt*(bRecovering?0.24f:-0.075f),0.f,1.f);
+    if(!GateOffsets().IsValidIndex(RivalGate))return;
+    // Arcade race only: move a display token toward the next fictional checkpoint.
+    const FVector Goal=ArenaCenter+GateOffsets()[RivalGate];
+    const FVector Old=GetActorLocation();
+    const float Rate=(RivalDifficulty==0?320.f:RivalDifficulty==1?450.f:600.f)*(bRecovering?0.55f:1.f);
+    const FVector New=FMath::VInterpConstantTo(Old,Goal,Dt,Rate);
+    const FVector Motion=New-Old;
+    if(!Motion.IsNearlyZero())SetActorRotation(Motion.Rotation());
+    SetActorLocation(New);
+    if(FVector::DistSquared(New,Goal)<FMath::Square(100.0))
+    {
+        ++RivalGate;
+        if(RivalGate>=GateOffsets().Num())RivalFinishedAt=RivalElapsed;
+    }
 }
