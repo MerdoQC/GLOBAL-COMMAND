@@ -19,6 +19,11 @@ public:
     float HeightPercent() const;
     void ResetFlight();
     void StartChallenge();
+    void FreeFlight();
+    float EnergyPercent() const { return Energy; }
+    int32 BestScore(bool Orbs) const { return Orbs?BestOrbScore:BestGateScore; }
+    float BestTime(bool Orbs) const { return Orbs?BestOrbTime:BestGateTime; }
+    int32 CompletedRuns() const { return Wins; }
     static const TArray<FVector>& GateOffsets();
     int32 GatesPassed() const { return NextGate; }
     int32 Score() const { return (bOrbs?Collected.Num():NextGate)*100; }
@@ -36,6 +41,10 @@ public:
     bool OrbCollected(int32 Index) const { return Collected.Contains(Index); }
     static const TArray<FVector>& OrbOffsets();
 private:
+    float Energy=1.f;
+    int32 BestOrbScore=0, BestGateScore=0, Wins=0;
+    float BestOrbTime=0.f, BestGateTime=0.f;
+    void UpdateRecords();
     bool bFormation=false;
     bool bOrbs=false;
     TSet<int32> Collected;
