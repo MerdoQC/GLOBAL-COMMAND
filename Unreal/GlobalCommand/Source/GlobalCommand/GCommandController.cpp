@@ -764,6 +764,22 @@ FReply AGCommandController::StartSea()
         Demo->SetDemoRoute(float(I)*2.f*PI/3.f,1600.f+I*500.f);
         SeaArena.Add(Demo);
     }
+    auto* Rival=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
+    if(Rival)
+    {
+        Rival->Tags.Add(TEXT("GCSeaRival"));Rival->SetActorHiddenInGame(true);SeaArena.Add(Rival);
+        Sea->OnMissionChanged.BindLambda([this]()
+        {
+            if(!IsValid(Sea.Get()))return;
+            for(const auto& A:SeaArena)
+                if(IsValid(A.Get())&&A->ActorHasTag(TEXT("GCSeaRival")))
+                    if(auto* R=Cast<AGArcadeSea>(A.Get()))
+                    {
+                        if(!Sea->IsRegatta()){R->StopRegattaRival();R->SetActorHiddenInGame(true);}
+                        else if(R->IsHidden()){R->StartRegattaRival(Sea->RegattaDifficulty());R->SetActorHiddenInGame(false);}
+                    }
+        });
+    }
     CommandWidget->SetVisibility(EVisibility::Collapsed);
     Possess(Sea.Get());
     SetViewTarget(Sea.Get());
@@ -807,6 +823,23 @@ FReply AGCommandController::StartSea()
              .Visibility_Lambda([this](){return IsValid(Sea.Get())&&Sea->MissionMode()==2?EVisibility::Visible:EVisibility::Collapsed;})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Şamandıra parkuru"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartCourse();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Kolay yarış"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartRegatta(0);return FReply::Handled();})]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Normal yarış"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartRegatta(1);return FReply::Handled();})]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Zor yarış"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartRegatta(2);return FReply::Handled();})]]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){
+              if(!IsValid(Sea.Get())||!Sea->IsRegatta())return FText::GetEmpty();
+              for(const auto& A:SeaArena)if(IsValid(A.Get())&&A->ActorHasTag(TEXT("GCSeaRival")))
+                  if(auto* R=Cast<AGArcadeSea>(A.Get()))
+                  {
+                      const float P=Sea->PlayerFinishTime(),T=R->RivalTime();
+                      const TCHAR* Result=P>0&&T>0?(FMath::IsNearlyEqual(P,T,0.1f)?TEXT("Berabere"):P<T?TEXT("Kazandın"):TEXT("Rakip kazandı")):!Sea->MissionActive()&&!Sea->MissionWon()?TEXT("Görev başarısız"):TEXT("Sonuç bekleniyor");
+                      return FText::FromString(FString::Printf(TEXT("Rakip %d/5 | %s | Sen %.1f sn | Rakip %.1f sn | %s"),R->RivalPoints(),R->RivalStatus(),P,T,Result));
+                  }
+              return FText::FromString(TEXT("Rakip başlatılamadı"));
+          })]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Limana yanaşma"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartDocking();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
