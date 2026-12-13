@@ -299,7 +299,58 @@ bool FGCivilStrategy::Advance(FGCivilState& State)
         State.Development < 0 || State.Development > 100) return false;
     const int64 Income = 1000 + State.Development * 50;
     if (State.Treasury > MAX_int64 - Income) return false;
+    if (State.Farms < 1 || State.Farms > 100 || State.Workshops < 1 || State.Workshops > 100 ||
+        State.Food < 0 || State.Materials < 0 || State.ConsumerGoods < 0 ||
+        State.Food > MAX_int64-2000 || State.Materials > MAX_int64-2000 || State.ConsumerGoods > MAX_int64-2000) return false;
     ++State.Day;
     State.Treasury += Income;
+    State.Food += State.Farms*20;
+    State.Materials += 10 + State.Infrastructure/10;
+    const int64 Output = FMath::Min<int64>(State.Materials/2, State.Workshops*5);
+    State.Materials -= Output*2;
+    State.ConsumerGoods += Output;
+    return true;
+}
+
+bool FGCivilStrategy::Build(FGCivilState& State, bool bFarm)
+{
+    int32& Level = bFarm ? State.Farms : State.Workshops;
+    if(Level<1 || Level>=100 || State.Treasury<20000 || State.Materials<50) return false;
+    State.Treasury-=20000;
+    State.Materials-=50;
+    ++Level;
+    return true;
+}
+
+int32 FGCivilStrategy::ResourcePrice(EGCivilResource Resource)
+{
+    switch(Resource)
+    {
+        case EGCivilResource::Food: return 30;
+        case EGCivilResource::Materials: return 60;
+        case EGCivilResource::ConsumerGoods: return 150;
+        default: return 0;
+    }
+}
+
+bool FGCivilStrategy::Trade(FGCivilState& Buyer, FGCivilState& Seller, EGCivilResource Resource, int32 Quantity)
+{
+    const int32 Price=ResourcePrice(Resource);
+    if(&Buyer==&Seller || Quantity<=0 || Quantity>10000 || Price<=0) return false;
+    int64 FGCivilState::*Stock=nullptr;
+    switch(Resource)
+    {
+        case EGCivilResource::Food: Stock=&FGCivilState::Food; break;
+        case EGCivilResource::Materials: Stock=&FGCivilState::Materials; break;
+        case EGCivilResource::ConsumerGoods: Stock=&FGCivilState::ConsumerGoods; break;
+        default: return false;
+    }
+    const int64 Cost=int64(Price)*Quantity;
+    if(Buyer.Treasury<Cost || Seller.Treasury<0 || Seller.Treasury>MAX_int64-Cost ||
+       Seller.*Stock<Quantity || Buyer.*Stock<0 || Buyer.*Stock>MAX_int64-Quantity) return false;
+    Buyer.Treasury-=Cost;
+    Seller.Treasury+=Cost;
+    Buyer.*Stock+=Quantity;
+    Seller.*Stock-=Quantity;
     return true;
 }
