@@ -28,6 +28,7 @@
 #include "Widgets/Layout/SSeparator.h"
 #include "Widgets/Layout/SSpacer.h"
 #include "Widgets/Input/SSearchBox.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Notifications/SProgressBar.h"
 
@@ -48,7 +49,7 @@ void AGCommandController::BeginPlay()
         const FString EntityCode=FGCivilStrategy::ResolveEntity(Code);
         if (Campaign.Contains(EntityCode))
         {
-            SelectedCode=EntityCode;
+            bSandboxView=false;SelectedCode=EntityCode;
             Notice.Reset();
             Refresh();
         }
@@ -114,23 +115,25 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().AutoHeight().Padding(0,24,0,8)
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("YÖNETİM"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",12)) ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bSandboxView=false; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bSandboxView=false; bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bSandboxView=false; bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bSandboxView=false; bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bSandboxView=false; bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bSandboxView=false; bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(this,&AGCommandController::StartFlight) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).Text(FText::FromString(TEXT("Deniz arenası"))).OnClicked(this,&AGCommandController::StartSea) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).Text(FText::FromString(TEXT("Kara arenası"))).OnClicked(this,&AGCommandController::StartGround) ]
+                            + SVerticalBox::Slot().AutoHeight()
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Aetheria | Sandbox"))).OnClicked_Lambda([this](){bSandboxView=true;Refresh();return FReply::Handled();}) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -186,7 +189,7 @@ void AGCommandController::RefreshCountryList()
         [ SNew(SButton).HAlign(HAlign_Left).Text(FText::FromString(Country->Name))
             .ToolTipText(FText::FromString(Code + TEXT(" | ") + Country->Capital))
             .ButtonColorAndOpacity_Lambda([this,Code](){ return SelectedCode==Code ? FLinearColor(0.48f,0.57f,0.36f,1) : FLinearColor::White; })
-            .OnClicked_Lambda([this,Code](){ SelectedCode=Code; Notice.Reset(); Refresh(); return FReply::Handled(); }) ];
+            .OnClicked_Lambda([this,Code](){ bSandboxView=false;SelectedCode=Code; Notice.Reset(); Refresh(); return FReply::Handled(); }) ];
     }
 }
 
@@ -194,6 +197,7 @@ void AGCommandController::Refresh()
 {
     if (!Details.IsValid()) return;
     Details->ClearChildren();
+    if(bSandboxView){if(IsValid(Hangar.Get()))Hangar->SetPreviewVisible(false);ShowSandbox();return;}
     if (WorldGlobe.IsValid()) StaticCastSharedPtr<SGWorldGlobe>(WorldGlobe)->SetSelectedCountry(SelectedCode);
     const FGCivilState* State = Campaign.Find(SelectedCode);
     if (!State) return;
@@ -326,6 +330,7 @@ FReply AGCommandController::CancelFacility(int32 Index)
 
 FReply AGCommandController::AdvanceDay()
 {
+    if(bSandboxView){Sandbox.Advance();Refresh();return FReply::Handled();}
     auto Next = Campaign;
     bool bOK = true;
     for (auto& Pair : Next) if (!FGCivilStrategy::Advance(Pair.Value)) { bOK = false; break; }
@@ -443,12 +448,14 @@ void AGCommandController::ShowDiplomacy()
 
 FReply AGCommandController::SaveCampaign()
 {
+    if(bSandboxView){Notice=Sandbox.Save()?TEXT("Aetheria kaydedildi."):TEXT("Sandbox kayıt hatası.");return FReply::Handled();}
     Notice=FGCivilSave::Save(Campaign,Diplomacy,SelectedCode)?TEXT("Oyun yerel olarak kaydedildi."):TEXT("Kayıt başarısız.");
     return FReply::Handled();
 }
 
 FReply AGCommandController::LoadCampaign()
 {
+    if(bSandboxView){Notice=Sandbox.Load()?TEXT("Aetheria yüklendi."):TEXT("Sandbox kaydı geçersiz.");Refresh();return FReply::Handled();}
     if(FGCivilSave::Load(Campaign,Diplomacy,SelectedCode))
     {
         Notice=TEXT("Kayıt yüklendi.");
@@ -1064,4 +1071,15 @@ FReply AGCommandController::StopGround()
     GroundArena.Reset();
     if(CommandWidget.IsValid()){CommandWidget->SetVisibility(EVisibility::Visible);FInputModeUIOnly Mode;Mode.SetWidgetToFocus(CommandWidget);SetInputMode(Mode);}
     bShowMouseCursor=true;Refresh();return FReply::Handled();
+}
+
+void AGCommandController::ShowSandbox()
+{
+    Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("AETHERIA REPUBLIC | Aether City"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",22))];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Kurgusal ada • Normal kampanyadan bağımsız sandbox")))];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("Gün %d | Hazine %lld | Kaynak %lld | Tesis %d | Bekleyen %d | Araştırma %d"),Sandbox.Day,static_cast<long long>(Sandbox.Money),static_cast<long long>(Sandbox.Resources),Sandbox.Facilities,Sandbox.Pending,Sandbox.Research));})];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("God Mode: %s | İnşaat: %s | Üretim: %s"),Sandbox.bGod?TEXT("Açık"):TEXT("Kapalı"),Sandbox.bInstantBuild?TEXT("Anında"):TEXT("Normal"),Sandbox.bInstantProduction?TEXT("Hızlı"):TEXT("Normal")));})];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SButton).Text(FText::FromString(TEXT("Tesis kur"))).OnClicked_Lambda([this](){Notice=Sandbox.Build()?TEXT("İnşaat emri kabul edildi."):TEXT("Tesis sınırı veya kaynak yetersiz.");return FReply::Handled();})];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SEditableTextBox).HintText(FText::FromString(TEXT("HELP | Komut yaz ve Enter'a bas"))).OnTextCommitted_Lambda([this](const FText& Value,ETextCommit::Type Commit){if(Commit==ETextCommit::OnEnter)Notice=Sandbox.Execute(Value.ToString());})];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SButton).Text(FText::FromString(TEXT("Normal kampanyaya dön"))).OnClicked_Lambda([this](){bSandboxView=false;Refresh();return FReply::Handled();})];
 }
