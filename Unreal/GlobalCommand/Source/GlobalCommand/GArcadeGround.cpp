@@ -1,4 +1,5 @@
 #include "GArcadeGround.h"
+#include "GVehicleVisual.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -40,12 +41,16 @@ AGArcadeGround::AGArcadeGround()
         W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Wheels.Add(W);
     }
+    ImportedVisual=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ImportedVisual"));
+    ImportedVisual->SetupAttachment(Root);
+    ImportedVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    ImportedVisual->SetVisibility(false);
     Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
     Camera->SetupAttachment(Root);
     Camera->SetRelativeLocation(FVector(-750,0,300));
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
-void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();}
+void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();}
 void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);}
 void AGArcadeGround::CycleCamera()
 {
@@ -87,7 +92,7 @@ void AGArcadeGround::Tick(float DeltaSeconds)
         }
     }
     SetActorLocation(Center+P);SetActorRotation(Facing);
-    Cargo->SetVisibility(Model==1||bCargo);
+    Cargo->SetVisibility(!bImportedVisual&&(Model==1||bCargo));
     UpdateGroundMission(DeltaSeconds,P);
     for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
@@ -176,6 +181,7 @@ void AGArcadeGround::SelectVehicle(int32 Index)
     Cargo->SetRelativeScale3D(Model==0?FVector(1.8,1.5,0.35):FVector(2.0,1.6,1.2));
     Cargo->SetRelativeLocation(FVector(-60,0,Model==0?52:96));
     FreeDrive();
+    RefreshVehicleVisual();
 }
 
 void AGArcadeGround::StartRally(int32 Difficulty)
@@ -246,4 +252,12 @@ void AGArcadeGround::UpdateZoneContest(float Dt,const FVector& Offset)
         bActive=false;bWon=ZonePoints>RivalPoints;
         ContestResult=bWon?TEXT("Kazandın"):ZonePoints==RivalPoints?TEXT("Berabere"):TEXT("Rakip kazandı");
     }
+}
+
+void AGArcadeGround::RefreshVehicleVisual()
+{
+    bImportedVisual=GCVisual::Load(ImportedVisual,Model==0?TEXT("Terra_T60"):TEXT("Terra_T80"),Model==0?195.0:215.0,-65.0);
+    Body->SetVisibility(!bImportedVisual);Cabin->SetVisibility(!bImportedVisual);
+    Cargo->SetVisibility(!bImportedVisual&&(Model==1||bCargo));
+    for(auto& W:Wheels)W->SetVisibility(!bImportedVisual);
 }
