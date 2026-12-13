@@ -24,10 +24,17 @@ public:
     static const TCHAR* ModelName(int32 Index);
     static const TCHAR* ModelDescription(int32 Index);
     void RotateModel(float Degrees);
+    void ResetCamera();
+    void SetAutoRotate(bool Enabled);
+    bool IsAutoRotate() const { return bAutoRotate; }
+    void SetPreviewVisible(bool Visible);
+    float ZoomValue() const { return (1700.f-Distance)/1050.f; }
+    void SetElevation(float Value);
     void SetZoom(float Distance);
     UTextureRenderTarget2D* Target() const { return RenderTarget; }
 protected:
     virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
 private:
     UPROPERTY() TObjectPtr<USceneComponent> SceneRoot;
     UPROPERTY() TObjectPtr<USceneComponent> ModelRoot;
@@ -50,4 +57,8 @@ private:
     int32 SelectedModel=0;
     float Distance=1100;
     float ModelYaw=25;
+    float Elevation=0.35f;
+    bool bAutoRotate=false;
+    bool bPreviewVisible=false;
+    float CaptureAccumulator=0.f;
 };
