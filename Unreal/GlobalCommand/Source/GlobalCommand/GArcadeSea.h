@@ -21,6 +21,13 @@ public:
     int32 BestCourseScore() const { return CourseRecord; }
     int32 BestDockScore() const { return DockRecord; }
     void StartCourse();
+    void StartFleetContest();
+    void FleetChoice(int32 Choice);
+    int32 FleetTokens() const { return Tokens; }
+    int32 FleetReserve() const { return Reserve; }
+    int32 FleetOpponentPoints() const { return OpponentPoints; }
+    int32 FleetPoints() const { return ContestPoints; }
+    const FString& FleetNotice() const { return ContestNotice; }
     void StartRegatta(int32 Difficulty);
     void StartRegattaRival(int32 Difficulty);
     void StopRegattaRival();
@@ -36,7 +43,7 @@ public:
     static FVector DockPoint();
     int32 MissionMode() const { return Mode; }
     int32 PointsPassed() const { return Passed; }
-    int32 Score() const { return Passed*100; }
+    int32 Score() const { return Mode==3?ContestPoints:Passed*100; }
     float TimeRemaining() const { return Remaining; }
     bool MissionActive() const { return bActive; }
     bool MissionWon() const { return bWon; }
@@ -66,6 +73,10 @@ private:
     int32 Impacts=0, CourseRecord=0, DockRecord=0;
     int32 ModelIndex=0;
     int32 Mode=0, Passed=0;
+    int32 Tokens=4, Reserve=0, OpponentPoints=0, ContestPoints=0, ContestRound=0;
+    float ContestCooldown=0.f;
+    FString ContestNotice;
+    void TickFleetContest(float DeltaSeconds);
     float Remaining=0.f, HoldTime=0.f;
     bool bActive=false, bWon=false;
     void UpdateMission(float DeltaSeconds,const FVector& Old,const FVector& New);
