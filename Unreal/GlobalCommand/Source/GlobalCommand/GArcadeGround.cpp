@@ -62,7 +62,7 @@ AGArcadeGround::AGArcadeGround()
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
 void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));GCArenaFX::Init(CosmeticPulse,FLinearColor(.45f,.36f,.24f));}
-void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);}
+void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;WheelSpin=0.f;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);for(auto& W:Wheels)if(W)W->SetRelativeRotation(FRotator(0,0,90));if(CosmeticPulse)CosmeticPulse->SetVisibility(false);}
 void AGArcadeGround::CycleCamera()
 {
     CameraIndex=(CameraIndex+1)%3;
@@ -111,7 +111,19 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     GCWeather::Update(Camera,WeatherClock,2);
     EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
     GCArenaFX::Pulse(CosmeticPulse,EffectPhase,(OnRoad()?0.f:SpeedPercent()),FVector(-200,0,-50));
-    for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
+    // Keep the wheel spin on its local axle and apply steering only to front wheels.
+    WheelSpin=FMath::UnwindDegrees(WheelSpin+FMath::RadiansToDegrees(Speed*Dt/35.f));
+    if(!bImportedVisual)
+    {
+        for(int32 I=0;I<Wheels.Num();++I)
+        {
+            auto* W=Wheels[I].Get();
+            if(!W)continue;
+            const float Spin=WheelSpin;
+            const float Steer=I>=2?Turn*24.f:0.f;
+            W->SetRelativeRotation(FRotator(0,Steer,0).Quaternion()*FRotator(0,0,90).Quaternion()*FQuat(FVector::UpVector,FMath::DegreesToRadians(Spin)));
+        }
+    }
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bRally)StartRally(DifficultyIndex);else if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else if(Mission==3)StartZoneContest();else FreeDrive();}
 }
