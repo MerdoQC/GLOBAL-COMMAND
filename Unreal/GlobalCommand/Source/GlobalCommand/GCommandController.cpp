@@ -30,6 +30,22 @@
 #include "Widgets/Layout/SSpacer.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/IInputProcessor.h"
+#include "InputCoreTypes.h"
+#include "Input/Events.h"
+
+namespace
+{
+class FGSandboxShortcut final : public IInputProcessor
+{
+public:
+    TFunction<bool()> Open;
+    virtual void Tick(const float DeltaTime,FSlateApplication& App,TSharedRef<ICursor> Cursor) override {}
+    virtual bool HandleKeyDownEvent(FSlateApplication& App,const FKeyEvent& Event) override
+    { return Event.GetKey()==EKeys::F10&&!Event.IsRepeat()&&Open&&Open(); }
+};
+}
 #include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Notifications/SProgressBar.h"
 
@@ -72,6 +88,7 @@ void AGCommandController::BeginPlay()
                     + SHorizontalBox::Slot().FillWidth(1).Padding(28,0).VAlign(VAlign_Center)
                     [ SNew(STextBlock).Text_Lambda([this]()
                         {
+                            if(bSandboxView)return FText::FromString(FString::Printf(TEXT("AET | Gün %d | Hazine %lld"),Sandbox.Day,static_cast<long long>(Sandbox.Money)));
                             const auto* State = Campaign.Find(SelectedCode);
                             return State ? FText::FromString(FString::Printf(TEXT("Gün %d     |     Hazine: %lld     |     Gelir: +%lld / gün"), State->Day, static_cast<long long>(State->Treasury), static_cast<long long>(FGCivilStrategy::DailyIncome(*State)))) : FText::GetEmpty();
                         }) ]
@@ -160,6 +177,13 @@ void AGCommandController::BeginPlay()
     SetInputMode(InputMode);
     RefreshCountryList();
     Refresh();
+    if(FSlateApplication::IsInitialized())
+    {
+        auto Shortcut=MakeShared<FGSandboxShortcut>();
+        Shortcut->Open=[this](){return OpenSandboxConsole();};
+        SandboxInput=Shortcut;
+        FSlateApplication::Get().RegisterInputPreProcessor(SandboxInput);
+    }
 }
 
 void AGCommandController::RefreshCountryList()
@@ -198,6 +222,7 @@ void AGCommandController::Refresh()
 {
     if (!Details.IsValid()) return;
     Details->ClearChildren();
+    SandboxConsole.Reset();
     if(bSandboxView){if(IsValid(Hangar.Get()))Hangar->SetPreviewVisible(false);ShowSandbox();return;}
     if (WorldGlobe.IsValid()) StaticCastSharedPtr<SGWorldGlobe>(WorldGlobe)->SetSelectedCountry(SelectedCode);
     const FGCivilState* State = Campaign.Find(SelectedCode);
@@ -349,6 +374,8 @@ FReply AGCommandController::AdvanceDay()
 
 void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    if(SandboxInput.IsValid()&&FSlateApplication::IsInitialized())FSlateApplication::Get().UnregisterInputPreProcessor(SandboxInput);
+    SandboxInput.Reset();SandboxConsole.Reset();
     if (CommandWidget.IsValid() && GEngine && GEngine->GameViewport)
         GEngine->GameViewport->RemoveViewportWidgetContent(CommandWidget.ToSharedRef());
     if(FlightHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(FlightHUD.ToSharedRef());
@@ -1083,6 +1110,15 @@ void AGCommandController::ShowSandbox()
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("Gün %d | Hazine %lld | Kaynak %lld | Tesis %d | Bekleyen %d | Araştırma %d"),Sandbox.Day,static_cast<long long>(Sandbox.Money),static_cast<long long>(Sandbox.Resources),Sandbox.Facilities,Sandbox.Pending,Sandbox.Research));})];
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("God Mode: %s | İnşaat: %s | Üretim: %s"),Sandbox.bGod?TEXT("Açık"):TEXT("Kapalı"),Sandbox.bInstantBuild?TEXT("Anında"):TEXT("Normal"),Sandbox.bInstantProduction?TEXT("Hızlı"):TEXT("Normal")));})];
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SButton).Text(FText::FromString(TEXT("Tesis kur"))).OnClicked_Lambda([this](){Notice=Sandbox.Build()?TEXT("İnşaat emri kabul edildi."):TEXT("Tesis sınırı veya kaynak yetersiz.");return FReply::Handled();})];
-    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SEditableTextBox).HintText(FText::FromString(TEXT("HELP | Komut yaz ve Enter'a bas"))).OnTextCommitted_Lambda([this](const FText& Value,ETextCommit::Type Commit){if(Commit==ETextCommit::OnEnter)Notice=Sandbox.Execute(Value.ToString());})];
+    Details->AddSlot().AutoHeight().Padding(0,8)[SAssignNew(SandboxConsole,SEditableTextBox).HintText(FText::FromString(TEXT("F10 | HELP | Komut yaz ve Enter'a bas"))).OnTextCommitted_Lambda([this](const FText& Value,ETextCommit::Type Commit){if(Commit==ETextCommit::OnEnter)Notice=Sandbox.Execute(Value.ToString());})];
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SButton).Text(FText::FromString(TEXT("Normal kampanyaya dön"))).OnClicked_Lambda([this](){bSandboxView=false;Refresh();return FReply::Handled();})];
+}
+
+bool AGCommandController::OpenSandboxConsole()
+{
+    if(!bSandboxView||!CommandWidget.IsValid()||IsValid(Flight.Get())||IsValid(Sea.Get())||IsValid(Ground.Get()))return false;
+    if(!SandboxConsole.IsValid())Refresh();
+    if(!SandboxConsole.IsValid())return false;
+    FSlateApplication::Get().SetKeyboardFocus(SandboxConsole,EFocusCause::SetDirectly);
+    return true;
 }
