@@ -2,6 +2,7 @@
 #include "GVehicleVisual.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
+#include "GArenaFX.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -15,6 +16,10 @@ AGArcadeSea::AGArcadeSea()
     PrimaryActorTick.bCanEverTick=true;
     BoatRoot=CreateDefaultSubobject<USceneComponent>(TEXT("BoatRoot"));
     SetRootComponent(BoatRoot);
+    CosmeticPulse=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CosmeticPulse"));
+    CosmeticPulse->SetupAttachment(BoatRoot);
+    CosmeticPulse->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    CosmeticPulse->SetVisibility(false);
     EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
     EngineLoop->SetupAttachment(BoatRoot);
     EngineLoop->bAutoActivate=false;
@@ -68,7 +73,7 @@ void AGArcadeSea::BeginPlay()
     Center=GetActorLocation();
     ResetBoat();
     RefreshVehicleVisual();
-    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("SeaLoop"));
+    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("SeaLoop"));GCArenaFX::Init(CosmeticPulse,FLinearColor(.72f,.84f,.88f));
 }
 void AGArcadeSea::ResetBoat()
 {
@@ -134,6 +139,8 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     UpdateWake();
     AnimateHull(Dt,Turn);
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
+    EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
+    GCArenaFX::Pulse(CosmeticPulse,EffectPhase,SpeedPercent(),FVector(-350,0,-24));
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
     if(PC->WasInputKeyJustPressed(EKeys::R)) { if(bRegatta) StartRegatta(RaceDifficulty); else if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else if(Mode==3) StartFleetContest(); else FreeSailing(); }
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
