@@ -40,6 +40,10 @@ var speed = 40.0
 var bank = 0.0
 var pitch = 0.0
 var chosen = "Nova"
+const COUNTRY_NAMES = {"Nova":"Türkiye","Atlas":"Amerika Birleşik Devletleri","Meridian":"Almanya"}
+func country_name(id: String) -> String:
+	return str(COUNTRY_NAMES.get(id,id))
+
 var event_text = "Dünya gündemi: henüz onaylı paket yok."
 func _ready():
 	get_window().title = "GLOBAL COMMAND | Development"
@@ -102,7 +106,7 @@ func page(title: String):
 	label(title, 25)
 	var separator = HSeparator.new()
 	panel.add_child(separator)
-	label("%s  |  Gün %d  |  %d kredi  |  Yakıt %d  |  Teknoloji %d" % [chosen,day,money,reserves,research],18)
+	label("%s  |  Gün %d  |  %d kredi  |  Yakıt %d  |  Teknoloji %d" % [country_name(chosen),day,money,reserves,research],18)
 	if not notice.is_empty(): label(notice,16)
 	panel.add_child(HSeparator.new())
 func dashboard_metric(grid: GridContainer, heading: String, value: String):
@@ -194,16 +198,17 @@ func economy():
 	button("Dünya ekonomilerini karşılaştır", world_economy_page)
 	button("Geri", menu)
 func world_economy_page():
-	page("DÜNYA EKONOMİLERİ / KURGUSAL")
+	page("DÜNYA EKONOMİLERİ / ÖRNEK SENARYO")
 	for country in world_economies:
 		var state: Dictionary = world_economies[country]
-		label("%s | Hazine %d | Günlük gelir %d | Sanayi %d" % [country,state.treasury,state.income,state.industry],18)
+		label("%s | Hazine %d | Günlük gelir %d | Sanayi %d" % [country_name(country),state.treasury,state.income,state.industry],18)
 	button("Geri",economy)
 func diplomacy():
-	page("DİPLOMASİ / KURGUSAL DEVLETLER")
+	page("DİPLOMASİ / ÖRNEK SENARYO")
+	label("İlişkiler tamamen oyun verileridir; gerçek politikaları temsil etmez.",16)
 	for name in relations:
-		label("%s | Güven %d | Ticaret %s" % [name,relations[name],"kapalı" if embargoes[name] else "açık"])
-		button(name + " ile ticari görüşme / 5000", func():
+		label("%s | Güven %d | Ticaret %s" % [country_name(name),relations[name],"kapalı" if embargoes[name] else "açık"])
+		button(country_name(name) + " ile ticari görüşme / 5000", func():
 			if money >= 5000:
 				money -= 5000
 				relations[name] = mini(100,int(relations[name])+10)
@@ -212,7 +217,7 @@ func diplomacy():
 func market():
 	page("ULUSLARARASI PAZAR")
 	for item in catalog:
-		label("%s | %s | %d kredi | %d gün | Teknoloji %d" % [item.name,item.seller,item.price,item.days,item.tech],17)
+		label("%s | %s | %d kredi | %d gün | Teknoloji %d" % [item.name,"Kurgusal tedarikçi",item.price,item.days,item.tech],17)
 		button("Sipariş ver: " + item.name, func():
 			var error = StrategyCore.sale_error(item, money, research, relations, embargoes)
 			if not error.is_empty():
@@ -396,14 +401,14 @@ func show_globe():
 	camera.look_at(Vector3.ZERO)
 	label("KURGUSAL DÜNYA",26)
 	label("A-D: döndür | W-S: yakınlaş",18)
-	label("Yönetim profili: "+chosen,18)
+	label("Yönetim profili: "+country_name(chosen),18)
 	for k in relations:
-		button(k + " / profil",func(): show_country_profile(k))
+		button(country_name(k) + " / profil",func(): show_country_profile(k))
 	button("Geri",menu)
 
 func show_country_profile(country: String):
-	page("DEVLET PROFİLİ / "+country)
-	label("Kurgusal yönetim senaryosu",18)
+	page("DEVLET PROFİLİ / "+country_name(country))
+	label("Örnek senaryo: göstergeler gerçek ülke istatistikleri değildir.",18)
 	var state: Dictionary = world_economies[country]
 	label("Sivil ekonomi | Hazine: %d | Günlük gelir: %d" % [state.treasury,state.income])
 	label("Nüfus: %d milyon | Sanayi seviyesi: %d" % [state.population,state.industry])
