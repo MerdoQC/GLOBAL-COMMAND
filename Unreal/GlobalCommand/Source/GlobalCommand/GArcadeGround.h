@@ -26,6 +26,15 @@ public:
     const TCHAR* VehicleName() const { return Model==0?TEXT("Terra T-60"):TEXT("Terra T-80"); }
     void StartDelivery();
     void StartTrial();
+    void StartRally(int32 Difficulty);
+    void StartRallyRival(int32 Difficulty);
+    void StopRallyRival();
+    bool IsRally() const { return bRally; }
+    int32 RallyDifficulty() const { return DifficultyIndex; }
+    int32 RivalProgress() const { return RivalStop; }
+    float RivalFinishTime() const { return RivalFinish; }
+    float PlayerFinishTime() const { return bRally&&bWon?80.f-Remaining:0.f; }
+    FSimpleDelegate OnRallyChanged;
     void FreeDrive();
     static const TArray<FVector>& Stops();
     static FVector Garage();
@@ -50,6 +59,10 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cargo;
     float SpeedLimit() const {return Model==0?600.f:460.f;}
     int32 CameraIndex=0;
+    bool bRally=false,bRallyRival=false;
+    int32 DifficultyIndex=1,RivalStop=0;
+    float RivalElapsed=0.f,RivalFinish=0.f;
+    void TickRallyRival(float Dt);
     int32 Mission=0, Visited=0;
     float Remaining=0.f, Condition=1.f, StopTime=0.f;
     bool bActive=false,bWon=false,bCargo=false;
