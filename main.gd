@@ -3,6 +3,8 @@ const StrategyCore = preload("res://systems/strategy_core.gd")
 const DataValidation = preload("res://systems/data_validation.gd")
 const WorldEconomy = preload("res://systems/world_economy.gd")
 const CivilAtlas = preload("res://systems/civil_atlas.gd")
+const CivilCampaign = preload("res://systems/civil_campaign.gd")
+var civil_campaigns: Dictionary = CivilCampaign.defaults()
 var world_economies: Dictionary = WorldEconomy.defaults()
 var money = 120000
 var facilities = {"Hangar":1,"Liman":1,"Fabrika":1,"Araştırma merkezi":1}
@@ -200,11 +202,23 @@ func civil_profile_page(row: Array):
 	label("Başkent: " + str(row[2]))
 	label("Bölge: " + str(row[3]))
 	label("Kurgusal sivil oyun profili — gerçek istatistik değildir.",18)
-	var profile = CivilAtlas.scenario_profile(str(row[0]))
+	var profile: Dictionary = civil_campaigns[str(row[0])]
+	label("Sivil yönetim günü: %d" % profile.day)
 	label("Sivil gelişim: %d / 100" % profile.development)
 	label("Eğitim: %d / 100" % profile.education)
 	label("Altyapı: %d / 100" % profile.infrastructure)
-	label("Örnek sivil bütçe: %d kredi" % profile.treasury)
+	label("Sivil bütçe: %d kredi" % profile.treasury)
+	for field in ["education","infrastructure","development"]:
+		var names = {"education":"Eğitim","infrastructure":"Altyapı","development":"Sivil gelişim"}
+		button(str(names[field])+" yatırımı / 10000 kredi",func():
+			notice = "Yatırım tamamlandı." if CivilCampaign.invest(profile,field) else "Bütçe yetersiz veya seviye maksimum."
+			civil_profile_page(row))
+	button("Sivil takvimi 1 gün ilerlet",func():
+		CivilCampaign.advance(profile)
+		civil_profile_page(row))
+	button("Sivil yönetimi kaydet",func():
+		save_game()
+		civil_profile_page(row))
 	button("Atlasa dön",civil_atlas_page)
 	button("Komuta merkezine dön",menu)
 
@@ -362,7 +376,7 @@ func saves():
 	button("Geri", menu)
 func save_game():
 	var f=FileAccess.open("user://save_%d.json" % slot,FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"money":money,"day":day,"research":research,"research_due":research_due,"world_economies":world_economies,"chosen":chosen,"facilities":facilities,"inventory":inventory,"orders":orders,"reserves":reserves,"relations":relations,"embargoes":embargoes,"headlines":headlines}))
+	if f: f.store_string(JSON.stringify({"money":money,"day":day,"research":research,"research_due":research_due,"world_economies":world_economies,"civil_campaigns":civil_campaigns,"chosen":chosen,"facilities":facilities,"inventory":inventory,"orders":orders,"reserves":reserves,"relations":relations,"embargoes":embargoes,"headlines":headlines}))
 func load_game():
 	var path="user://save_%d.json" % slot
 	if FileAccess.file_exists(path):
@@ -372,6 +386,7 @@ func load_game():
 			facilities=d.get("facilities",facilities); inventory=d.get("inventory",inventory); orders=d.get("orders",[]); relations=d.get("relations",relations); embargoes=d.get("embargoes",embargoes); headlines=d.get("headlines",[]); fleet=int(inventory["JET"])
 			research_due = maxi(0,int(d.get("research_due",0)))
 			world_economies = WorldEconomy.restore(d.get("world_economies"))
+			civil_campaigns = CivilCampaign.restore(d.get("civil_campaigns"))
 			notice = "Kayıt yüklendi."
 		else:
 			notice = "Kayıt geçersiz; mevcut oyun verileri korundu."
