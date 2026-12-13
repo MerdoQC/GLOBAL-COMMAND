@@ -198,18 +198,21 @@ const TArray<FVector>& AGArcadeSea::CoursePoints()
 FVector AGArcadeSea::DockPoint(){return FVector(400,3450,0);}
 void AGArcadeSea::StartCourse()
 {
+    ScenarioLabel.Reset();
     bRegatta=false;
     ResetBoat(); Mode=1; Passed=0; Remaining=100.f; HoldTime=0.f; bActive=true; bWon=false;
     OnMissionChanged.ExecuteIfBound();
 }
 void AGArcadeSea::StartDocking()
 {
+    ScenarioLabel.Reset();
     bRegatta=false;
     ResetBoat(); Mode=2; Passed=0; Remaining=90.f; HoldTime=0.f; bActive=true; bWon=false;
     OnMissionChanged.ExecuteIfBound();
 }
 void AGArcadeSea::FreeSailing()
 {
+    ScenarioLabel.Reset();
     bRegatta=false;
     ResetBoat(); Mode=0; Passed=0; Remaining=0.f; HoldTime=0.f; bActive=false; bWon=false;
     OnMissionChanged.ExecuteIfBound();
@@ -339,4 +342,10 @@ void AGArcadeSea::RefreshVehicleVisual()
 {
     bImportedVisual=GCVisual::Load(ImportedVisual,ModelIndex==0?TEXT("Maris_M40"):TEXT("Maris_M70"),ModelIndex==0?260.0:325.0,-35.0);
     for(auto* C:{Hull.Get(),Deck.Get(),Cabin.Get(),Cargo.Get()})C->SetVisibility(!bImportedVisual);
+}
+
+void AGArcadeSea::StartVariableChallenge(int32 Seed)
+{
+    FRandomStream Random(Seed);
+    if(Random.RandRange(0,1)==0){StartCourse();Remaining=Random.RandRange(75,115);ScenarioLabel=TEXT("Değişken şamandıra parkuru");}else{StartDocking();Remaining=Random.RandRange(65,100);ScenarioLabel=TEXT("Değişken liman görevi");}
 }
