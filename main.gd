@@ -185,12 +185,28 @@ func civil_atlas_page():
 			results.remove_child(child)
 			child.queue_free()
 		for row in CivilAtlas.search(query):
-			var entry = Label.new()
+			var entry = Button.new()
 			entry.text = "%s | %s | %s | %s" % [row[0],row[1],row[2],row[3]]
+			entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			entry.pressed.connect(civil_profile_page.bind(row))
 			results.add_child(entry)
 	search.text_changed.connect(refresh)
 	button("Komuta merkezine dön",menu)
 	refresh.call("")
+
+func civil_profile_page(row: Array):
+	page("DÜNYA ATLASI / " + str(row[1]))
+	label("Ülke kodu: " + str(row[0]))
+	label("Başkent: " + str(row[2]))
+	label("Bölge: " + str(row[3]))
+	label("Kurgusal sivil oyun profili — gerçek istatistik değildir.",18)
+	var profile = CivilAtlas.scenario_profile(str(row[0]))
+	label("Sivil gelişim: %d / 100" % profile.development)
+	label("Eğitim: %d / 100" % profile.education)
+	label("Altyapı: %d / 100" % profile.infrastructure)
+	label("Örnek sivil bütçe: %d kredi" % profile.treasury)
+	button("Atlasa dön",civil_atlas_page)
+	button("Komuta merkezine dön",menu)
 
 func advance_day():
 	day += 1
