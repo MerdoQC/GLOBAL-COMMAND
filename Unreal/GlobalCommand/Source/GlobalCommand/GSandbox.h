@@ -37,7 +37,7 @@ struct FGSandbox
     }
     bool Build()
     {
-        if(Facilities>=(bUnlockAll?1000:100)||(!bGod&&(Money<20000||Resources<50)))return false;
+        if(Facilities+Pending>=(bUnlockAll?1000:100)||(!bGod&&(Money<20000||Resources<50)))return false;
         if(!bGod){Money-=20000;Resources-=50;}
         if(bGod||bInstantBuild)++Facilities;
         else if(Pending<10)++Pending;
@@ -57,15 +57,20 @@ struct FGSandbox
     bool Save() const
     {
         const FString File=Path();IFileManager::Get().MakeDirectory(*FPaths::GetPath(File),true);
-        return FFileHelper::SaveStringToFile(FString::Printf(TEXT("1 %lld %lld %d %d %d %d %d %d %d %d"),static_cast<long long>(Money),static_cast<long long>(Resources),Day,Research,Facilities,Pending,int32(bGod),int32(bInstantBuild),int32(bInstantProduction),int32(bUnlockAll)),*File);
+        const bool Written=FFileHelper::SaveStringToFile(FString::Printf(TEXT("1 %lld %lld %d %d %d %d %d %d %d %d"),static_cast<long long>(Money),static_cast<long long>(Resources),Day,Research,Facilities,Pending,int32(bGod),int32(bInstantBuild),int32(bInstantProduction),int32(bUnlockAll)),*(File+TEXT(".tmp")));
+        if(!Written)return false;
+        if(IFileManager::Get().FileExists(*File)&&IFileManager::Get().Copy(*(File+TEXT(".bak")),*File)!=COPY_OK)return false;
+        return IFileManager::Get().Move(*File,*(File+TEXT(".tmp")),true,true);
     }
     bool Load()
     {
+        const int64 Size=IFileManager::Get().FileSize(*Path());
+        if(Size<=0||Size>4096)return false;
         FString Raw;if(!FFileHelper::LoadFileToString(Raw,*Path()))return false;
         TArray<FString> A;Raw.ParseIntoArrayWS(A);if(A.Num()!=11||A[0]!=TEXT("1"))return false;
         FGSandbox S;int32 G=0,B=0,P=0,U=0;
         if(!LexTryParseString(S.Money,*A[1])||!LexTryParseString(S.Resources,*A[2])||!LexTryParseString(S.Day,*A[3])||!LexTryParseString(S.Research,*A[4])||!LexTryParseString(S.Facilities,*A[5])||!LexTryParseString(S.Pending,*A[6])||!LexTryParseString(G,*A[7])||!LexTryParseString(B,*A[8])||!LexTryParseString(P,*A[9])||!LexTryParseString(U,*A[10]))return false;
-        if(S.Money<0||S.Money>1000000000000LL||S.Resources<0||S.Resources>1000000000000LL||S.Day<1||S.Day>1000000||S.Research<0||S.Research>100||S.Facilities<1||S.Facilities>1000||S.Pending<0||S.Pending>10||G<0||G>1||B<0||B>1||P<0||P>1||U<0||U>1)return false;
+        if(S.Money<0||S.Money>1000000000000LL||S.Resources<0||S.Resources>1000000000000LL||S.Day<1||S.Day>1000000||S.Research<0||S.Research>100||S.Facilities<1||S.Facilities>1000||S.Pending<0||S.Pending>10||S.Facilities+S.Pending>(U?1000:100)||G<0||G>1||B<0||B>1||P<0||P>1||U<0||U>1)return false;
         S.bGod=G!=0;S.bInstantBuild=B!=0;S.bInstantProduction=P!=0;S.bUnlockAll=U!=0;*this=S;return true;
     }
 };
