@@ -32,10 +32,10 @@ if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report }
 try {
     $project = (Resolve-Path -LiteralPath $project).Path
     $script = Join-Path $tools 'import_civil_models.py'
-    & $UnrealEditorCmd $project "-ExecutePythonScript=$script" '-unattended' '-nop4' '-nosplash' '-nullrhi'
-    if ($LASTEXITCODE -ne 0) { throw "Unreal import failed: $LASTEXITCODE" }
+    $proc = Start-Process -FilePath $UnrealEditorCmd -ArgumentList @("`"$project`"","-ExecutePythonScript=`"$script`"","-unattended","-nop4","-nosplash","-nullrhi") -Wait -PassThru
+    if ($proc.ExitCode -ne 0) { throw "Unreal import failed: $($proc.ExitCode)" }
     if (!(Test-Path -LiteralPath $report)) { throw 'Missing import report.' }
-    $results = @(Get-Content -LiteralPath $report -Raw | ConvertFrom-Json)
+    $results = @((Get-Content -LiteralPath $report -Raw | ConvertFrom-Json) | ForEach-Object { $_ })
     if ($results.Count -ne 6 -or @($results | Where-Object { $_.status -notin @('imported','skipped_existing') }).Count -gt 0) { throw "Incomplete import: $report" }
     $actualNames = @($results | ForEach-Object { $_.name } | Sort-Object)
     if (@(Compare-Object ($names | Sort-Object) $actualNames).Count -ne 0) { throw 'Vehicle report has missing or unexpected model names.' }
