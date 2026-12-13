@@ -65,6 +65,8 @@ private:
     bool bImportedVisual=false;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
     bool bEngineLoopAvailable=false;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> CosmeticPulse;
+    float EffectPhase=0.f;
     int32 VisualModel=0;
     void RefreshVehicleVisual();
     bool bDuel=false,bDuelActive=false;
