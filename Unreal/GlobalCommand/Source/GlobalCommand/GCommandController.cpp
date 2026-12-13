@@ -517,7 +517,7 @@ void AGCommandController::ShowHangar()
 
 FReply AGCommandController::StartFlight()
 {
-    if(!GetWorld()||!GEngine||!GEngine->GameViewport||IsValid(Flight.Get())) return FReply::Handled();
+    if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Flight.Get())||IsValid(Sea.Get())||IsValid(Ground.Get())) return FReply::Handled();
     const FVector Center(0,0,200000);
     Flight=GetWorld()->SpawnActor<AGArcadeFlight>(AGArcadeFlight::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Flight.Get())) {Notice=TEXT("Uçuş arenası başlatılamadı.");return FReply::Handled();}
@@ -670,7 +670,7 @@ FReply AGCommandController::StopFlight()
 
 FReply AGCommandController::StartSea()
 {
-    if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Sea.Get())||IsValid(Flight.Get())) return FReply::Handled();
+    if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Sea.Get())||IsValid(Flight.Get())||IsValid(Ground.Get())) return FReply::Handled();
     const FVector Center(0,0,300000);
     Sea=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Sea.Get())) {Notice=TEXT("Deniz arenası başlatılamadı.");return FReply::Handled();}
@@ -743,6 +743,12 @@ FReply AGCommandController::StartSea()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Sea.Get())?Sea->SpeedPercent():0.f;})]
           + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString::Printf(TEXT("Gövde: %d%% | Çarpışma: %d"),FMath::RoundToInt(Sea->HullCondition()*100),Sea->ImpactCount())):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Sea.Get())?Sea->HullCondition():0.f;})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString::Printf(TEXT("Oturum rekorları: Parkur %d | Yanaşma %d"),Sea->BestCourseScore(),Sea->BestDockScore())):FText::GetEmpty();})]
+          + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text(FText::FromString(TEXT("W/S güç | A/D yön | Space dur | C kamera | R sıfırla")))]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Kamera: "))+Sea->CameraName()):FText::GetEmpty();})]
@@ -751,14 +757,14 @@ FReply AGCommandController::StartSea()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SHorizontalBox)
              + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
-             [SNew(SButton).Text(FText::FromString(TEXT("Maris M-40"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(0);return FReply::Handled();})]
+             [SNew(SButton).Text(FText::FromString(TEXT("Maris M-40"))).IsEnabled_Lambda([this](){return IsValid(Sea.Get())&&!Sea->MissionActive();}).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(0);return FReply::Handled();})]
              + SHorizontalBox::Slot().AutoWidth()
-             [SNew(SButton).Text(FText::FromString(TEXT("Maris M-70"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(1);return FReply::Handled();})]]
+             [SNew(SButton).Text(FText::FromString(TEXT("Maris M-70"))).IsEnabled_Lambda([this](){return IsValid(Sea.Get())&&!Sea->MissionActive();}).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(1);return FReply::Handled();})]]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){
               if(!IsValid(Sea.Get())) return FText::GetEmpty();
               if(Sea->MissionMode()==0) return FText::FromString(TEXT("Serbest seyir"));
-              const TCHAR* Status=Sea->MissionWon()?TEXT("Tamamlandı"):Sea->MissionActive()?TEXT("Devam ediyor"):TEXT("Süre doldu");
+              const TCHAR* Status=Sea->MissionWon()?TEXT("Tamamlandı"):Sea->MissionActive()?TEXT("Devam ediyor"):Sea->HullCondition()<=0.f?TEXT("Gemi devre dışı"):TEXT("Süre doldu");
               return FText::FromString(FString::Printf(TEXT("%s | %d/5 | Puan %d | %d sn"),Status,Sea->PointsPassed(),Sea->Score(),FMath::CeilToInt(Sea->TimeRemaining())));
           })]
           + SVerticalBox::Slot().AutoHeight()
