@@ -26,4 +26,6 @@ build/
 # Blender
 *.blend1
 *.blend2
-*.slnxUpgradeLog.htm
+*.slnx
+UpgradeLog.htm
+**/Backup/
