@@ -1,6 +1,7 @@
 #include "GCommandController.h"
 #include "GArcadeFlight.h"
 #include "GArcadeSea.h"
+#include "GArcadeGround.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Engine/StaticMeshActor.h"
@@ -127,6 +128,8 @@ void AGCommandController::BeginPlay()
                             [ SNew(SButton).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(this,&AGCommandController::StartFlight) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).Text(FText::FromString(TEXT("Deniz arenası"))).OnClicked(this,&AGCommandController::StartSea) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).Text(FText::FromString(TEXT("Kara arenası"))).OnClicked(this,&AGCommandController::StartGround) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -352,6 +355,11 @@ void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
     if(IsValid(Sea.Get())) Sea->Destroy();
     for(const auto& A:SeaArena) if(IsValid(A.Get())) A->Destroy();
     SeaArena.Reset();
+    if(GroundHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(GroundHUD.ToSharedRef());
+    GroundHUD.Reset();
+    if(IsValid(Ground.Get())) Ground->Destroy();
+    for(const auto& A:GroundArena) if(IsValid(A.Get())) A->Destroy();
+    GroundArena.Reset();
     Super::EndPlay(EndPlayReason);
 }
 
@@ -792,4 +800,65 @@ FReply AGCommandController::StopSea()
     bShowMouseCursor=true;
     Refresh();
     return FReply::Handled();
+}
+
+FReply AGCommandController::StartGround()
+{
+    if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Ground.Get())||IsValid(Sea.Get())||IsValid(Flight.Get())) return FReply::Handled();
+    const FVector Center(0,0,400000);
+    Ground=GetWorld()->SpawnActor<AGArcadeGround>(AGArcadeGround::StaticClass(),Center,FRotator::ZeroRotator);
+    if(!IsValid(Ground.Get())) return FReply::Handled();
+    if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
+    UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if(Mesh)
+    {
+        auto Block=[this,Mesh,Base,Center](FVector Offset,FVector Scale,FLinearColor Color)
+        {
+            auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(Center+Offset,FRotator::ZeroRotator);
+            if(!A)return;
+            auto* C=A->GetStaticMeshComponent();
+            C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(Mesh);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            if(Base){auto* M=UMaterialInstanceDynamic::Create(Base,C);if(M){M->SetVectorParameterValue(TEXT("Color"),Color);C->SetMaterial(0,M);}}
+            A->SetActorScale3D(Scale);GroundArena.Add(A);
+        };
+        Block(FVector(0,0,-120),FVector(100,100,1),FLinearColor(0.27f,0.31f,0.22f));
+        Block(FVector(0,0,-67),FVector(90,9,0.06),FLinearColor(0.12f,0.13f,0.14f));
+        Block(FVector(0,0,-67),FVector(9,90,0.06),FLinearColor(0.12f,0.13f,0.14f));
+        for(const FVector& P:AGArcadeGround::Stops()) Block(P+FVector(0,0,-60),FVector(6,6,0.1),FLinearColor(0.8f,0.55f,0.1f));
+        Block(AGArcadeGround::Garage()+FVector(0,0,-60),FVector(7,7,0.1),FLinearColor(0.15f,0.65f,0.25f));
+    }
+    CommandWidget->SetVisibility(EVisibility::Collapsed);
+    Possess(Ground.Get());SetViewTarget(Ground.Get());
+    SAssignNew(GroundHUD,SVerticalBox)
+    + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(16)
+    [SNew(SBorder).Padding(10)
+      [SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("KARA ARENASI")))]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("W/S sürüş | A/D yön | Space fren | C kamera | R yeniden başlat")))]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){
+            if(!IsValid(Ground.Get()))return FText::GetEmpty();
+            const TCHAR* Status=Ground->Mode()==0?TEXT("Serbest sürüş"):Ground->Won()?TEXT("Tamamlandı"):Ground->Active()?TEXT("Devam ediyor"):TEXT("Başarısız");
+            return FText::FromString(FString::Printf(TEXT("%s | Hız %d%% | Nokta %d | Süre %d sn"),Status,FMath::RoundToInt(Ground->SpeedPercent()*100),Ground->Progress(),FMath::CeilToInt(Ground->TimeLeft())));
+        })]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Yük kondisyonu")))]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Ground.Get())?Ground->CargoCondition():0.f;})]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Teslimat görevi"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartDelivery();return FReply::Handled();})]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Sürüş parkuru"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->StartTrial();return FReply::Handled();})]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Serbest sürüş"))).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->FreeDrive();return FReply::Handled();})]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(TEXT("Komuta merkezine dön"))).OnClicked(this,&AGCommandController::StopGround)]]];
+    GEngine->GameViewport->AddViewportWidgetContent(GroundHUD.ToSharedRef(),30);
+    FInputModeGameAndUI Mode;Mode.SetHideCursorDuringCapture(false);SetInputMode(Mode);bShowMouseCursor=true;
+    return FReply::Handled();
+}
+FReply AGCommandController::StopGround()
+{
+    if(GroundHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(GroundHUD.ToSharedRef());
+    GroundHUD.Reset();UnPossess();
+    if(IsValid(Ground.Get()))Ground->Destroy();
+    Ground=nullptr;
+    for(const auto& A:GroundArena)if(IsValid(A.Get()))A->Destroy();
+    GroundArena.Reset();
+    if(CommandWidget.IsValid()){CommandWidget->SetVisibility(EVisibility::Visible);FInputModeUIOnly Mode;Mode.SetWidgetToFocus(CommandWidget);SetInputMode(Mode);}
+    bShowMouseCursor=true;Refresh();return FReply::Handled();
 }
