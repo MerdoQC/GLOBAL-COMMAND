@@ -2,6 +2,7 @@ extends Node3D
 const StrategyCore = preload("res://systems/strategy_core.gd")
 const DataValidation = preload("res://systems/data_validation.gd")
 const WorldEconomy = preload("res://systems/world_economy.gd")
+const CivilAtlas = preload("res://systems/civil_atlas.gd")
 var world_economies: Dictionary = WorldEconomy.defaults()
 var money = 120000
 var facilities = {"Hangar":1,"Liman":1,"Fabrika":1,"Araştırma merkezi":1}
@@ -160,7 +161,8 @@ func menu():
 	actions.add_theme_constant_override("h_separation", 10)
 	actions.add_theme_constant_override("v_separation", 10)
 	panel.add_child(actions)
-	dashboard_action(actions, "Dünya", "Kurgusal devletler ve küre", show_globe)
+	dashboard_action(actions, "Dünya", "Senaryo küresi", show_globe)
+	dashboard_action(actions, "Dünya atlası", "Gerçek ülkeler ve başkentler", civil_atlas_page)
 	dashboard_action(actions, "Ekonomi", "Bütçe, takvim ve kaynaklar", economy)
 	dashboard_action(actions, "Diplomasi", "Ticari ilişkiler", diplomacy)
 	dashboard_action(actions, "Pazar", "Katalog ve siparişler", market)
@@ -170,6 +172,26 @@ func menu():
 	dashboard_action(actions, "Dünya gündemi", "Haber ve veri yönetimi", admin)
 	dashboard_action(actions, "Kayıtlar", "Oyun kayıt yuvaları", saves)
 	dashboard_action(actions, "Kaydet ve çık", "Oturumu sonlandır", func(): save_game(); get_tree().quit())
+func civil_atlas_page():
+	page("SİVİL DÜNYA ATLASI")
+	label("Coğrafi başvuru bilgileri; operasyonlardan bağımsızdır.",16)
+	var search = LineEdit.new()
+	search.placeholder_text = "Ülke, başkent, bölge veya kod ara"
+	panel.add_child(search)
+	var results = VBoxContainer.new()
+	panel.add_child(results)
+	var refresh = func(query: String):
+		for child in results.get_children():
+			results.remove_child(child)
+			child.queue_free()
+		for row in CivilAtlas.search(query):
+			var entry = Label.new()
+			entry.text = "%s | %s | %s | %s" % [row[0],row[1],row[2],row[3]]
+			results.add_child(entry)
+	search.text_changed.connect(refresh)
+	button("Komuta merkezine dön",menu)
+	refresh.call("")
+
 func advance_day():
 	day += 1
 	WorldEconomy.advance(world_economies, day)
