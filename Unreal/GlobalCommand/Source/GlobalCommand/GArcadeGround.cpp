@@ -1,5 +1,6 @@
 #include "GArcadeGround.h"
 #include "GVehicleVisual.h"
+#include "GArenaAudio.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -13,6 +14,9 @@ AGArcadeGround::AGArcadeGround()
     PrimaryActorTick.bCanEverTick=true;
     Root=CreateDefaultSubobject<USceneComponent>(TEXT("VehicleRoot"));
     SetRootComponent(Root);
+    EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
+    EngineLoop->SetupAttachment(Root);
+    EngineLoop->bAutoActivate=false;
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
@@ -50,7 +54,7 @@ AGArcadeGround::AGArcadeGround()
     Camera->SetRelativeLocation(FVector(-750,0,300));
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
-void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();}
+void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));}
 void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);}
 void AGArcadeGround::CycleCamera()
 {
@@ -64,7 +68,7 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if(bRallyRival){TickRallyRival(FMath::Clamp(DeltaSeconds,0.f,0.05f));return;}
     auto* PC=Cast<APlayerController>(GetController());
-    if(!PC)return;
+    if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
     const float Drive=float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
     const float Turn=float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
@@ -86,14 +90,17 @@ void AGArcadeGround::Tick(float DeltaSeconds)
                 const float Loss=0.05f+SpeedPercent()*0.15f;
                 Integrity=FMath::Max(0.f,Integrity-Loss);
                 if(bCargo)Condition=FMath::Max(0.f,Condition-Loss);
-                ++Impacts;ImpactCooldown=0.8f;
+                ++Impacts;ImpactCooldown=0.8f;GCArenaAudio::Cue(this,TEXT("Impact"));
             }
             P=Old;Speed=0.f;break;
         }
     }
     SetActorLocation(Center+P);SetActorRotation(Facing);
     Cargo->SetVisibility(!bImportedVisual&&(Model==1||bCargo));
+    const bool WasActive=bActive;
     UpdateGroundMission(DeltaSeconds,P);
+    if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
+    GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),true);
     for(auto& W:Wheels) W->AddLocalRotation(FQuat(FVector::UpVector,Speed*Dt/35.f));
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bRally)StartRally(DifficultyIndex);else if(Mission==1)StartDelivery();else if(Mission==2)StartTrial();else if(Mission==3)StartZoneContest();else FreeDrive();}
@@ -144,7 +151,7 @@ void AGArcadeGround::UpdateGroundMission(float Dt,const FVector& Offset)
     {
         if(FVector::DistSquared(Offset,Stops()[Visited])<FMath::Square(300.0))
         {
-            ++Visited;
+            ++Visited;GCArenaAudio::Cue(this,TEXT("Checkpoint"));
             if(Visited==Stops().Num()){bWon=true;bActive=false;}
         }
     }
@@ -245,7 +252,7 @@ void AGArcadeGround::UpdateZoneContest(float Dt,const FVector& Offset)
     {
         const bool Inside=FVector::DistSquared2D(Offset,ContestZones()[Visited])<=FMath::Square(350.0);
         StopTime=Inside&&FMath::Abs(Speed)<45.f?FMath::Min(3.f,StopTime+FMath::Min(Elapsed,0.1f)):0.f;
-        if(StopTime>=3.f){ZonePoints+=100;++Visited;StopTime=0.f;}
+        if(StopTime>=3.f){ZonePoints+=100;++Visited;StopTime=0.f;GCArenaAudio::Cue(this,TEXT("Checkpoint"));}
     }
     if(Remaining<=0.f||Visited==ContestZones().Num())
     {
