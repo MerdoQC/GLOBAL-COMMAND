@@ -1,4 +1,5 @@
 #include "GArcadeFlight.h"
+#include "GVehicleVisual.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -20,6 +21,10 @@ AGArcadeFlight::AGArcadeFlight()
     Wings->SetupAttachment(FlightRoot);
     Wings->SetRelativeScale3D(FVector(0.75,3.2,0.08));
     Wings->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    ImportedVisual=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ImportedVisual"));
+    ImportedVisual->SetupAttachment(FlightRoot);
+    ImportedVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    ImportedVisual->SetVisibility(false);
     Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     Camera->SetupAttachment(FlightRoot);
     Camera->SetRelativeLocation(FVector(-650,0,190));
@@ -35,6 +40,7 @@ void AGArcadeFlight::BeginPlay()
     Super::BeginPlay();
     ArenaCenter=GetActorLocation();
     ResetFlight();
+    RefreshVehicleVisual();
 }
 void AGArcadeFlight::ResetFlight()
 {
@@ -282,4 +288,16 @@ void AGArcadeFlight::DuelChoice(int32 Choice)
         bDuelActive=false;
         DuelNotice=Shield==RivalShield?TEXT("Berabere"):RivalShield==0?TEXT("Kazandın"):TEXT("Rakip kazandı");
     }
+}
+
+void AGArcadeFlight::SelectAircraft(int32 Index)
+{
+    if(Index<0||Index>1||bChallenge||bDuelActive)return;
+    VisualModel=Index;RefreshVehicleVisual();
+}
+void AGArcadeFlight::RefreshVehicleVisual()
+{
+    bImportedVisual=GCVisual::Load(ImportedVisual,VisualModel==0?TEXT("Aero_A100"):TEXT("Aero_A200"),VisualModel==0?180.0:220.0,-40.0);
+    Body->SetVisibility(!bImportedVisual);Wings->SetVisibility(!bImportedVisual);
+    if(!bImportedVisual){Body->SetRelativeScale3D(VisualModel==0?FVector(2.8,.55,.55):FVector(3.6,.65,.65));}
 }
