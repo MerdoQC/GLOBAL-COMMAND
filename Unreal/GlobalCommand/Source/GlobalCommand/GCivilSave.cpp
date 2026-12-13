@@ -52,14 +52,21 @@ bool FGCivilSave::Save(const TMap<FString,FGCivilState>& States,const FGCivilDip
         int32 N=S.BuildQueue.Num(); Ar<<N;
         for(auto& J:S.BuildQueue){uint8 Farm=J.bFarm?1:0;Ar<<Farm<<J.DaysLeft;}
     }
-    int32 N=Diplomacy.Entries().Num();Ar<<N;
-    for(const auto& Pair:Diplomacy.Entries())
+    TArray<FString> RelationKeys;
+    Diplomacy.Entries().GetKeys(RelationKeys);
+    RelationKeys.Sort();
+    int32 N=RelationKeys.Num();Ar<<N;
+    FGCivilDiplomacy Validated;
+    for(const FString& RelationKey:RelationKeys)
     {
-        FString Key=Pair.Key;int32 Trust=Pair.Value.Trust;uint8 Agreement=Pair.Value.bTradeAgreement?1:0;
+        FString Key=RelationKey,A,B;
+        const auto& Relation=Diplomacy.Entries().FindChecked(Key);
+        int32 Trust=Relation.Trust;uint8 Agreement=Relation.bTradeAgreement?1:0;
+        if(!Key.Split(TEXT("|"),&A,&B)||!Validated.Restore(States,A,B,Trust,Agreement==1))return false;
         Ar<<Key<<Trust<<Agreement;
     }
     Ar.Close();
-    if(Ar.IsError()) return false;
+    if(Ar.IsError()||Bytes.Num()>2*1024*1024) return false;
     const FString Path=SavePath(),Temp=Path+TEXT(".tmp");
     IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true);
     if(!FFileHelper::SaveArrayToFile(Bytes,*Temp)) return false;
