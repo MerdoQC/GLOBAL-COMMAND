@@ -21,6 +21,15 @@ public:
     int32 BestCourseScore() const { return CourseRecord; }
     int32 BestDockScore() const { return DockRecord; }
     void StartCourse();
+    void StartRegatta(int32 Difficulty);
+    void StartRegattaRival(int32 Difficulty);
+    void StopRegattaRival();
+    bool IsRegatta() const { return bRegatta; }
+    int32 RegattaDifficulty() const { return RaceDifficulty; }
+    int32 RivalPoints() const { return RivalNext; }
+    float RivalTime() const { return RivalFinish; }
+    const TCHAR* RivalStatus() const;
+    float PlayerFinishTime() const { return bWon?100.f-Remaining:0.f; }
     void StartDocking();
     void FreeSailing();
     static const TArray<FVector>& CoursePoints();
@@ -63,6 +72,10 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> WakeLeft;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> WakeRight;
     void UpdateWake();
+    bool bRegatta=false,bRaceRival=false;
+    int32 RaceDifficulty=1,RivalNext=0;
+    float RivalElapsed=0.f,RivalFinish=0.f;
+    void TickRegattaRival(float Dt);
     bool bDemo=false;
     float DemoPhase=0.f, DemoRadius=2000.f;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cargo;
