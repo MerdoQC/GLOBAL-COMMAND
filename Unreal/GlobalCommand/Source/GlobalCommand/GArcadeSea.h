@@ -62,10 +62,13 @@ public:
 protected:
     virtual void BeginPlay() override;
 public:
+    void StartVariableChallenge(int32 Seed);
+    const FString& ScenarioName() const { return ScenarioLabel; }
     bool HasImportedVisual() const { return bImportedVisual; }
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
     bool bImportedVisual=false;
+    FString ScenarioLabel;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
     bool bEngineLoopAvailable=false;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CosmeticPulse;
