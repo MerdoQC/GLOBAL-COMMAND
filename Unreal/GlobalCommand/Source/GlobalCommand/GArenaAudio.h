@@ -14,12 +14,13 @@ namespace GCArenaAudio
         if(auto* Sound=LoadObject<USoundBase>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet))
             UGameplayStatics::PlaySound2D(Context,Sound,0.65f);
     }
-    inline void InitLoop(UAudioComponent* Component,const TCHAR* Name)
+    inline bool InitLoop(UAudioComponent* Component,const TCHAR* Name)
     {
-        if(!Component)return;
+        if(!Component)return false;
         const FString Path=FString::Printf(TEXT("/Game/Audio/Arena/%s.%s"),Name,Name);
         if(auto* Sound=LoadObject<USoundBase>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet))
-            Component->SetSound(Sound);
+        {Component->SetSound(Sound);return true;}
+        return false;
     }
     inline void UpdateLoop(UAudioComponent* Component,float Intensity,bool bEnabled)
     {
