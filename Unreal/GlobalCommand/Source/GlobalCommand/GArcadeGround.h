@@ -59,6 +59,7 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
     bool bImportedVisual=false;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
+    bool bEngineLoopAvailable=false;
 
     void RefreshVehicleVisual();
     UPROPERTY() TObjectPtr<USceneComponent> Root;
