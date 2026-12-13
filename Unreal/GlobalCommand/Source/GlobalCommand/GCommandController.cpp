@@ -704,6 +704,14 @@ FReply AGCommandController::StartSea()
         Block(FVector(-3600,-3600,45),FVector(9,7,0.5),Green);
         Block(FVector(-3600,-3600,155),FVector(1.4,1.4,2),Concrete);
         Block(FVector(-3600,-3600,280),FVector(1.8,1.8,0.5),FLinearColor(0.85f,0.48f,0.12f));
+        for(const FVector& P:AGArcadeSea::CoursePoints())
+            Block(P+FVector(0,0,30),FVector(0.45,0.45,1.4),FLinearColor(0.95f,0.65f,0.1f));
+        const FVector Dock=AGArcadeSea::DockPoint();
+        for(float Side:{-1.f,1.f})
+        {
+            Block(Dock+FVector(Side*300,0,-24),FVector(0.12,6,0.06),FLinearColor(0.15f,0.8f,0.3f));
+            Block(Dock+FVector(0,Side*300,-24),FVector(6,0.12,0.06),FLinearColor(0.15f,0.8f,0.3f));
+        }
     }
     for(int32 I=0;I<3;++I)
     {
@@ -738,6 +746,22 @@ FReply AGCommandController::StartSea()
              [SNew(SButton).Text(FText::FromString(TEXT("Maris M-40"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(0);return FReply::Handled();})]
              + SHorizontalBox::Slot().AutoWidth()
              [SNew(SButton).Text(FText::FromString(TEXT("Maris M-70"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(1);return FReply::Handled();})]]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(STextBlock).Text_Lambda([this](){
+              if(!IsValid(Sea.Get())) return FText::GetEmpty();
+              if(Sea->MissionMode()==0) return FText::FromString(TEXT("Serbest seyir"));
+              const TCHAR* Status=Sea->MissionWon()?TEXT("Tamamlandı"):Sea->MissionActive()?TEXT("Devam ediyor"):TEXT("Süre doldu");
+              return FText::FromString(FString::Printf(TEXT("%s | %d/5 | Puan %d | %d sn"),Status,Sea->PointsPassed(),Sea->Score(),FMath::CeilToInt(Sea->TimeRemaining())));
+          })]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SProgressBar).Percent_Lambda([this](){return IsValid(Sea.Get())&&Sea->MissionMode()==2?Sea->DockProgress():0.f;})
+             .Visibility_Lambda([this](){return IsValid(Sea.Get())&&Sea->MissionMode()==2?EVisibility::Visible:EVisibility::Collapsed;})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Şamandıra parkuru"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartCourse();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Limana yanaşma"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->StartDocking();return FReply::Handled();})]
+          + SVerticalBox::Slot().AutoHeight()
+          [SNew(SButton).Text(FText::FromString(TEXT("Serbest seyir"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->FreeSailing();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(SButton).Text(FText::FromString(TEXT("Kamera değiştir"))).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->CycleCamera();return FReply::Handled();})]
           + SVerticalBox::Slot().AutoHeight()
