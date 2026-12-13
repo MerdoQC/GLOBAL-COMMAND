@@ -60,6 +60,8 @@ private:
     bool bImportedVisual=false;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
     bool bEngineLoopAvailable=false;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> CosmeticPulse;
+    float EffectPhase=0.f;
 
     void RefreshVehicleVisual();
     UPROPERTY() TObjectPtr<USceneComponent> Root;
