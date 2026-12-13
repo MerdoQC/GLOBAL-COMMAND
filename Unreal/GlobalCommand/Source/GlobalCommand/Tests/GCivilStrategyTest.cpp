@@ -34,6 +34,24 @@ bool FGCivilStrategyTest::RunTest(const FString& Parameters)
     Turkey->Education = 100;
     TestFalse(TEXT("Maximum score"), FGCivilStrategy::Invest(*Turkey, EGCivilInvestment::Education));
     TestEqual(TEXT("Rejected investment cost"), Turkey->Treasury, int64(50000));
+    FGCivilState Buyer, Seller;
+    Buyer.Treasury=10000;
+    Seller.Treasury=5000;
+    Seller.Food=200;
+    TestEqual(TEXT("Normal price"),FGCivilStrategy::Quote(Seller,EGCivilResource::Food),30);
+    const int64 TotalMoney=Buyer.Treasury+Seller.Treasury;
+    const int64 TotalFood=Buyer.Food+Seller.Food;
+    TestTrue(TEXT("Trade accepted"),FGCivilStrategy::Trade(Buyer,Seller,EGCivilResource::Food,10));
+    TestEqual(TEXT("Money conserved"),Buyer.Treasury+Seller.Treasury,TotalMoney);
+    TestEqual(TEXT("Food conserved"),Buyer.Food+Seller.Food,TotalFood);
+    TestEqual(TEXT("Buyer cost"),Buyer.Treasury,int64(9700));
+    TestFalse(TEXT("Reject excessive quantity"),FGCivilStrategy::Trade(Buyer,Seller,EGCivilResource::Food,1000));
+    TestFalse(TEXT("Reject self trade"),FGCivilStrategy::Trade(Buyer,Buyer,EGCivilResource::Food,1));
+    Seller.Food=400;
+    TestEqual(TEXT("Surplus price"),FGCivilStrategy::Quote(Seller,EGCivilResource::Food),15);
+    Seller.Food=0;
+    TestEqual(TEXT("Scarcity price"),FGCivilStrategy::Quote(Seller,EGCivilResource::Food),45);
+    TestFalse(TEXT("Empty stock"),FGCivilStrategy::CanTrade(Buyer,Seller,EGCivilResource::Food,1));
     return true;
 }
 #endif
