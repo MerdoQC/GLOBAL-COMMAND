@@ -18,6 +18,9 @@ class GLOBALCOMMAND_API AGDisplayHangar : public AActor
 public:
     AGDisplayHangar();
     void SelectModel(int32 Index);
+    int32 CurrentModel() const { return SelectedModel; }
+    static const TCHAR* ModelName(int32 Index);
+    static const TCHAR* ModelDescription(int32 Index);
     void RotateModel(float Degrees);
     void SetZoom(float Distance);
     UTextureRenderTarget2D* Target() const { return RenderTarget; }
@@ -39,6 +42,7 @@ private:
     void ArchitecturePart(FVector Location,FVector Scale,FLinearColor Color);
     void ApplyColor(UStaticMeshComponent* Component,FLinearColor Color);
     void UpdateCapture();
+    int32 SelectedModel=0;
     float Distance=1100;
     float ModelYaw=25;
 };
