@@ -19,10 +19,8 @@ void AGCommandController::BeginPlay()
     Super::BeginPlay();
     if (!IsLocalController() || !GEngine || !GEngine->GameViewport) return;
     Campaign = FGCivilStrategy::CreateCampaign();
-    for (const FGCivilCountry& Country : FGCivilStrategy::Countries())
-        CountryOptions.Add(MakeShared<FString>(Country.Code + TEXT(" | ") + Country.Name));
-    CountryOptions.Sort([](const TSharedPtr<FString>& A, const TSharedPtr<FString>& B)
-    { return *A < *B; });
+    for (const TCHAR* Region : {TEXT("Tümü"),TEXT("Afrika"),TEXT("Asya"),TEXT("Avrupa"),TEXT("Kuzey Amerika"),TEXT("Güney Amerika"),TEXT("Okyanusya")})
+        RegionOptions.Add(MakeShared<FString>(Region));
     SAssignNew(CommandWidget, SBorder)
         .BorderBackgroundColor(FLinearColor(0.085f,0.095f,0.105f,1))
         .Padding(0)
@@ -62,30 +60,24 @@ void AGCommandController::BeginPlay()
                             [
                                 SNew(SSearchBox).HintText(FText::FromString(TEXT("Ülke veya kod ara")))
                                 .OnTextChanged_Lambda([this](const FText& Value)
-                                {
-                                    const FString Query = Value.ToString().TrimStartAndEnd();
-                                    if (Query.IsEmpty()) return;
-                                    for (const auto& Country : FGCivilStrategy::Countries())
-                                        if (Country.Code.Equals(Query,ESearchCase::IgnoreCase) || Country.Name.Equals(Query,ESearchCase::IgnoreCase))
-                                        { SelectedCode = Country.Code; Notice.Reset(); Refresh(); break; }
-                                })
+                                { CountryQuery = Value.ToString().TrimStartAndEnd(); RefreshCountryList(); })
                             ]
-                            + SVerticalBox::Slot().AutoHeight()
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)
                             [
                                 SNew(SComboBox<TSharedPtr<FString>>)
-                                .OptionsSource(&CountryOptions)
+                                .OptionsSource(&RegionOptions)
                                 .OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
-                                { return SNew(STextBlock).Text(FText::FromString(Item.IsValid() ? *Item : FString())); })
+                                { return SNew(STextBlock).Text(FText::FromString(Item.IsValid()?*Item:FString())); })
                                 .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item,ESelectInfo::Type)
-                                { if (Item.IsValid()) { SelectedCode=Item->Left(2); Notice.Reset(); Refresh(); } })
-                                [ SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(SelectedCode + TEXT("  /  Ülke değiştir")); }) ]
+                                { if(Item.IsValid()) { RegionFilter = *Item == TEXT("Tümü") ? FString() : *Item; RefreshCountryList(); } })
+                                [ SNew(STextBlock).Text_Lambda([this]() { return FText::FromString(RegionFilter.IsEmpty()?TEXT("Tüm bölgeler"):RegionFilter); }) ]
                             ]
+                            + SVerticalBox::Slot().FillHeight(1)
+                            [ SNew(SScrollBox) + SScrollBox::Slot() [ SAssignNew(CountryList,SVerticalBox) ] ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,24,0,8)
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("YÖNETİM"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",12)) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("  Genel bakış / Yatırımlar"))).ColorAndOpacity(FSlateColor(FLinearColor(0.73f,0.79f,0.64f,1))) ]
-                            + SVerticalBox::Slot().FillHeight(1)
-                            [ SNew(SSpacer) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("Sivil senaryo • V2"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
@@ -109,7 +101,32 @@ void AGCommandController::BeginPlay()
     FInputModeUIOnly InputMode;
     InputMode.SetWidgetToFocus(CommandWidget);
     SetInputMode(InputMode);
+    RefreshCountryList();
     Refresh();
+}
+
+void AGCommandController::RefreshCountryList()
+{
+    if (!CountryList.IsValid()) return;
+    CountryList->ClearChildren();
+    TArray<const FGCivilCountry*> Matches;
+    for (const auto& Country : FGCivilStrategy::Countries())
+    {
+        if (!RegionFilter.IsEmpty() && !Country.Region.Contains(RegionFilter)) continue;
+        if (!CountryQuery.IsEmpty() && !Country.Name.Contains(CountryQuery) && !Country.Code.Contains(CountryQuery) && !Country.Capital.Contains(CountryQuery)) continue;
+        Matches.Add(&Country);
+    }
+    Matches.Sort([](const FGCivilCountry& A,const FGCivilCountry& B){ return A.Name < B.Name; });
+    CountryList->AddSlot().AutoHeight().Padding(2,6)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d ülke"),Matches.Num())))];
+    for (const auto* Country : Matches)
+    {
+        const FString Code = Country->Code;
+        CountryList->AddSlot().AutoHeight().Padding(0,1)
+        [ SNew(SButton).HAlign(HAlign_Left).Text(FText::FromString(Country->Name))
+            .ToolTipText(FText::FromString(Code + TEXT(" | ") + Country->Capital))
+            .ButtonColorAndOpacity_Lambda([this,Code](){ return SelectedCode==Code ? FLinearColor(0.48f,0.57f,0.36f,1) : FLinearColor::White; })
+            .OnClicked_Lambda([this,Code](){ SelectedCode=Code; Notice.Reset(); Refresh(); return FReply::Handled(); }) ];
+    }
 }
 
 void AGCommandController::Refresh()
@@ -164,8 +181,11 @@ FReply AGCommandController::Invest(EGCivilInvestment Field)
 
 FReply AGCommandController::AdvanceDay()
 {
-    auto* State = Campaign.Find(SelectedCode);
-    Notice = State && FGCivilStrategy::Advance(*State) ? TEXT("Bir gün ilerledi.") : TEXT("Takvim ilerletilemedi.");
+    auto Next = Campaign;
+    bool bOK = true;
+    for (auto& Pair : Next) if (!FGCivilStrategy::Advance(Pair.Value)) { bOK = false; break; }
+    if (bOK) Campaign = MoveTemp(Next);
+    Notice = bOK ? TEXT("Tüm ülkeler için bir gün ilerledi.") : TEXT("Takvim ilerletilemedi.");
     Refresh();
     return FReply::Handled();
 }
@@ -176,5 +196,6 @@ void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
         GEngine->GameViewport->RemoveViewportWidgetContent(CommandWidget.ToSharedRef());
     CommandWidget.Reset();
     Details.Reset();
+    CountryList.Reset();
     Super::EndPlay(EndPlayReason);
 }
