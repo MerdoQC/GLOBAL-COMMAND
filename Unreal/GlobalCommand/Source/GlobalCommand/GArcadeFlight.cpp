@@ -82,7 +82,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
     const FVector CameraTarget=CameraIndex==0?FVector(-650,0,190):CameraIndex==1?FVector(160,0,35):FVector(-1100,650,450);
     GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==0?FRotator(-10,0,0):CameraIndex==1?FRotator::ZeroRotator:(-CameraTarget).Rotation(),Dt);
-    TickDuel(DeltaSeconds);
+    TickDuel(Dt);
     auto Axis=[PC](FKey Positive,FKey Negative){return float(PC->IsInputKeyDown(Positive))-float(PC->IsInputKeyDown(Negative));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.35f,0.f,1.f);
     // Abstract arcade energy, independent of real aircraft systems.
@@ -105,7 +105,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     const bool WasActive=bChallenge;
     if(bChallenge)
     {
-        Remaining=FMath::Max(0.f,Remaining-FMath::Max(0.f,DeltaSeconds));
+        Remaining=FMath::Max(0.f,Remaining-Dt);
         if(Remaining<=0.f) bChallenge=false;
         else if(FVector::DistSquared(Old,New)<1000000.0)
         {
@@ -127,7 +127,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
             }
         }
     }
-    if(WasActive&&!bChallenge){UpdateRecords();GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));}
+    if(WasActive&&!bChallenge){UpdateRecords();GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));OnChallengeUpdated.ExecuteIfBound();}
     GCArenaAudio::UpdateLoop(EngineLoop,Throttle,bEngineLoopAvailable);
     WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
     GCWeather::Update(Camera,WeatherClock,0);
