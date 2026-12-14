@@ -4,6 +4,8 @@
 #include "GCivilStrategy.h"
 #include "GCivilDiplomacy.h"
 #include "GSandbox.h"
+#include "GMatchManager.h"
+#include "TimerManager.h"
 #include "Input/Reply.h"
 #include "Styling/SlateBrush.h"
 #include "GCommandController.generated.h"
@@ -26,6 +28,15 @@ protected:
 private:
     TMap<FString, FGCivilState> Campaign;
     FGSandbox Sandbox;
+    FGMatchManager ArenaMatch;
+    bool bArenaView=false;
+    bool bManagedArena=false;
+    FTimerHandle ArenaClock;
+    TSharedPtr<SWidget> ArenaScoreHUD;
+    void ShowArenaMenu();
+    FReply LaunchArena(EGMatchMode Mode);
+    void TickArenaClock();
+    void CloseArenaSession();
     bool bSandboxView=false;
     void ShowSandbox();
     TSharedPtr<SEditableTextBox> SandboxConsole;
