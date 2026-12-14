@@ -5,6 +5,7 @@
 #include "GCivilDiplomacy.h"
 #include "GSandbox.h"
 #include "GMatchManager.h"
+#include "GScenarioParticipation.h"
 #include "TimerManager.h"
 #include "Input/Reply.h"
 #include "Styling/SlateBrush.h"
@@ -29,6 +30,10 @@ private:
     TMap<FString, FGCivilState> Campaign;
     FGSandbox Sandbox;
     FGMatchManager ArenaMatch;
+    FGScenarioParticipation ScenarioPlayer;
+    TSharedPtr<SWidget> ReentryHUD;
+    void ShowReentry();
+    FReply JoinScenario(EGMatchMode Mode);
     bool bArenaView=false;
     bool bManagedArena=false;
     int32 ArenaLastActivityScore=0;
