@@ -10,9 +10,35 @@ struct FGCivilRelation
 class FGCivilDiplomacy
 {
     TMap<FString,FGCivilRelation> Relations;
+    TMap<FString,int64> Debts; // directed borrower|lender, outstanding principal in game credits
     static FString Key(const FString& A,const FString& B)
     { return A<B ? A+TEXT("|")+B : B+TEXT("|")+A; }
 public:
+    const TMap<FString,int64>& DebtEntries() const {return Debts;}
+    int64 Debt(const FString& Borrower,const FString& Lender) const {return Debts.FindRef(Borrower+TEXT("|")+Lender);}
+    bool RestoreDebt(const TMap<FString,FGCivilState>& Campaign,const FString& Borrower,const FString& Lender,int64 Amount)
+    {
+        const FString K=Borrower+TEXT("|")+Lender;
+        if(Borrower==Lender||!Campaign.Contains(Borrower)||!Campaign.Contains(Lender)||Amount<=0||Amount>1000000000000000LL||Debts.Contains(K))return false;
+        Debts.Add(K,Amount);return true;
+    }
+    bool Transfer(TMap<FString,FGCivilState>& Campaign,const FString& From,const FString& To,int64 Amount,bool bLoan)
+    {
+        constexpr int64 Limit=1000000000000000LL;
+        auto* A=Campaign.Find(From);auto* B=Campaign.Find(To);
+        if(!A||!B||A==B||Amount<=0||Amount>A->Treasury||B->Treasury>Limit-Amount)return false;
+        if(bLoan&&Debt(To,From)>Limit-Amount)return false;
+        A->Treasury-=Amount;B->Treasury+=Amount;
+        if(bLoan)Debts.FindOrAdd(To+TEXT("|")+From)+=Amount;
+        return true;
+    }
+    bool Repay(TMap<FString,FGCivilState>& Campaign,const FString& Borrower,const FString& Lender,int64 Amount)
+    {
+        const FString K=Borrower+TEXT("|")+Lender;
+        auto* D=Debts.Find(K);
+        if(!D||Amount<=0||Amount>*D||!Transfer(Campaign,Borrower,Lender,Amount,false))return false;
+        *D-=Amount;if(*D==0)Debts.Remove(K);return true;
+    }
     const TMap<FString,FGCivilRelation>& Entries() const { return Relations; }
     bool Restore(const TMap<FString,FGCivilState>& Campaign,const FString& A,const FString& B,int32 Trust,bool Agreement)
     {
