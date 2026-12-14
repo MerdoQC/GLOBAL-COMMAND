@@ -33,6 +33,8 @@ private:
     FGScenarioParticipation ScenarioPlayer;
     TSharedPtr<SWidget> ReentryHUD;
     void ShowReentry();
+    void ShowCampaignFront();
+    void ResolveCampaignFront();
     FReply JoinScenario(EGMatchMode Mode);
     bool bArenaView=false;
     bool bManagedArena=false;
