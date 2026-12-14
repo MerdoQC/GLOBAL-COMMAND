@@ -13,6 +13,50 @@ struct FGCivilBuildJob
     bool bFarm = true;
     int32 DaysLeft = 1;
 };
+// One fictional contest per player. Remaining time is shared by day simulation and play.
+struct FGCampaignFront
+{
+    FString Rival;
+    int32 Seconds=0, Blue=0, Red=0;
+    bool Active() const { return Seconds>0; }
+    bool Valid() const
+    {
+        return Seconds>=0 && Seconds<=300 && Blue>=0 && Blue<=100000 && Red>=0 && Red<=100000 &&
+            (!Rival.IsEmpty() || (Seconds==0 && Blue==0 && Red==0));
+    }
+    void Open(const FString& Code,int32 Day)
+    {
+        Rival=Code;
+        Seconds=180;
+        Blue=12+Day%7;
+        Red=12+(Day%7+3)%7;
+    }
+    void SimulateDay(int32 Day)
+    {
+        if(!Active())return;
+        const int32 Duration=FMath::Min(60,Seconds);
+        Blue=FMath::Min(100000,Blue+(6+Day%5)*Duration/60);
+        Red=FMath::Min(100000,Red+(6+(Day%5+2)%5)*Duration/60);
+        Seconds-=Duration;
+    }
+    // Authored game presets, independent of real inventories.
+    static bool Coastal(const FString& Code)
+    {
+        static const TSet<FString> Inland={
+            TEXT("BW"),TEXT("BF"),TEXT("BI"),TEXT("CF"),TEXT("TD"),TEXT("SZ"),TEXT("ET"),TEXT("LS"),
+            TEXT("MW"),TEXT("ML"),TEXT("NE"),TEXT("RW"),TEXT("SS"),TEXT("UG"),TEXT("ZM"),TEXT("ZW"),
+            TEXT("AF"),TEXT("AM"),TEXT("AZ"),TEXT("BT"),TEXT("KZ"),TEXT("KG"),TEXT("LA"),TEXT("MN"),
+            TEXT("NP"),TEXT("TJ"),TEXT("TM"),TEXT("UZ"),TEXT("AT"),TEXT("BY"),TEXT("CZ"),TEXT("HU"),
+            TEXT("MD"),TEXT("MK"),TEXT("RS"),TEXT("SK"),TEXT("CH"),TEXT("EMU"),TEXT("BO"),TEXT("PY")};
+        return !Code.IsEmpty()&&!Inland.Contains(Code);
+    }
+    static bool HasAir(const FString& Code)
+    {
+        return !Code.IsEmpty()&&Code!=TEXT("TD")&&Code!=TEXT("CF")&&Code!=TEXT("EMU")&&Code!=TEXT("PIC");
+    }
+    bool SeaOpen(const FString& Code) const {return Coastal(Code)&&Coastal(Rival);}
+    bool AirOpen(const FString& Code) const {return HasAir(Code)&&HasAir(Rival);}
+};
 struct FGCivilState
 {
     int64 Treasury = 0;
@@ -21,6 +65,7 @@ struct FGCivilState
     int32 IncomeBonus=0, FoodBonus=0, MaterialsBonus=0, GoodsBonus=0;
     TArray<FGCivilBuildJob> BuildQueue;
     int32 Day = 1, Education = 0, Infrastructure = 0, Development = 0;
+    FGCampaignFront Front;
 };
 class GLOBALCOMMAND_API FGCivilStrategy
 {
