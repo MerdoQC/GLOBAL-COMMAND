@@ -45,7 +45,12 @@ private:
     UPROPERTY() TArray<TObjectPtr<AActor>> ArenaBots;
     TArray<float> ArenaBotDistance;
     TArray<FVector> ArenaBotLastPosition;
-    FTimerHandle ArenaClock;
+    FTimerHandle ArenaClock,AlertTimer;
+    FString ActiveSite;
+    int32 AlertStep=0;
+    UPROPERTY() TArray<TObjectPtr<AActor>> Alerts;
+    TArray<TWeakObjectPtr<AActor>> ConflictEffects;
+    void PulseAlerts();
     TSharedPtr<SWidget> ArenaScoreHUD;
     void ShowArenaMenu();
     bool bArenaVehicleSelection=false;

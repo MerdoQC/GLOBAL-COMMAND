@@ -95,7 +95,7 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     FVector P=GetActorLocation()-Center+Facing.Vector()*Speed*Dt;
     P.X=FMath::Clamp(P.X,-4500.0,4500.0); P.Y=FMath::Clamp(P.Y,-4500.0,4500.0); P.Z=0;
     const FVector Old=GetActorLocation()-Center;
-    for(const FVector& O:Obstacles())
+    if(!ActorHasTag(TEXT("GC.ReadyScene")))for(const FVector& O:Obstacles())
     {
         if(FVector::DistSquared2D(P,O)<FMath::Square(270.0))
         {
@@ -251,7 +251,7 @@ void AGArcadeGround::TickRallyRival(float Dt)
     if(bRivalDetour&&FVector::DistSquared2D(Old,RivalDetour)<FMath::Square(80.0))bRivalDetour=false;
     if(!bRivalDetour)
     {
-        for(const FVector& O:Obstacles())
+        if(!ActorHasTag(TEXT("GC.ReadyScene")))for(const FVector& O:Obstacles())
         {
             const FVector Prop=Center+O;
             const FVector Segment=FMath::ClosestPointOnSegment(Prop,Old,Goal);

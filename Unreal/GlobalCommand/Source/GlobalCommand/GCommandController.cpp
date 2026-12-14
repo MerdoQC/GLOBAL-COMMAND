@@ -1,5 +1,6 @@
 #include "GCommandController.h"
 #include "GArenaLandscape.h"
+#include "GReadyScene.h"
 #include "SGAetheriaMap.h"
 #include "GArcadeFlight.h"
 #include "GArcadeSea.h"
@@ -818,18 +819,21 @@ FReply AGCommandController::StartFlight()
 {
     if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Flight.Get())||IsValid(Sea.Get())||IsValid(Ground.Get())) return FReply::Handled();
-    const FVector Center(0,0,200000);
+    FVector Center(0,0,200000);
+    const FString Site=GCReadyScene::Find(GetWorld(),0,Center);
     Flight=GetWorld()->SpawnActor<AGArcadeFlight>(AGArcadeFlight::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Flight.Get())) {Notice=TEXT("Uçuş arenası başlatılamadı.");return FReply::Handled();}
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
-    if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
+    ActiveSite=Site;
+    if(!Site.IsEmpty())Flight->Tags.Add(TEXT("GC.ReadyScene"));
+    if(Site.IsEmpty())if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
     {
         FlightArena.Add(Landscape);
         Landscape->Build(0);
     }
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    if(Mesh)
+    if(Site.IsEmpty()&&Mesh)
     {
         auto AddBlock=[this,Mesh,Center,Base](FVector Offset,FVector Scale,FLinearColor Color=FLinearColor(0.32f,0.37f,0.32f))
         {
@@ -1046,18 +1050,21 @@ FReply AGCommandController::StartSea()
 {
     if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Sea.Get())||IsValid(Flight.Get())||IsValid(Ground.Get())) return FReply::Handled();
-    const FVector Center(0,0,300000);
+    FVector Center(0,0,300000);
+    const FString Site=GCReadyScene::Find(GetWorld(),1,Center);
     Sea=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Sea.Get())) {Notice=TEXT("Deniz arenası başlatılamadı.");return FReply::Handled();}
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
-    if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
+    ActiveSite=Site;
+    if(!Site.IsEmpty())Sea->Tags.Add(TEXT("GC.ReadyScene"));
+    if(Site.IsEmpty())if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
     {
         SeaArena.Add(Landscape);
         Landscape->Build(1);
     }
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    if(Mesh)
+    if(Site.IsEmpty()&&Mesh)
     {
         auto Block=[this,Mesh,Base,Center](FVector Offset,FVector Scale,FLinearColor Color)
         {
@@ -1271,18 +1278,21 @@ FReply AGCommandController::StartGround()
 {
     if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Ground.Get())||IsValid(Sea.Get())||IsValid(Flight.Get())) return FReply::Handled();
-    const FVector Center(0,0,400000);
+    FVector Center(0,0,400000);
+    const FString Site=GCReadyScene::Find(GetWorld(),2,Center);
     Ground=GetWorld()->SpawnActor<AGArcadeGround>(AGArcadeGround::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Ground.Get())) return FReply::Handled();
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
-    if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
+    ActiveSite=Site;
+    if(!Site.IsEmpty())Ground->Tags.Add(TEXT("GC.ReadyScene"));
+    if(Site.IsEmpty())if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
     {
         GroundArena.Add(Landscape);
         Landscape->Build(2);
     }
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    if(Mesh)
+    if(Site.IsEmpty()&&Mesh)
     {
         auto Block=[this,Mesh,Base,Center](FVector Offset,FVector Scale,FLinearColor Color)
         {
@@ -1811,6 +1821,30 @@ FReply AGCommandController::JoinScenario(EGMatchMode Mode,const FString& Rival)
     LaunchArena(Mode);
     if(!bManagedArena){ScenarioPlayer.End(Snapshot.Id);return FReply::Handled();}
     JoinedRival=Rival;
+    if(!ActiveSite.IsEmpty())
+    {
+        for(TActorIterator<AActor> FX(GetWorld());FX;++FX)
+        {
+            if(FX->ActorHasTag(TEXT("GC.ConflictFX"))&&FX->IsHidden())
+            {
+                ConflictEffects.Add(*FX);
+                FX->SetActorHiddenInGame(false);
+            }
+        }
+        for(TActorIterator<ATargetPoint> It(GetWorld());It;++It)
+        {
+            if(!It->ActorHasTag(TEXT("GC.Alert")))continue;
+            auto* Marker=GetWorld()->SpawnActor<AActor>(It->GetActorLocation(),FRotator::ZeroRotator);
+            if(!Marker)continue;
+            auto* Root=NewObject<USceneComponent>(Marker);
+            Marker->SetRootComponent(Root);
+            Root->RegisterComponent();
+            Marker->SetActorLocation(It->GetActorLocation());
+            GCReadyScene::Beacon(Marker,FVector::ZeroVector);
+            Alerts.Add(Marker);
+        }
+        if(Alerts.Num())GetWorld()->GetTimerManager().SetTimer(AlertTimer,this,&AGCommandController::PulseAlerts,.12f,true);
+    }
     ArenaMatch=MoveTemp(Joined);
     if(IsValid(Flight.Get()))Flight->StartDuel();
     return FReply::Handled();
@@ -1913,7 +1947,7 @@ FReply AGCommandController::LaunchArena(EGMatchMode Mode)
         [SNew(SBorder).BorderImage(&CommandSolidBrush).BorderBackgroundColor(FLinearColor(.03f,.06f,.10f,.94f)).Padding(14)
             [SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)).Text_Lambda([this](){
                 const auto& M=ArenaMatch.Get();
-                return FText::FromString(FString::Printf(TEXT("%s | %02d:%02d | Mavi %d : %d Kırmızı | Önizleme"),ArenaMatch.GetEntry()==EGMatchEntry::CampaignJoin?TEXT("SENARYO"):TEXT("ARENA"),M.Remaining/60,M.Remaining%60,M.Blue,M.Red));})]];
+                return FText::FromString(FString::Printf(TEXT("%s | %02d:%02d | Mavi %d : %d Kırmızı | %s"),ArenaMatch.GetEntry()==EGMatchEntry::CampaignJoin?TEXT("SENARYO"):TEXT("ARENA"),M.Remaining/60,M.Remaining%60,M.Blue,M.Red,ActiveSite.IsEmpty()?TEXT("Test alanı"):*ActiveSite));})]];
     GEngine->GameViewport->AddViewportWidgetContent(ArenaScoreHUD.ToSharedRef(),31);
     GetWorld()->GetTimerManager().SetTimer(ArenaClock,this,&AGCommandController::TickArenaClock,1.f,true);
     return FReply::Handled();
@@ -1960,8 +1994,22 @@ void AGCommandController::TickArenaClock()
     else if(IsValid(Ground.Get()))StopGround();
     else CloseArenaSession();
 }
+void AGCommandController::PulseAlerts()
+{
+    AlertStep=(AlertStep+1)%24;
+    for(auto& Alert:Alerts)if(IsValid(Alert.Get()))
+        if(auto* Light=Alert->FindComponentByClass<UPointLightComponent>())
+            Light->SetIntensity(2100.f*(1.f-FMath::Cos(AlertStep*PI/12.f)));
+}
+
 void AGCommandController::CloseArenaSession()
 {
+    if(GetWorld())GetWorld()->GetTimerManager().ClearTimer(AlertTimer);
+    for(auto& Alert:Alerts)if(IsValid(Alert.Get()))Alert->Destroy();
+    Alerts.Reset();
+    for(auto& FX:ConflictEffects)if(FX.IsValid())FX->SetActorHiddenInGame(true);
+    ConflictEffects.Reset();
+    ActiveSite.Reset();
     if(GetWorld())GetWorld()->GetTimerManager().ClearTimer(ArenaClock);
     if(ArenaScoreHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(ArenaScoreHUD.ToSharedRef());
     ArenaScoreHUD.Reset();

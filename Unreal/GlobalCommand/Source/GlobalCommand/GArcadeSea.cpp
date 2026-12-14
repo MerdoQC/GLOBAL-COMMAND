@@ -138,7 +138,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
             &&FVector::DistSquared2D(Center+Offset,OtherPos)<FVector::DistSquared2D(Old,OtherPos))
         {bTrafficOverlap=true;break;}
     }
-    if(Island||Quay||bTrafficOverlap)
+    if((!ActorHasTag(TEXT("GC.ReadyScene"))&&(Island||Quay))||bTrafficOverlap)
     {
         if(ImpactCooldown<=0.f&&FMath::Abs(Speed)>20.f)
         {
