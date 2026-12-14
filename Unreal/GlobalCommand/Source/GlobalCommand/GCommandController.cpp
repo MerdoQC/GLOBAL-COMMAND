@@ -875,7 +875,7 @@ FReply AGCommandController::StartFlight()
         }
     }
     // Seven physical arcade participants, indexed by the shared roster.
-    ArenaFlightBots.Reset();ArenaFlightBots.SetNum(7);
+    ArenaBots.Reset();ArenaBots.SetNum(7);
     ArenaBotDistance.Init(0.f,7);ArenaBotLastPosition.Init(Center,7);
     for(int32 I=0;I<7;++I)
     {
@@ -888,7 +888,7 @@ FReply AGCommandController::StartFlight()
         Demo->SetActorLocation(Initial);
         Demo->Tags.Add(FName(*FString::Printf(TEXT("GCArenaSlot%d"),I+1)));
         Demo->Tags.Add(I<3?FName(TEXT("GCBlueTeam")):FName(TEXT("GCRedTeam")));
-        ArenaFlightBots[I]=Demo;ArenaBotLastPosition[I]=Initial;
+        ArenaBots[I]=Demo;ArenaBotLastPosition[I]=Initial;
         FlightArena.Add(Demo);
     }
     // A separate fictional race opponent, hidden until a race is selected.
@@ -1097,13 +1097,19 @@ FReply AGCommandController::StartSea()
             Block(Dock+FVector(0,Side*300,-24),FVector(6,0.12,0.06),FLinearColor(0.15f,0.8f,0.3f));
         }
     }
-    for(int32 I=0;I<3;++I)
+    ArenaBots.Reset();ArenaBots.SetNum(7);
+    ArenaBotDistance.Init(0.f,7);ArenaBotLastPosition.Init(Center,7);
+    for(int32 I=0;I<7;++I)
     {
         auto* Demo=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
-        if(!Demo) continue;
-        Demo->SelectModel(I%2);
-        Demo->SetDemoRoute(float(I)*2.f*PI/3.f,1600.f+I*500.f);
-        SeaArena.Add(Demo);
+        if(!Demo)continue;
+        const float Phase=float(I)*2.f*PI/7.f;
+        const float Radius=1800.f+float(I%3)*500.f;
+        const FVector Initial=Center+FVector(FMath::Cos(Phase)*Radius,FMath::Sin(Phase)*Radius,0);
+        Demo->SetDemoRoute(Phase,Radius);Demo->SetActorLocation(Initial);
+        Demo->Tags.Add(FName(*FString::Printf(TEXT("GCArenaSlot%d"),I+1)));
+        Demo->Tags.Add(I<3?FName(TEXT("GCBlueTeam")):FName(TEXT("GCRedTeam")));
+        ArenaBots[I]=Demo;ArenaBotLastPosition[I]=Initial;SeaArena.Add(Demo);
     }
     auto* Rival=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
     if(Rival)
@@ -1295,6 +1301,20 @@ FReply AGCommandController::StartGround()
             Block(P+FVector(0,0,-56),FVector(7,7,0.06),FLinearColor(0.12f,0.40f,0.85f));
         for(const FVector& O:AGArcadeGround::Obstacles())
             Block(O+FVector(0,0,20),FVector(3.5,3.5,1.8),FLinearColor(0.5f,0.35f,0.16f));
+    }
+    ArenaBots.Reset();ArenaBots.SetNum(7);
+    ArenaBotDistance.Init(0.f,7);ArenaBotLastPosition.Init(Center,7);
+    for(int32 I=0;I<7;++I)
+    {
+        auto* Demo=GetWorld()->SpawnActor<AGArcadeGround>(AGArcadeGround::StaticClass(),Center,FRotator::ZeroRotator);
+        if(!Demo)continue;
+        const float Phase=float(I)*2.f*PI/7.f;
+        const float Radius=3600.f+float(I%3)*200.f;
+        const FVector Initial=Center+FVector(FMath::Cos(Phase)*Radius,FMath::Sin(Phase)*Radius,0);
+        Demo->SetDemoRoute(Phase,Radius);Demo->SetActorLocation(Initial);
+        Demo->Tags.Add(FName(*FString::Printf(TEXT("GCArenaSlot%d"),I+1)));
+        Demo->Tags.Add(I<3?FName(TEXT("GCBlueTeam")):FName(TEXT("GCRedTeam")));
+        ArenaBots[I]=Demo;ArenaBotLastPosition[I]=Initial;GroundArena.Add(Demo);
     }
     auto* Rival=GetWorld()->SpawnActor<AGArcadeGround>(AGArcadeGround::StaticClass(),Center,FRotator::ZeroRotator);
     if(Rival)
@@ -1629,7 +1649,7 @@ void AGCommandController::AdvanceFinance()
 void AGCommandController::ShowArenaMenu()
 {
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("ARENA | Oyun modları"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",30))];
-    Details->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Geliştirme önizlemesi: mevcut 3D eğitim arenaları ve 4v4 kadro altyapısı. Hava: 7 fiziksel rota botu, hareket puanı önizlemesi. Kara ve deniz: geçici simüle bot skorları. Takım davranışı henüz tamamlanmadı.")))];
+    Details->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Geliştirme önizlemesi: mevcut 3D eğitim arenaları ve 4v4 kadro altyapısı. Hava, kara ve deniz: 7 fiziksel rota botu ve hareket puanı önizlemesi. Takım davranışı henüz tamamlanmadı.")))];
     const TCHAR* Names[]={TEXT("AIR BATTLE | Hava"),TEXT("TANK BATTLE | Kara"),TEXT("NAVAL BATTLE | Deniz"),TEXT("INFANTRY BATTLE | Piyade (hazırlanıyor)")};
     for(int32 Row=0;Row<2;++Row)
     {
@@ -1656,7 +1676,7 @@ void AGCommandController::ShowArenaMenu()
             auto List=SNew(SVerticalBox);
             List->AddSlot().AutoHeight().Padding(4)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)).Text(FText::FromString(Team==0?TEXT("MAVİ TAKIM"):TEXT("KIRMIZI TAKIM"))).ColorAndOpacity(FSlateColor(Team==0?FLinearColor(.3f,.65f,1.f):FLinearColor(1.f,.35f,.35f)))];
             for(const auto& Slot:Roster)if(Slot.Team==Team)
-                List->AddSlot().AutoHeight().Padding(4)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%s | %s | %d puan"),*Slot.Name,Slot.bPlayer?TEXT("Oyuncu"):(ArenaMatch.Get().Mode==EGMatchMode::Air?TEXT("Rota botu"):TEXT("Simüle bot")),Slot.Points)))];
+                List->AddSlot().AutoHeight().Padding(4)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%s | %s | %d puan"),*Slot.Name,Slot.bPlayer?TEXT("Oyuncu"):TEXT("Rota botu"),Slot.Points)))];
             Columns->AddSlot().FillWidth(1).Padding(4)[List];
         }
         Details->AddSlot().AutoHeight()[Columns];
@@ -1701,29 +1721,20 @@ void AGCommandController::TickArenaClock()
         if(ArenaMatch.AddPoint(0))++ArenaPlayerPoints;
     }
     ArenaLastActivityScore=Activity;
-    // Air preview: award arcade activity points from actual moving participants.
-    // Other arena modes retain explicitly simulated roster scores until integrated.
-    if(IsValid(Flight.Get()))
+    // Route activity preview shared by all three physical arcade arenas.
+    for(int32 I=0;I<ArenaBots.Num();++I)
     {
-        for(int32 I=0;I<ArenaFlightBots.Num();++I)
+        auto* Bot=ArenaBots[I].Get();
+        if(!IsValid(Bot)||Bot->IsHidden())continue;
+        const FVector Now=Bot->GetActorLocation();
+        const float Travel=FVector::Dist(Now,ArenaBotLastPosition[I]);
+        ArenaBotLastPosition[I]=Now;
+        if(Travel>0.f&&Travel<2000.f)ArenaBotDistance[I]+=Travel;
+        if(ArenaBotDistance[I]>=5000.f)
         {
-            auto* Bot=ArenaFlightBots[I].Get();
-            if(!IsValid(Bot)||Bot->IsHidden())continue;
-            const FVector Now=Bot->GetActorLocation();
-            const float Travel=FVector::Dist(Now,ArenaBotLastPosition[I]);
-            ArenaBotLastPosition[I]=Now;
-            if(Travel>0.f&&Travel<2000.f)ArenaBotDistance[I]+=Travel;
-            if(ArenaBotDistance[I]>=5000.f)
-            {
-                ArenaBotDistance[I]-=5000.f;
-                ArenaMatch.AddPoint(I+1);
-            }
+            ArenaBotDistance[I]-=5000.f;
+            ArenaMatch.AddPoint(I+1);
         }
-    }
-    else
-    {
-        const int32 Elapsed=300-ArenaMatch.Get().Remaining;
-        if(Elapsed>0&&Elapsed%12==0)ArenaMatch.AddPoint(1+((Elapsed/12-1)%7));
     }
     ArenaMatch.Advance(1);
     if(ArenaMatch.GetStatus()!=EGMatchStatus::Finished)return;
@@ -1738,7 +1749,7 @@ void AGCommandController::CloseArenaSession()
     if(GetWorld())GetWorld()->GetTimerManager().ClearTimer(ArenaClock);
     if(ArenaScoreHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(ArenaScoreHUD.ToSharedRef());
     ArenaScoreHUD.Reset();
-    ArenaFlightBots.Reset();ArenaBotDistance.Reset();ArenaBotLastPosition.Reset();
+    ArenaBots.Reset();ArenaBotDistance.Reset();ArenaBotLastPosition.Reset();
     if(bManagedArena)ArenaMatch.Cancel();
     bManagedArena=false;
 }
