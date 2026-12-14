@@ -41,7 +41,9 @@ private:
     FString PendingCountry;
     void PickCountry(const FString& Code);
     TArray<FString> EventLog;
-    void RecordEvent(const FString& Message);
+    void RecordEvent(const FString& Message,const FString& A=FString(),const FString& B=FString(),const FString& C=FString());
+    TMap<FString,TArray<FString>> CountryNews;
+    void ShowCountryNews();
     bool bNewsView=false;
     void ShowNews();
     void ShowCountryProfile();
