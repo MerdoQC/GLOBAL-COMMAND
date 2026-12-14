@@ -29,3 +29,9 @@ build/
 *.slnx
 UpgradeLog.htm
 **/Backup/
+
+# Locally installed Fab packs; keep project maps and original assets visible.
+/Unreal/GlobalCommand/Content/FC_Coastal_Landscape/
+/Unreal/GlobalCommand/Content/NeonParallax/
+/Unreal/GlobalCommand/Content/RealisticDesertPack/
+/Unreal/GlobalCommand/Content/WaterPlane/
