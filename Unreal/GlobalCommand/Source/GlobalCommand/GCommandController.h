@@ -33,6 +33,9 @@ private:
     bool bManagedArena=false;
     int32 ArenaLastActivityScore=0;
     int32 ArenaPlayerPoints=0;
+    UPROPERTY() TArray<TObjectPtr<AGArcadeFlight>> ArenaFlightBots;
+    TArray<float> ArenaBotDistance;
+    TArray<FVector> ArenaBotLastPosition;
     FTimerHandle ArenaClock;
     TSharedPtr<SWidget> ArenaScoreHUD;
     void ShowArenaMenu();
