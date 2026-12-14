@@ -71,6 +71,14 @@ void AGArcadeGround::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(bRallyRival){TickRallyRival(FMath::Clamp(DeltaSeconds,0.f,0.05f));return;}
+    if(bDemoRoute)
+    {
+        const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
+        DemoPhase=FMath::Fmod(DemoPhase+Dt*.09f,2.f*PI);
+        SetActorLocation(Center+FVector(FMath::Cos(DemoPhase)*DemoRadius,FMath::Sin(DemoPhase)*DemoRadius,0));
+        SetActorRotation(FVector(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0).Rotation());
+        return;
+    }
     auto* PC=Cast<APlayerController>(GetController());
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
@@ -316,4 +324,9 @@ void AGArcadeGround::StartVariableChallenge(int32 Seed)
 {
     FRandomStream Random(Seed);
     if(Random.RandRange(0,1)==0){StartTrial();Remaining=Random.RandRange(65,100);ScenarioLabel=TEXT("Değişken sürüş parkuru");}else{StartDelivery();Remaining=Random.RandRange(90,135);ScenarioLabel=TEXT("Değişken teslimat");}
+}
+
+void AGArcadeGround::SetDemoRoute(float Phase,float Radius)
+{
+    bDemoRoute=true;DemoPhase=Phase;DemoRadius=FMath::Clamp(Radius,3400.f,4100.f);
 }
