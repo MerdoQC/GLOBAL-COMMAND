@@ -16,6 +16,7 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     void ResetVehicle();
+    void SetDemoRoute(float Phase,float Radius);
     void CycleCamera();
     static const TArray<FVector>& Obstacles();
     bool OnRoad() const;
@@ -74,6 +75,8 @@ private:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Wheels;
     FVector Center=FVector::ZeroVector;
     float Speed=0, Heading=0;
+    bool bDemoRoute=false;
+    float DemoPhase=0.f,DemoRadius=3400.f;
     float WheelSpin=0.f;
     float Integrity=1.f, ImpactCooldown=0.f;
     int32 Impacts=0, Model=0;
