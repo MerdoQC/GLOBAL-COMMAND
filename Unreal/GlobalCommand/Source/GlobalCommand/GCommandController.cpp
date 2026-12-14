@@ -1418,6 +1418,42 @@ void AGCommandController::AdvanceAidRequests()
         const FString A=Keys[RNG.RandRange(0,Keys.Num()-1)],B=Keys[RNG.RandRange(0,Keys.Num()-1)];
         if(A!=B&&A!=SelectedCode&&B!=SelectedCode){Diplomacy.AdjustTrust(A,B,-12);RecordEvent(CountryLabel(A)+TEXT(" ile ")+CountryLabel(B)+TEXT(" arasında kurgusal ticaret anlaşmazlığı çıktı."));}
     }
+    // Independent civilian relief decisions between non-player entities.
+    if(Player->Day%3==0)
+    {
+        for(const auto& Recipient:Keys)
+        {
+            if(Recipient==SelectedCode)continue;
+            bool bStress=false;
+            for(const auto& Other:Keys)if(Other!=Recipient&&Diplomacy.Get(Recipient,Other).Trust<40){bStress=true;break;}
+            if(!bStress)continue;
+            if(LastAidDay.Contains(Recipient)&&Player->Day-LastAidDay.FindRef(Recipient)<10)continue;
+            FString Donor;int32 Best=59;
+            for(const auto& Candidate:Keys)
+            {
+                if(Candidate==Recipient||Candidate==SelectedCode)continue;
+                const int32 Trust=Diplomacy.Get(Recipient,Candidate).Trust;
+                if(Trust>Best){Donor=Candidate;Best=Trust;}
+            }
+            if(Donor.IsEmpty())continue;
+            auto& From=Campaign.FindChecked(Donor);auto& To=Campaign.FindChecked(Recipient);
+            RecordEvent(CountryLabel(Recipient)+TEXT(" sivil ekonomik yardım için ")+CountryLabel(Donor)+TEXT(" ile görüştü."));
+            if(From.Treasury>=30000&&To.Treasury<=1000000000000000LL-5000)
+            {
+                From.Treasury-=5000;To.Treasury+=5000;
+                Diplomacy.AdjustTrust(Recipient,Donor,4);
+                RecordEvent(CountryLabel(Donor)+TEXT(" ekonomik yardım sağladı (+4 güven)."));
+            }
+            else
+            {
+                Diplomacy.AdjustTrust(Recipient,Donor,-2);
+                RecordEvent(CountryLabel(Donor)+TEXT(" yardım talebini reddetti (-2 güven)."));
+            }
+            // Record independent relief separately unless a player request is eligible.
+            if(Diplomacy.Get(Recipient,SelectedCode).Trust<60)LastAidDay.Add(Recipient,Player->Day);
+            break;
+        }
+    }
     for(const auto& K:Keys)
     {
         if(K==SelectedCode||AidRequests.Contains(K)||Diplomacy.Get(K,SelectedCode).Trust<60||AidRequests.Num()>=3)continue;
@@ -1434,9 +1470,9 @@ void AGCommandController::ResolveAid(const FString& Requester,int32 Choice)
     if(!AidRequests.Contains(Requester)||Requester==SelectedCode)return;
     auto* P=Campaign.Find(SelectedCode);auto* R=Campaign.Find(Requester);
     if(!P||!R||Choice<0||Choice>3)return;
-    if(Choice==0){if(P->Treasury<10000)return;P->Treasury-=10000;R->Treasury+=10000;}
-    if(Choice==1){if(P->Materials<50)return;P->Materials-=50;R->Materials+=50;}
-    if(Choice==2){if(P->ConsumerGoods<25)return;P->ConsumerGoods-=25;R->ConsumerGoods+=25;}
+    if(Choice==0){if(P->Treasury<10000||R->Treasury>1000000000000000LL-10000)return;P->Treasury-=10000;R->Treasury+=10000;}
+    if(Choice==1){if(P->Materials<50||R->Materials>1000000000000000LL-50)return;P->Materials-=50;R->Materials+=50;}
+    if(Choice==2){if(P->ConsumerGoods<25||R->ConsumerGoods>1000000000000000LL-25)return;P->ConsumerGoods-=25;R->ConsumerGoods+=25;}
     AidRequests.Remove(Requester);
     Diplomacy.AdjustTrust(SelectedCode,Requester,Choice==3?-5:8);
     RecordEvent(CountryLabel(Requester)+(Choice==3?TEXT(" yardım talebi reddedildi (-5 güven)."):TEXT(" yardım aldı (+8 güven).")));
