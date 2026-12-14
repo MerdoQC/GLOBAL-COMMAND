@@ -216,25 +216,21 @@ void AGCommandController::BeginPlay()
                             [ SNew(SScrollBox) + SScrollBox::Slot() [ SAssignNew(CountryList,SVerticalBox) ] ]
                             ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bArenaView=false; bNewsView=false; bSandboxView=false; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bArenaView=false; bNewsView=false; bSandboxView=false; bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bArenaView=false; bNewsView=false; bSandboxView=false; bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bArenaView=false; bNewsView=false; bSandboxView=false; bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bArenaView=false; bNewsView=false; bSandboxView=false; bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("News | Talepler: %d"),AidRequests.Num()));}).OnClicked_Lambda([this](){bSandboxView=false;bNewsView=true;bHangarView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bDiplomacyView=false;Refresh();return FReply::Handled();}) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("News | Talepler: %d"),AidRequests.Num()));}).OnClicked_Lambda([this](){bArenaView=false;bSandboxView=false;bNewsView=true;bHangarView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bDiplomacyView=false;Refresh();return FReply::Handled();}) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bArenaView=false; bNewsView=false; bSandboxView=false; bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartFlight)) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Deniz arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartSea)) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Kara arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartGround)) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(.12f,.36f,.48f,1)).Text(FText::FromString(TEXT("ARENA | 4v4"))).OnClicked_Lambda([this](){bSandboxView=false;bNewsView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bDiplomacyView=false;bHangarView=false;bArenaView=true;Refresh();return FReply::Handled();}) ]
                             + SVerticalBox::Slot().AutoHeight()
                             [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Aetheria | Sandbox"))).OnClicked_Lambda([this](){if(Campaign.Contains(SelectedCode)){bSandboxView=true;Refresh();}return FReply::Handled();}) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,10)
@@ -314,6 +310,7 @@ void AGCommandController::PickCountry(const FString& Code)
     if(!Campaign.Contains(Code))return;
     if(SelectedCode.IsEmpty()){PendingCountry=Code;bSandboxView=false;Refresh();return;}
     PartnerCode=Code;
+    bArenaView=false;
     bNewsView=false;
     bCountryPanelOpen=false;
     bSandboxView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bHangarView=false;bDiplomacyView=true;
@@ -452,6 +449,7 @@ void AGCommandController::Refresh()
         Details->AddSlot().AutoHeight().Padding(0,8)
         [ SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Kurgusal koalisyon | Üyeler: ") + FString::Join(Names,TEXT(", ")))) ];
     }
+    if(bArenaView){if(IsValid(Hangar.Get()))Hangar->SetPreviewVisible(false);ShowArenaMenu();return;}
     if(bNewsView){if(IsValid(Hangar.Get()))Hangar->SetPreviewVisible(false);ShowNews();return;}
     if (bHangarView) { ShowHangar(); return; }
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
@@ -588,6 +586,7 @@ FReply AGCommandController::AdvanceDay()
 
 void AGCommandController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    CloseArenaSession();
     if(SandboxInput.IsValid()&&FSlateApplication::IsInitialized())FSlateApplication::Get().UnregisterInputPreProcessor(SandboxInput);
     SandboxInput.Reset();SandboxConsole.Reset();
     if (CommandWidget.IsValid() && GEngine && GEngine->GameViewport)
@@ -994,6 +993,7 @@ FReply AGCommandController::StartFlight()
 }
 FReply AGCommandController::StopFlight()
 {
+    CloseArenaSession();
     if(FlightHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(FlightHUD.ToSharedRef());
     FlightHUD.Reset();
     UnPossess();
@@ -1207,6 +1207,7 @@ FReply AGCommandController::StartSea()
 }
 FReply AGCommandController::StopSea()
 {
+    CloseArenaSession();
     if(SeaHUD.IsValid()&&GEngine&&GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(SeaHUD.ToSharedRef());
     SeaHUD.Reset();
     UnPossess();
@@ -1370,6 +1371,7 @@ FReply AGCommandController::StartGround()
 }
 FReply AGCommandController::StopGround()
 {
+    CloseArenaSession();
     if(GroundHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(GroundHUD.ToSharedRef());
     GroundHUD.Reset();UnPossess();
     SetViewTarget(this);
@@ -1613,4 +1615,71 @@ void AGCommandController::AdvanceFinance()
             {Diplomacy.AdjustTrust(Borrower,Lender,2);RecordEvent(CountryLabel(Borrower)+TEXT(", ")+CountryLabel(Lender)+TEXT(" ülkesinden 20.000 kredi borç aldı."),Borrower,Lender);return;}
         }
     }
+}
+
+void AGCommandController::ShowArenaMenu()
+{
+    Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("ARENA | Oyun modları"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",30))];
+    Details->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Geliştirme önizlemesi: mevcut 3D eğitim arenaları ve 4v4 kadro altyapısı. Fiziksel takım botları ve ortak skor henüz bağlı değil.")))];
+    const TCHAR* Names[]={TEXT("AIR BATTLE | Hava"),TEXT("TANK BATTLE | Kara"),TEXT("NAVAL BATTLE | Deniz"),TEXT("INFANTRY BATTLE | Piyade (hazırlanıyor)")};
+    for(int32 Row=0;Row<2;++Row)
+    {
+        auto Cards=SNew(SHorizontalBox);
+        for(int32 Col=0;Col<2;++Col)
+        {
+            const int32 I=Row*2+Col;
+            Cards->AddSlot().FillWidth(1).Padding(4)
+            [SNew(SBorder).BorderImage(&CommandSolidBrush).BorderBackgroundColor(FLinearColor(.07f,.13f,.20f,1)).Padding(18)
+                [SNew(SVerticalBox)
+                    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Names[I])).Font(FCoreStyle::GetDefaultFontStyle("Bold",19))]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("4v4 kadro | Kurgusal arena")))]
+                    +SVerticalBox::Slot().AutoHeight()[SNew(SButton).Text(FText::FromString(I==3?TEXT("Henüz hazır değil"):TEXT("Arenayı aç"))).IsEnabled(I!=3).OnClicked_Lambda([this,I](){return LaunchArena(static_cast<EGMatchMode>(I));})]]];
+        }
+        Details->AddSlot().AutoHeight()[Cards];
+    }
+    Details->AddSlot().AutoHeight().Padding(4,12)[SNew(SButton).ContentPadding(12).Text(FText::FromString(TEXT("RANDOM BATTLE | Hazır 3 moddan rastgele seç"))).OnClicked_Lambda([this](){return LaunchArena(static_cast<EGMatchMode>(FMath::RandRange(0,2)));})];
+    if(ArenaMatch.GetStatus()==EGMatchStatus::Finished||ArenaMatch.GetStatus()==EGMatchStatus::Cancelled)
+    {
+        const auto& Last=ArenaMatch.Get();
+        Details->AddSlot().AutoHeight().Padding(4,12)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(FString::Printf(TEXT("Son oturum: %s | %d sn geçti | Skor entegrasyonu bekliyor"),ArenaMatch.GetStatus()==EGMatchStatus::Finished?TEXT("Süre tamamlandı"):TEXT("İptal edildi"),300-Last.Remaining)))];
+    }
+}
+FReply AGCommandController::LaunchArena(EGMatchMode Mode)
+{
+    if(!Campaign.Contains(SelectedCode)||!GetWorld()||!GEngine||!GEngine->GameViewport||IsValid(Flight.Get())||IsValid(Sea.Get())||IsValid(Ground.Get())||uint8(Mode)>uint8(EGMatchMode::Sea))return FReply::Handled();
+    if(!ArenaMatch.StartArena(Mode))return FReply::Handled();
+    if(Mode==EGMatchMode::Air)StartFlight();
+    else if(Mode==EGMatchMode::Ground)StartGround();
+    else StartSea();
+    if(!IsValid(Flight.Get())&&!IsValid(Ground.Get())&&!IsValid(Sea.Get()))
+    {ArenaMatch.Cancel();Notice=TEXT("Arena başlatılamadı.");Refresh();return FReply::Handled();}
+    bManagedArena=true;
+    SAssignNew(ArenaScoreHUD,SVerticalBox).Visibility(EVisibility::HitTestInvisible)
+        +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,16)
+        [SNew(SBorder).BorderImage(&CommandSolidBrush).BorderBackgroundColor(FLinearColor(.03f,.06f,.10f,.94f)).Padding(14)
+            [SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)).Text_Lambda([this](){
+                const auto& M=ArenaMatch.Get();
+                return FText::FromString(FString::Printf(TEXT("ARENA ÖNİZLEME | %02d:%02d | 4v4 kadro"),M.Remaining/60,M.Remaining%60));})]];
+    GEngine->GameViewport->AddViewportWidgetContent(ArenaScoreHUD.ToSharedRef(),31);
+    GetWorld()->GetTimerManager().SetTimer(ArenaClock,this,&AGCommandController::TickArenaClock,1.f,true);
+    return FReply::Handled();
+}
+void AGCommandController::TickArenaClock()
+{
+    if(!bManagedArena)return;
+    ArenaMatch.Advance(1);
+    if(ArenaMatch.GetStatus()!=EGMatchStatus::Finished)return;
+    Notice=TEXT("Arena önizleme süresi tamamlandı.");
+    if(IsValid(Flight.Get()))StopFlight();
+    else if(IsValid(Sea.Get()))StopSea();
+    else if(IsValid(Ground.Get()))StopGround();
+    else CloseArenaSession();
+}
+void AGCommandController::CloseArenaSession()
+{
+    if(GetWorld())GetWorld()->GetTimerManager().ClearTimer(ArenaClock);
+    if(ArenaScoreHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(ArenaScoreHUD.ToSharedRef());
+    ArenaScoreHUD.Reset();
+    if(bManagedArena)ArenaMatch.Cancel();
+    bManagedArena=false;
 }
