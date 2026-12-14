@@ -8,7 +8,7 @@
 namespace
 {
 FString SavePath(){return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("SaveGames"),TEXT("CivilCampaign.gcs"));}
-constexpr int32 Magic=0x47435331, Version=1;
+constexpr int32 Magic=0x47435331, Version=2;
 constexpr int64 Limit=1000000000000000LL;
 // Check the serialized FString length before allowing allocation.
 bool ReadShortString(FMemoryReader& Ar,FString& Out)
@@ -84,6 +84,14 @@ bool FGCivilSave::SaveTo(const FString& Path,const TMap<FString,FGCivilState>& S
         if(!Key.Split(TEXT("|"),&A,&B)||!Validated.Restore(States,A,B,Trust,Agreement==1))return false;
         Ar<<Key<<Trust<<Agreement;
     }
+    TArray<FString> DebtKeys;Diplomacy.DebtEntries().GetKeys(DebtKeys);DebtKeys.Sort();
+    int32 DebtCount=DebtKeys.Num();Ar<<DebtCount;
+    for(const auto& K:DebtKeys)
+    {
+        FString Key=K,A,B;int64 Amount=Diplomacy.DebtEntries().FindChecked(K);
+        if(!Key.Split(TEXT("|"),&A,&B)||!Validated.RestoreDebt(States,A,B,Amount))return false;
+        Ar<<Key<<Amount;
+    }
     Ar.Close();
     if(Ar.IsError()||Bytes.Num()>2*1024*1024) return false;
     const FString Temp=Path+TEXT(".tmp");
@@ -106,7 +114,7 @@ bool FGCivilSave::LoadFrom(const FString& Path,TMap<FString,FGCivilState>& State
     FMemoryReader Ar(Bytes,true);
     int32 M=0,V=0,Count=0; FString Selection;
     Ar<<M<<V<<Count;
-    if(Ar.IsError()||M!=Magic||V!=Version) return false;
+    if(Ar.IsError()||M!=Magic||(V!=1&&V!=Version)) return false;
     auto Next=FGCivilStrategy::CreateCampaign();
     if(Count!=Next.Num()) return false;
     if(!ReadShortString(Ar,Selection)||!Next.Contains(Selection)) return false;
@@ -139,6 +147,18 @@ bool FGCivilSave::LoadFrom(const FString& Path,TMap<FString,FGCivilState>& State
         if(!ReadShortString(Ar,Key))return false;
         Ar<<Trust<<Agreement;
         if(Ar.IsError()||Agreement>1||!Key.Split(TEXT("|"),&A,&B)||!NextDiplomacy.Restore(Next,A,B,Trust,Agreement==1)) return false;
+    }
+    if(V>=2)
+    {
+        int32 DebtCount=0;Ar<<DebtCount;
+        if(Ar.IsError()||DebtCount<0||DebtCount>Count*(Count-1))return false;
+        for(int32 I=0;I<DebtCount;++I)
+        {
+            FString K,A,B;int64 Amount=0;
+            if(!ReadShortString(Ar,K))return false;
+            Ar<<Amount;
+            if(Ar.IsError()||!K.Split(TEXT("|"),&A,&B)||!NextDiplomacy.RestoreDebt(Next,A,B,Amount))return false;
+        }
     }
     if(Ar.IsError()||Ar.Tell()!=Ar.TotalSize()) return false;
     States=MoveTemp(Next);Diplomacy=MoveTemp(NextDiplomacy);Selected=MoveTemp(Selection);
