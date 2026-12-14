@@ -47,6 +47,13 @@ private:
     bool bNewsView=false;
     void ShowNews();
     void ShowCountryProfile();
+    void ShowCountryTransactions();
+    void ShowDebtLedger(const FString& Country);
+    void ExecuteFinance(int32 Action);
+    void AdvanceFinance();
+    int32 CountryTransactionTab=0;
+    int32 FinanceAmount=10000;
+    TMap<FString,int32> LastFinanceDay;
     void AdvanceAidRequests();
     void ResolveAid(const FString& Requester,int32 Choice);
     TMap<FString,int32> AidRequests;
