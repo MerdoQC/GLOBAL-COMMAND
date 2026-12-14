@@ -39,6 +39,11 @@ private:
     FTimerHandle ArenaClock;
     TSharedPtr<SWidget> ArenaScoreHUD;
     void ShowArenaMenu();
+    bool bArenaVehicleSelection=false;
+    EGMatchMode PendingArenaMode=EGMatchMode::Air;
+    int32 PendingArenaVehicle=0;
+    FReply OpenArenaVehicleSelection(EGMatchMode Mode);
+    void ShowArenaVehicleSelection();
     FReply LaunchArena(EGMatchMode Mode);
     void TickArenaClock();
     void CloseArenaSession();
