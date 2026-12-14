@@ -42,6 +42,14 @@ private:
     void PickCountry(const FString& Code);
     TArray<FString> EventLog;
     void RecordEvent(const FString& Message);
+    bool bNewsView=false;
+    void ShowNews();
+    void ShowCountryProfile();
+    void AdvanceAidRequests();
+    void ResolveAid(const FString& Requester,int32 Choice);
+    TMap<FString,int32> AidRequests;
+    TMap<FString,int32> LastAidDay;
+    TMap<FString,int32> LastTradeTrustDay;
     void ApplyDiplomaticDecision(int32 Decision);
     FString CountryLabel(const FString& Code) const;
     FString Notice;
