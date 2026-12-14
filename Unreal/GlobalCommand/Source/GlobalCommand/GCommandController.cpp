@@ -185,17 +185,19 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().AutoHeight().Padding(0,8,0,12)
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("YÖNETİM"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)) ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bSandboxView=false; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bSandboxView=false; bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bSandboxView=false; bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bSandboxView=false; bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bSandboxView=false; bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bSandboxView=false; bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("News | Talepler: %d"),AidRequests.Num()));}).OnClicked_Lambda([this](){bSandboxView=false;bNewsView=true;bHangarView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bDiplomacyView=false;Refresh();return FReply::Handled();}) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
                             [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartFlight)) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,4)
@@ -307,6 +309,7 @@ void AGCommandController::PickCountry(const FString& Code)
     if(!Campaign.Contains(Code))return;
     if(SelectedCode.IsEmpty()){PendingCountry=Code;bSandboxView=false;Refresh();return;}
     PartnerCode=Code;
+    bNewsView=false;
     bCountryPanelOpen=false;
     bSandboxView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bHangarView=false;bDiplomacyView=true;
     Refresh();
@@ -364,9 +367,9 @@ void AGCommandController::ApplyDiplomaticDecision(int32 Decision)
         if(++Count>=3)break;
     }
     const int32 After=Diplomacy.Get(SelectedCode,PartnerCode).Trust;
-    if(Before>=25&&After<25)
+    if(Before>=40&&After<40)
         RecordEvent(Partner+TEXT(" ikili ticari ilişkileri askıya aldı."));
-    if(Before<25&&After>=25)
+    if(Before<40&&After>=40)
         RecordEvent(Partner+TEXT(" ticaret görüşmelerini yeniden açtı."));
     Notice=TEXT("Diplomatik olay günlüğü güncellendi.");
     Refresh();
@@ -418,6 +421,7 @@ void AGCommandController::Refresh()
         Details->AddSlot().AutoHeight().Padding(0,8)
         [ SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Kurgusal koalisyon | Üyeler: ") + FString::Join(Names,TEXT(", ")))) ];
     }
+    if(bNewsView){if(IsValid(Hangar.Get()))Hangar->SetPreviewVisible(false);ShowNews();return;}
     if (bHangarView) { ShowHangar(); return; }
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
     if (bWorldView && WorldGlobe.IsValid())
@@ -540,6 +544,7 @@ FReply AGCommandController::AdvanceDay()
         auto NextDiplomacy=Diplomacy;
         const auto Report=FGCivilAI::Advance(Next,NextDiplomacy,SelectedCode);
         Campaign=MoveTemp(Next);Diplomacy=MoveTemp(NextDiplomacy);
+        AdvanceAidRequests();
         RecordEvent(FString::Printf(TEXT("Dünya ekonomisi: %d ticaret, %d yeni anlaşma."),Report.Trades,Report.Agreements));
         Notice=FString::Printf(TEXT("Gün ilerledi | AI: %d yatırım, %d inşaat, %d ticaret, %d ilişki, %d anlaşma"),Report.Investments,Report.Builds,Report.Trades,Report.Relations,Report.Agreements);
     }
@@ -615,13 +620,13 @@ void AGCommandController::ShowTrade()
       }) ];
     Details->AddSlot().AutoHeight().Padding(0,8)
     [ SNew(SButton).Text(FText::FromString(TEXT("İşlemi onayla")))
-      .IsEnabled_Lambda([this](){const auto* B=Campaign.Find(bSell?PartnerCode:SelectedCode);const auto* S=Campaign.Find(bSell?SelectedCode:PartnerCode);return B&&S&&FGCivilStrategy::CanTrade(*B,*S,TradeResource,TradeQuantity,Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement);})
+      .IsEnabled_Lambda([this](){const auto* B=Campaign.Find(bSell?PartnerCode:SelectedCode);const auto* S=Campaign.Find(bSell?SelectedCode:PartnerCode);return B&&S&&B!=S&&Diplomacy.Get(SelectedCode,PartnerCode).Trust>=40&&FGCivilStrategy::CanTrade(*B,*S,TradeResource,TradeQuantity,Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement);})
       .OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::ExecuteTrade)) ];
 }
 
 FReply AGCommandController::ExecuteTrade()
 {
-    if(Diplomacy.Get(SelectedCode,PartnerCode).Trust<25)
+    if(Diplomacy.Get(SelectedCode,PartnerCode).Trust<40)
     {
         Notice=TEXT("Ticari ilişkiler askıda. Önce diplomatik görüşme gerekli.");
         RecordEvent(CountryLabel(PartnerCode)+TEXT(" ticaret talebini reddetti."));
@@ -629,7 +634,15 @@ FReply AGCommandController::ExecuteTrade()
     }
     auto* B=Campaign.Find(bSell?PartnerCode:SelectedCode);
     auto* S=Campaign.Find(bSell?SelectedCode:PartnerCode);
-    Notice=B&&S&&FGCivilStrategy::Trade(*B,*S,TradeResource,TradeQuantity,Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement)?TEXT("Ticaret tamamlandı."):TEXT("İşlem reddedildi.");
+    if(B&&S&&B!=S&&FGCivilStrategy::Trade(*B,*S,TradeResource,TradeQuantity,Diplomacy.Get(SelectedCode,PartnerCode).bTradeAgreement))
+    {
+        const int32 Day=Campaign.FindChecked(SelectedCode).Day;
+        const bool bBonus=LastTradeTrustDay.FindRef(PartnerCode)!=Day;
+        if(bBonus){Diplomacy.AdjustTrust(SelectedCode,PartnerCode,2);LastTradeTrustDay.Add(PartnerCode,Day);}
+        RecordEvent(CountryLabel(PartnerCode)+(bBonus?TEXT(" ile ticaret tamamlandı (+2 güven)."):TEXT(" ile ticaret tamamlandı.")));
+        Notice=bBonus?TEXT("Ticaret tamamlandı. İlişki +2."):TEXT("Ticaret tamamlandı. Günlük ilişki bonusu kullanıldı.");
+    }
+    else Notice=TEXT("İşlem reddedildi.");
     return FReply::Handled();
 }
 
@@ -642,8 +655,9 @@ void AGCommandController::ShowDiplomacy()
     Details->AddSlot().AutoHeight().Padding(0,8)
     [ SNew(SComboBox<TSharedPtr<FString>>).OptionsSource(&TradePartners)
       .OnGenerateWidget_Lambda([](TSharedPtr<FString> Item){return SNew(STextBlock).Text(FText::FromString(Item.IsValid()?*Item:FString()));})
-      .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item,ESelectInfo::Type){if(Item.IsValid()){FString Left,Right;if(Item->Split(TEXT(" | "),&Left,&Right))PartnerCode=Left;}})
+      .OnSelectionChanged_Lambda([this](TSharedPtr<FString> Item,ESelectInfo::Type){if(Item.IsValid()){FString Left,Right;if(Item->Split(TEXT(" | "),&Left,&Right)){PartnerCode=Left;Refresh();}}})
       [ SNew(STextBlock).Text_Lambda([this](){for(const auto& E:FGCivilStrategy::PlayableEntities())if(E.Code==PartnerCode)return FText::FromString(E.Name);return FText::FromString(TEXT("Ortak seç"));}) ] ];
+    ShowCountryProfile();
     Details->AddSlot().AutoHeight().Padding(0,8)
     [ SNew(STextBlock).Text_Lambda([this](){if(SelectedCode==PartnerCode)return FText::FromString(TEXT("Başka bir yönetim birimi seçin."));const auto R=Diplomacy.Get(SelectedCode,PartnerCode);return FText::FromString(FString::Printf(TEXT("Güven: %d / 100 | Ticaret anlaşması: %s"),R.Trust,R.bTradeAgreement?TEXT("Etkin"):TEXT("Yok")));}) ];
     Details->AddSlot().AutoHeight().Padding(0,6)
@@ -687,7 +701,7 @@ FReply AGCommandController::LoadCampaign()
     FString LoadedCode;
     if(FGCivilSave::Load(LoadedCampaign,LoadedDiplomacy,LoadedCode)&&(SelectedCode.IsEmpty()||SelectedCode==LoadedCode))
     {
-        Campaign=MoveTemp(LoadedCampaign);Diplomacy=MoveTemp(LoadedDiplomacy);SelectedCode=LoadedCode;PendingCountry.Reset();EventLog.Reset();RecordEvent(TEXT("Kayıt yüklendi."));
+        Campaign=MoveTemp(LoadedCampaign);Diplomacy=MoveTemp(LoadedDiplomacy);SelectedCode=LoadedCode;PendingCountry.Reset();EventLog.Reset();AidRequests.Reset();LastAidDay.Reset();LastTradeTrustDay.Reset();RecordEvent(TEXT("Kayıt yüklendi."));
         Notice=TEXT("Kayıt yüklendi.");
         RefreshCountryList();
         Refresh();
@@ -1357,4 +1371,90 @@ bool AGCommandController::OpenSandboxConsole()
     if(!SandboxConsole.IsValid())return false;
     FSlateApplication::Get().SetKeyboardFocus(SandboxConsole,EFocusCause::SetDirectly);
     return true;
+}
+
+void AGCommandController::ShowCountryProfile()
+{
+    const auto* P=Campaign.Find(PartnerCode);
+    if(!P)return;
+    Details->AddSlot().AutoHeight().Padding(0,14)[SNew(STextBlock).Text(FText::FromString(CountryLabel(PartnerCode)+TEXT(" | Ülke profili"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",24))];
+    Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Kurgusal oyun göstergeleri • gerçek ülke verileri değildir")))];
+    auto Bar=[this](const FString& Label,int32 Value,FLinearColor Color)
+    {
+        const int32 V=FMath::Clamp(Value,0,100);
+        Details->AddSlot().AutoHeight().Padding(0,5)
+        [SNew(SHorizontalBox)
+            +SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(190)[SNew(STextBlock).Text(FText::FromString(Label))]]
+            +SHorizontalBox::Slot().FillWidth(1).Padding(8,0)[SNew(SProgressBar).Percent(float(V)/100.f).FillColorAndOpacity(Color)]
+            +SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d%%"),V))) ]];
+    };
+    const FLinearColor Blue(.13f,.55f,.82f),Green(.19f,.72f,.45f),Red(.85f,.25f,.2f);
+    Bar(TEXT("Zenginlik"),int32(FMath::Clamp<int64>(P->Treasury/10000,0,100)),Blue);
+    Bar(TEXT("Hammadde"),int32(FMath::Clamp<int64>(P->Materials/20,0,100)),Blue);
+    Bar(TEXT("Maden kapasitesi"),P->Infrastructure,Blue);
+    Bar(TEXT("Tarım"),FMath::Clamp(P->Farms,0,20)*5,Blue);
+    Bar(TEXT("Teknoloji"),P->Education,Blue);
+    const int32 Trust=Diplomacy.Get(SelectedCode,PartnerCode).Trust;
+    if(SelectedCode!=PartnerCode)Bar(TEXT("Bizim ilişkimiz"),Trust,Trust>=40?Green:Red);
+    Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SButton).Text(FText::FromString(TEXT("Ticaret ekranına git"))).IsEnabled(SelectedCode!=PartnerCode&&Trust>=40).OnClicked_Lambda([this](){bNewsView=false;bDiplomacyView=false;bTradeView=true;Refresh();return FReply::Handled();})];
+    TArray<FString> Keys;Campaign.GetKeys(Keys);Keys.Remove(PartnerCode);
+    Keys.Sort([this](const FString& A,const FString& B){const int32 X=Diplomacy.Get(PartnerCode,A).Trust,Y=Diplomacy.Get(PartnerCode,B).Trust;return X==Y?A<B:X>Y;});
+    Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("En iyi 5 ilişki"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",18))];
+    for(int32 I=0;I<FMath::Min(5,Keys.Num());++I)Bar(CountryLabel(Keys[I]),Diplomacy.Get(PartnerCode,Keys[I]).Trust,Green);
+    Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("En düşük 5 ilişki"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",18))];
+    for(int32 I=0;I<FMath::Min(5,Keys.Num());++I){const FString& K=Keys[Keys.Num()-1-I];Bar(CountryLabel(K),Diplomacy.Get(PartnerCode,K).Trust,Red);}
+}
+void AGCommandController::AdvanceAidRequests()
+{
+    const auto* Player=Campaign.Find(SelectedCode);if(!Player)return;
+    TArray<FString> Expired;
+    for(const auto& R:AidRequests)if(Player->Day>R.Value+5)Expired.Add(R.Key);
+    for(const auto& K:Expired){AidRequests.Remove(K);Diplomacy.AdjustTrust(SelectedCode,K,-2);RecordEvent(CountryLabel(K)+TEXT(" yardım talebine yanıt alamadı."));}
+    TArray<FString> Keys;Campaign.GetKeys(Keys);Keys.Sort();
+    // Fictional economic stress and relations only; no real-world capabilities.
+    if(Keys.Num()>2&&Player->Day%3==0)
+    {
+        FRandomStream RNG(Player->Day*31);
+        const FString A=Keys[RNG.RandRange(0,Keys.Num()-1)],B=Keys[RNG.RandRange(0,Keys.Num()-1)];
+        if(A!=B&&A!=SelectedCode&&B!=SelectedCode){Diplomacy.AdjustTrust(A,B,-12);RecordEvent(CountryLabel(A)+TEXT(" ile ")+CountryLabel(B)+TEXT(" arasında kurgusal ticaret anlaşmazlığı çıktı."));}
+    }
+    for(const auto& K:Keys)
+    {
+        if(K==SelectedCode||AidRequests.Contains(K)||Diplomacy.Get(K,SelectedCode).Trust<60||AidRequests.Num()>=3)continue;
+        if(LastAidDay.Contains(K)&&Player->Day-LastAidDay.FindRef(K)<10)continue;
+        bool bTension=false;
+        for(const auto& E:Keys)if(E!=K&&E!=SelectedCode&&Diplomacy.Get(K,E).Trust<40){bTension=true;break;}
+        if(!bTension)continue;
+        AidRequests.Add(K,Player->Day);LastAidDay.Add(K,Player->Day);
+        RecordEvent(CountryLabel(K)+TEXT(" ekonomik gerilim nedeniyle sivil yardım talep etti."));
+    }
+}
+void AGCommandController::ResolveAid(const FString& Requester,int32 Choice)
+{
+    if(!AidRequests.Contains(Requester)||Requester==SelectedCode)return;
+    auto* P=Campaign.Find(SelectedCode);auto* R=Campaign.Find(Requester);
+    if(!P||!R||Choice<0||Choice>3)return;
+    if(Choice==0){if(P->Treasury<10000)return;P->Treasury-=10000;R->Treasury+=10000;}
+    if(Choice==1){if(P->Materials<50)return;P->Materials-=50;R->Materials+=50;}
+    if(Choice==2){if(P->ConsumerGoods<25)return;P->ConsumerGoods-=25;R->ConsumerGoods+=25;}
+    AidRequests.Remove(Requester);
+    Diplomacy.AdjustTrust(SelectedCode,Requester,Choice==3?-5:8);
+    RecordEvent(CountryLabel(Requester)+(Choice==3?TEXT(" yardım talebi reddedildi (-5 güven)."):TEXT(" yardım aldı (+8 güven).")));
+    Refresh();
+}
+void AGCommandController::ShowNews()
+{
+    Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("NEWS | Dünya gündemi"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",30))];
+    Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Kurgusal senaryo • Yardım talepleri 5 gün geçerlidir.")))];
+    for(const auto& R:AidRequests)
+    {
+        const FString K=R.Key;
+        Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(CountryLabel(K)+TEXT(" yardım talep ediyor"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",20))];
+        auto Row=SNew(SHorizontalBox);
+        const TCHAR* Labels[]={TEXT("10.000 kredi"),TEXT("50 hammadde"),TEXT("25 sivil ekipman"),TEXT("Reddet")};
+        for(int32 I=0;I<4;++I)Row->AddSlot().AutoWidth().Padding(0,0,6,0)[SNew(SButton).Text(FText::FromString(Labels[I])).IsEnabled_Lambda([this,I](){const auto* P=Campaign.Find(SelectedCode);return P&&(I==0?P->Treasury>=10000:I==1?P->Materials>=50:I==2?P->ConsumerGoods>=25:true);}).OnClicked_Lambda([this,K,I](){ResolveAid(K,I);return FReply::Handled();})];
+        Details->AddSlot().AutoHeight()[Row];
+    }
+    Details->AddSlot().AutoHeight().Padding(0,16)[SNew(STextBlock).Text(FText::FromString(TEXT("Son olaylar"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",21))];
+    for(const auto& E:EventLog)Details->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(E))];
 }
