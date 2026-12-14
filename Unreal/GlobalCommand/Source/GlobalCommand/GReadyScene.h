@@ -67,6 +67,26 @@ namespace GCReadyScene
                 return Site;
             }
         }
+        // A single authored sea-level marker also serves as the coastal flight origin.
+        // An explicitly placed Air marker always wins in the loop above.
+        if(Mode==0)
+        {
+            for(TActorIterator<ATargetPoint> It(World);It;++It)
+            {
+                if(!It->ActorHasTag(TEXT("GC.Coastal.Sea")))continue;
+                const FVector Water=It->GetActorLocation();
+                double Top=Water.Z;
+                for(int32 X=-2;X<=2;++X)for(int32 Y=-2;Y<=2;++Y)
+                {
+                    const FVector P=Water+FVector(X*2250,Y*2250,0);
+                    FHitResult Hit;
+                    if(World->LineTraceSingleByChannel(Hit,P+FVector(0,0,200000),P,ECC_Visibility))
+                        Top=FMath::Max(Top,double(Hit.ImpactPoint.Z));
+                }
+                Center=FVector(Water.X,Water.Y,Top+6000.);
+                return TEXT("Coastal");
+            }
+        }
         if(DesertOrigin(World,Mode,Center))return TEXT("Desert_H");
         return FString();
     }

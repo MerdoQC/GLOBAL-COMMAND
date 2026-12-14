@@ -21,6 +21,10 @@ def bind(site, mode):
     for actor in actors.get_all_level_actors():
         if actor != point and isinstance(actor, unreal.TargetPoint) and valid.intersection(map(str,actor.tags)):
             raise ValueError("Another loaded Target Point already owns this mode.")
+    if site == "Coastal" and mode in ("Air", "Sea"):
+        other = "Sea" if mode == "Air" else "Air"
+        if any(str(tag).endswith("."+other) for tag in point.tags if str(tag).startswith("GC.")):
+            raise ValueError("Use separate points for a custom flight altitude and sea level.")
     tag = "GC."+site+"."+mode
     with unreal.ScopedEditorTransaction("Bind Global Command scene"):
         point.modify()
@@ -75,6 +79,8 @@ def report():
         found = [tag for tag in tags if tag in choices]
         if len(found)==1:
             unreal.log(mode+" : "+found[0])
+        elif not found and mode == "Air" and tags.count("GC.Coastal.Sea") == 1:
+            unreal.log("Air : Coastal, derived from sea marker")
         elif not found and desert and mode != "Sea":
             unreal.log(mode+" : Desert_H automatic terrain probe on play")
         else:
