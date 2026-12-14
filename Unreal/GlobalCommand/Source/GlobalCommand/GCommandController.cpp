@@ -907,6 +907,7 @@ FReply AGCommandController::StartFlight()
         const float Phase=float(I)*2.f*PI/7.f;
         const float Radius=1800.f+float(I%3)*450.f;
         const FVector Initial=Center+FVector(FMath::Cos(Phase)*Radius,FMath::Sin(Phase)*Radius,350.f);
+        if(!Site.IsEmpty())Demo->Tags.Add(TEXT("GC.ReadyScene"));
         Demo->SetDemoRoute(Phase,Radius);
         Demo->SetActorLocation(Initial);
         Demo->Tags.Add(FName(*FString::Printf(TEXT("GCArenaSlot%d"),I+1)));
@@ -1137,6 +1138,7 @@ FReply AGCommandController::StartSea()
         const float Phase=float(I)*2.f*PI/7.f;
         const float Radius=1800.f+float(I%3)*500.f;
         const FVector Initial=Center+FVector(FMath::Cos(Phase)*Radius,FMath::Sin(Phase)*Radius,0);
+        if(!Site.IsEmpty())Demo->Tags.Add(TEXT("GC.ReadyScene"));
         Demo->SetDemoRoute(Phase,Radius);Demo->SetActorLocation(Initial);
         Demo->Tags.Add(FName(*FString::Printf(TEXT("GCArenaSlot%d"),I+1)));
         Demo->Tags.Add(I<3?FName(TEXT("GCBlueTeam")):FName(TEXT("GCRedTeam")));
@@ -1350,6 +1352,7 @@ FReply AGCommandController::StartGround()
         const float Phase=float(I)*2.f*PI/7.f;
         const float Radius=3600.f+float(I%3)*200.f;
         const FVector Initial=Center+FVector(FMath::Cos(Phase)*Radius,FMath::Sin(Phase)*Radius,0);
+        if(!Site.IsEmpty())Demo->Tags.Add(TEXT("GC.ReadyScene"));
         Demo->SetDemoRoute(Phase,Radius);Demo->SetActorLocation(Initial);
         Demo->Tags.Add(FName(*FString::Printf(TEXT("GCArenaSlot%d"),I+1)));
         Demo->Tags.Add(I<3?FName(TEXT("GCBlueTeam")):FName(TEXT("GCRedTeam")));
@@ -1821,30 +1824,6 @@ FReply AGCommandController::JoinScenario(EGMatchMode Mode,const FString& Rival)
     LaunchArena(Mode);
     if(!bManagedArena){ScenarioPlayer.End(Snapshot.Id);return FReply::Handled();}
     JoinedRival=Rival;
-    if(!ActiveSite.IsEmpty())
-    {
-        for(TActorIterator<AActor> FX(GetWorld());FX;++FX)
-        {
-            if(FX->ActorHasTag(TEXT("GC.ConflictFX"))&&FX->IsHidden())
-            {
-                ConflictEffects.Add(*FX);
-                FX->SetActorHiddenInGame(false);
-            }
-        }
-        for(TActorIterator<ATargetPoint> It(GetWorld());It;++It)
-        {
-            if(!It->ActorHasTag(TEXT("GC.Alert")))continue;
-            auto* Marker=GetWorld()->SpawnActor<AActor>(It->GetActorLocation(),FRotator::ZeroRotator);
-            if(!Marker)continue;
-            auto* Root=NewObject<USceneComponent>(Marker);
-            Marker->SetRootComponent(Root);
-            Root->RegisterComponent();
-            Marker->SetActorLocation(It->GetActorLocation());
-            GCReadyScene::Beacon(Marker,FVector::ZeroVector);
-            Alerts.Add(Marker);
-        }
-        if(Alerts.Num())GetWorld()->GetTimerManager().SetTimer(AlertTimer,this,&AGCommandController::PulseAlerts,.12f,true);
-    }
     ArenaMatch=MoveTemp(Joined);
     if(IsValid(Flight.Get()))Flight->StartDuel();
     return FReply::Handled();
@@ -1994,21 +1973,8 @@ void AGCommandController::TickArenaClock()
     else if(IsValid(Ground.Get()))StopGround();
     else CloseArenaSession();
 }
-void AGCommandController::PulseAlerts()
-{
-    AlertStep=(AlertStep+1)%24;
-    for(auto& Alert:Alerts)if(IsValid(Alert.Get()))
-        if(auto* Light=Alert->FindComponentByClass<UPointLightComponent>())
-            Light->SetIntensity(2100.f*(1.f-FMath::Cos(AlertStep*PI/12.f)));
-}
-
 void AGCommandController::CloseArenaSession()
 {
-    if(GetWorld())GetWorld()->GetTimerManager().ClearTimer(AlertTimer);
-    for(auto& Alert:Alerts)if(IsValid(Alert.Get()))Alert->Destroy();
-    Alerts.Reset();
-    for(auto& FX:ConflictEffects)if(FX.IsValid())FX->SetActorHiddenInGame(true);
-    ConflictEffects.Reset();
     ActiveSite.Reset();
     if(GetWorld())GetWorld()->GetTimerManager().ClearTimer(ArenaClock);
     if(ArenaScoreHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(ArenaScoreHUD.ToSharedRef());

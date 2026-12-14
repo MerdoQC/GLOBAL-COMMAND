@@ -1,5 +1,7 @@
 #include "GArcadeGround.h"
 #include "GVehicleVisual.h"
+#include "Engine/World.h"
+#include "CollisionQueryParams.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
 #include "GArenaFX.h"
@@ -86,16 +88,34 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(-CameraTarget).Rotation(),Dt);
     const float Drive=float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
     const float Turn=float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
-    const float Surface=OnRoad()?1.f:0.65f;
+    const bool bAuthored=ActorHasTag(TEXT("GC.ReadyScene"));
+    const float Surface=(bAuthored||OnRoad())?1.f:0.65f;
     const float Target=Integrity<=0.f||PC->IsInputKeyDown(EKeys::SpaceBar)?0.f:Drive*SpeedLimit()*(Drive<0?0.4f:1.f)*Surface;
-    Speed=FMath::FInterpTo(Speed,Target,Dt,2.f);
+    const bool bBraking=PC->IsInputKeyDown(EKeys::SpaceBar)||Drive*Speed<0.f;
+    Speed=FMath::FInterpConstantTo(Speed,Target,Dt,SpeedLimit()*(bBraking?2.4f:Drive==0.f?.45f:.85f));
     ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
     Heading=FMath::UnwindDegrees(Heading+Turn*Dt*85.f*FMath::Clamp(FMath::Abs(Speed)/100.f,0.f,1.f));
     const FRotator Facing(0,Heading,0);
     FVector P=GetActorLocation()-Center+Facing.Vector()*Speed*Dt;
     P.X=FMath::Clamp(P.X,-4500.0,4500.0); P.Y=FMath::Clamp(P.Y,-4500.0,4500.0); P.Z=0;
     const FVector Old=GetActorLocation()-Center;
-    if(!ActorHasTag(TEXT("GC.ReadyScene")))for(const FVector& O:Obstacles())
+    FRotator BodyRotation=Facing;
+    if(bAuthored)
+    {
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(GCGroundSurface),false,this);
+        const FVector Probe(Center.X+P.X,Center.Y+P.Y,GetActorLocation().Z);
+        FHitResult FloorHit;
+        const bool bFloor=GetWorld()->LineTraceSingleByChannel(FloorHit,Probe+FVector(0,0,35),
+            Probe-FVector(0,0,200),ECC_Visibility,Query);
+        if(bFloor && FloorHit.ImpactNormal.Z>.78 && FMath::Abs(FloorHit.ImpactPoint.Z+65.-Probe.Z)<50.)
+        {
+            P.Z=FloorHit.ImpactPoint.Z+65.-Center.Z;
+            const FVector N=FloorHit.ImpactNormal;
+            BodyRotation=FRotationMatrix::MakeFromZX(N,Facing.Vector()).Rotator();
+        }
+        else {P=Old;Speed=0.f;}
+    }
+    else for(const FVector& O:Obstacles())
     {
         if(FVector::DistSquared2D(P,O)<FMath::Square(270.0))
         {
@@ -109,14 +129,14 @@ void AGArcadeGround::Tick(float DeltaSeconds)
             P=Old;Speed=0.f;break;
         }
     }
-    SetActorLocation(Center+P);SetActorRotation(Facing);
+    SetActorLocation(Center+P);SetActorRotation(BodyRotation);
     Cargo->SetVisibility(!bImportedVisual&&(Model==1||bCargo));
     const bool WasActive=bActive;
     UpdateGroundMission(Dt,P);
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
     WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
-    GCWeather::Update(Camera,WeatherClock,2);
+    if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,2);
     EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
     GCArenaFX::Pulse(CosmeticPulse,EffectPhase,(OnRoad()?0.f:SpeedPercent()),FVector(-200,0,-50));
     // Keep the wheel spin on its local axle and apply steering only to front wheels.

@@ -3,7 +3,6 @@
 #include "Engine/TargetPoint.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
-#include "Components/PointLightComponent.h"
 
 // Only explicitly marked anchors in the loaded level can replace a practice field.
 namespace GCReadyScene
@@ -25,18 +24,5 @@ namespace GCReadyScene
             }
         }
         return FString();
-    }
-    inline void Beacon(AActor* Owner,FVector Offset)
-    {
-        auto* Light=NewObject<UPointLightComponent>(Owner);
-        Light->SetMobility(EComponentMobility::Movable);
-        Light->SetupAttachment(Owner->GetRootComponent());
-        Light->SetRelativeLocation(Offset);
-        Light->SetLightColor(FLinearColor(1.f,.095f,.015f));
-        Light->SetAttenuationRadius(1350.f);
-        Light->SetCastShadows(false);
-        Light->SetIntensity(0.f);
-        Light->ComponentTags.Add(TEXT("GC.Alert"));
-        Light->RegisterComponent();
     }
 }

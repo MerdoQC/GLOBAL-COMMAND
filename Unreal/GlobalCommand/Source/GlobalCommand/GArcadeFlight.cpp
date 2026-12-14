@@ -89,9 +89,9 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     Energy=FMath::Clamp(Energy+Dt*(Throttle>0.75f?-0.12f:0.08f),0.f,1.f);
     if(Energy<=0.01f) Throttle=FMath::Min(Throttle,0.75f);
     const float Turn=Axis(EKeys::D,EKeys::A);
-    Heading=FMath::UnwindDegrees(Heading+Turn*Dt*65.f);
-    Pitch=FMath::Clamp(Pitch+Axis(EKeys::Up,EKeys::Down)*Dt*50.f,-35.f,35.f);
     Bank=FMath::FInterpTo(Bank,Turn*30.f,Dt,5.f);
+    Heading=FMath::UnwindDegrees(Heading+(Bank/30.f)*Dt*65.f);
+    Pitch=FMath::Clamp(Pitch+Axis(EKeys::Up,EKeys::Down)*Dt*50.f,-35.f,35.f);
     const FRotator Rotation(Pitch,Heading,Bank);
     FVector Next=GetActorLocation()+Rotation.Vector()*FMath::Lerp(250.f,950.f,Throttle)*Dt;
     // Wrap the small abstract play field and constrain height.
@@ -130,7 +130,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(WasActive&&!bChallenge){UpdateRecords();GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));OnChallengeUpdated.ExecuteIfBound();}
     GCArenaAudio::UpdateLoop(EngineLoop,Throttle,bEngineLoopAvailable);
     WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
-    GCWeather::Update(Camera,WeatherClock,0);
+    if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,0);
     EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
     GCArenaFX::Pulse(CosmeticPulse,EffectPhase,Throttle,FVector(-230,0,0));
     SetActorLocation(New);

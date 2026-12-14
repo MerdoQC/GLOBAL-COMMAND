@@ -113,7 +113,9 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.65f,-0.35f,1.f);
     if(PC->IsInputKeyDown(EKeys::SpaceBar)) Throttle=0.f;
     ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
-    Speed=FMath::FInterpTo(Speed,Integrity>0.f?Throttle*SpeedLimit():0.f,Dt,1.5f);
+    const float DesiredSpeed=Integrity>0.f?Throttle*SpeedLimit():0.f;
+    const float Response=PC->IsInputKeyDown(EKeys::SpaceBar)?1.6f:(DesiredSpeed*Speed<0.f?.85f:.48f);
+    Speed=FMath::FInterpTo(Speed,DesiredSpeed,Dt,Response);
     const float Turn=Axis(EKeys::D,EKeys::A);
     Heading=FMath::UnwindDegrees(Heading+Turn*Dt*48.f*FMath::Clamp(FMath::Abs(Speed)/200.f,0.f,1.f));
     const FRotator Facing(0,Heading,0);
@@ -155,7 +157,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     UpdateWake();
     AnimateHull(Dt,Turn);
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
-    GCWeather::Update(Camera,WeatherClock,1);
+    if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,1);
     EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
     GCArenaFX::Pulse(CosmeticPulse,EffectPhase,SpeedPercent(),FVector(-350,0,-24));
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
@@ -181,7 +183,7 @@ void AGArcadeSea::AnimateHull(float Dt,float Turn)
 {
     WaveTime=FMath::Fmod(WaveTime+Dt,1000.f);
     const FVector LocalPos=GetActorLocation()-Center;
-    const auto Sky=FGArenaClimate::Sample(WeatherClock,1);
+    const auto Sky=FGArenaClimate::Sample(ActorHasTag(TEXT("GC.ReadyScene"))?0.f:WeatherClock,1);
     VisualRoot->SetRelativeLocation(FVector(0,0,Sky.Swell(WeatherClock,LocalPos.X,LocalPos.Y)));
     VisualRoot->SetRelativeRotation(FRotator(FMath::Sin(WaveTime*1.1f)*2.f,0,FMath::Cos(WaveTime*1.3f)*2.f-Turn*SpeedPercent()*5.f));
 }
