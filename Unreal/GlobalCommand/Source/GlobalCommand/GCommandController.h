@@ -31,6 +31,8 @@ private:
     FGMatchManager ArenaMatch;
     bool bArenaView=false;
     bool bManagedArena=false;
+    int32 ArenaLastActivityScore=0;
+    int32 ArenaPlayerPoints=0;
     FTimerHandle ArenaClock;
     TSharedPtr<SWidget> ArenaScoreHUD;
     void ShowArenaMenu();
