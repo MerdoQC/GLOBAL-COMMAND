@@ -34,8 +34,10 @@ private:
     TSharedPtr<SWidget> ReentryHUD;
     void ShowReentry();
     void ShowCampaignFront();
-    void ResolveCampaignFront();
-    FReply JoinScenario(EGMatchMode Mode);
+    FString JoinedRival;
+    void ResolveCampaignFront(const FString& OwnerCode,const FGCampaignFront& Front);
+    void AdvanceCampaignFronts(bool bDay);
+    FReply JoinScenario(EGMatchMode Mode,const FString& Rival);
     bool bArenaView=false;
     bool bManagedArena=false;
     int32 ArenaLastActivityScore=0;

@@ -8,7 +8,7 @@
 namespace
 {
 FString SavePath(){return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("SaveGames"),TEXT("CivilCampaign.gcs"));}
-constexpr int32 Magic=0x47435331, Version=3;
+constexpr int32 Magic=0x47435331, Version=4;
 constexpr int64 Limit=1000000000000000LL;
 // Check the serialized FString length before allowing allocation.
 bool ReadShortString(FMemoryReader& Ar,FString& Out)
@@ -68,9 +68,16 @@ bool FGCivilSave::SaveTo(const FString& Path,const TMap<FString,FGCivilState>& S
         FString Code=E.Code;
         Ar<<Code;
         StateFields(Ar,S);
-        auto& F=S.Front;
-        if(!F.Valid()||(!F.Rival.IsEmpty()&&(Code!=Selection||F.Rival==Code||!States.Contains(F.Rival))))return false;
-        Ar<<F.Rival<<F.Seconds<<F.Blue<<F.Red;
+        int32 FrontCount=S.Fronts.Num();
+        if(FrontCount>FGCivilState::MaxFronts)return false;
+        Ar<<FrontCount;
+        TSet<FString> Opponents;
+        for(auto& F:S.Fronts)
+        {
+            if(!F.Valid()||F.Rival==Code||!States.Contains(F.Rival)||Opponents.Contains(F.Rival))return false;
+            Opponents.Add(F.Rival);
+            Ar<<F.Rival<<F.Seconds<<F.Blue<<F.Red;
+        }
         int32 N=S.BuildQueue.Num(); Ar<<N;
         for(auto& J:S.BuildQueue){uint8 Farm=J.bFarm?1:0;Ar<<Farm<<J.DaysLeft;}
     }
@@ -130,12 +137,20 @@ bool FGCivilSave::LoadFrom(const FString& Path,TMap<FString,FGCivilState>& State
         if(Ar.IsError()||!S||Seen.Contains(Code)) return false;
         Seen.Add(Code);
         StateFields(Ar,*S);
-        if(V>=3)
+        int32 FrontCount=V==3?1:0;
+        if(V>=4)Ar<<FrontCount;
+        if(Ar.IsError()||FrontCount<0||FrontCount>FGCivilState::MaxFronts)return false;
+        TSet<FString> Opponents;
+        for(int32 J=0;J<FrontCount;++J)
         {
-            auto& F=S->Front;
+            FGCampaignFront F;
             if(!ReadShortString(Ar,F.Rival))return false;
             Ar<<F.Seconds<<F.Blue<<F.Red;
-            if(Ar.IsError()||!F.Valid()||(!F.Rival.IsEmpty()&&(Code!=Selection||F.Rival==Code||!Next.Contains(F.Rival))))return false;
+            if(Ar.IsError()||!F.Valid())return false;
+            if(V==3&&F.Rival.IsEmpty())continue;
+            if((V==3&&Code!=Selection)||F.Rival==Code||!Next.Contains(F.Rival)||Opponents.Contains(F.Rival))return false;
+            Opponents.Add(F.Rival);
+            S->Fronts.Add(F);
         }
         int32 N=0;Ar<<N;
         if(Ar.IsError()||N<0||N>5) return false;

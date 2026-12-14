@@ -108,9 +108,12 @@ int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRec
     ++Layer;
     for (const auto& Ring : Borders())
     {
-        const bool bSelected=Ring.Code==SelectedCountry;
-        const FLinearColor BorderColor=bSelected?FLinearColor(1.f,0.79f,0.25f,1):FLinearColor(0.69f,0.75f,0.57f,1);
-        const float Width=bSelected?2.6f:1.15f;
+        const FString Entity=FGCivilStrategy::ResolveEntity(Ring.Code);
+        const bool bSelected=Entity==SelectedCountry;
+        const bool bPlayer=PlayerFronts.Contains(Entity), bOther=OtherFronts.Contains(Entity);
+        const FLinearColor BorderColor=bSelected?FLinearColor(1,.79f,.25f,1):
+            bPlayer?FLinearColor(1,.16f,.05f,1):bOther?FLinearColor(.16f,.8f,1,1):FLinearColor(.69f,.75f,.57f,1);
+        const float Width=bSelected||bPlayer||bOther?2.6f:1.15f;
         TArray<FVector2D> Segment;
         for (const FIntPoint& Point : Ring.Points)
         {
@@ -135,8 +138,10 @@ int32 SGWorldGlobe::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRec
         if(!ProjectMarker(M,Yaw,Pitch,Center,R,Position)) continue;
         const FString Code=FGCivilStrategy::ResolveEntity(M.Code);
         const bool Selected=Code==SelectedCountry;
-        const FLinearColor Color=Selected?FLinearColor(1,0.79f,0.25f,1):Code.Len()==3?FLinearColor(0.34f,0.75f,0.80f,1):FLinearColor(0.9f,0.9f,0.8f,1);
-        const double Half=Selected?6:4;
+        const bool bPlayer=PlayerFronts.Contains(Code), bOther=OtherFronts.Contains(Code);
+        const FLinearColor Color=Selected?FLinearColor(1,.79f,.25f,1):bPlayer?FLinearColor(1,.16f,.05f,1):
+            bOther?FLinearColor(.16f,.8f,1,1):Code.Len()==3?FLinearColor(.34f,.75f,.80f,1):FLinearColor(.9f,.9f,.8f,1);
+        const double Half=Selected||bPlayer||bOther?6:4;
         TArray<FVector2D> Diamond={Position+FVector2D(0,-Half),Position+FVector2D(Half,0),Position+FVector2D(0,Half),Position+FVector2D(-Half,0),Position+FVector2D(0,-Half)};
         Line(Diamond,Color,2);
     }

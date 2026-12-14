@@ -31,14 +31,18 @@ struct FGCampaignFront
         Blue=12+Day%7;
         Red=12+(Day%7+3)%7;
     }
-    void SimulateDay(int32 Day)
+    void SimulateSeconds(int32 Day,int32 Elapsed)
     {
-        if(!Active())return;
-        const int32 Duration=FMath::Min(60,Seconds);
-        Blue=FMath::Min(100000,Blue+(6+Day%5)*Duration/60);
-        Red=FMath::Min(100000,Red+(6+(Day%5+2)%5)*Duration/60);
-        Seconds-=Duration;
+        const int32 Duration=FMath::Min(Seconds,Elapsed);
+        for(int32 I=0;I<Duration;++I)
+        {
+            const int32 Tick=Seconds%60;
+            if(Tick*(6+Day%5)/60!=(Tick+1)*(6+Day%5)/60)Blue=FMath::Min(100000,Blue+1);
+            if(Tick*(6+(Day%5+2)%5)/60!=(Tick+1)*(6+(Day%5+2)%5)/60)Red=FMath::Min(100000,Red+1);
+            --Seconds;
+        }
     }
+    void SimulateDay(int32 Day){SimulateSeconds(Day,60);}
     // Authored game presets, independent of real inventories.
     static bool Coastal(const FString& Code)
     {
@@ -65,7 +69,21 @@ struct FGCivilState
     int32 IncomeBonus=0, FoodBonus=0, MaterialsBonus=0, GoodsBonus=0;
     TArray<FGCivilBuildJob> BuildQueue;
     int32 Day = 1, Education = 0, Infrastructure = 0, Development = 0;
-    FGCampaignFront Front;
+    TArray<FGCampaignFront> Fronts;
+    static constexpr int32 MaxFronts=8;
+    bool HasFront(const FString& Rival) const
+    {
+        for(const auto& F:Fronts)if(F.Active()&&F.Rival==Rival)return true;
+        return false;
+    }
+    bool OpenFront(const FString& Rival)
+    {
+        if(Rival.IsEmpty()||HasFront(Rival))return false;
+        Fronts.RemoveAll([](const FGCampaignFront& F){return !F.Active();});
+        if(Fronts.Num()>=MaxFronts)return false;
+        Fronts.AddDefaulted_GetRef().Open(Rival,Day);
+        return true;
+    }
 };
 class GLOBALCOMMAND_API FGCivilStrategy
 {
