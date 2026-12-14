@@ -329,7 +329,7 @@ void AGCommandController::ApplyDiplomaticDecision(int32 Decision)
     if(!State||SelectedCode==PartnerCode||!Campaign.Contains(PartnerCode)||Decision<0||Decision>2)return;
     const int32 Before=Diplomacy.Get(SelectedCode,PartnerCode).Trust;
     const FString Partner=CountryLabel(PartnerCode);
-    const FString Player=CountryLabel(SelectedCode);
+    const FString SelectedCountryName=CountryLabel(SelectedCode);
     if(Decision==0)
     {
         if(!Diplomacy.Improve(Campaign,SelectedCode,PartnerCode)){Notice=TEXT("İşbirliği işlemi reddedildi.");return;}
@@ -339,7 +339,7 @@ void AGCommandController::ApplyDiplomaticDecision(int32 Decision)
     {
         if(Before<=0){Notice=TEXT("İlişki zaten en düşük seviyede.");return;}
         Diplomacy.AdjustTrust(SelectedCode,PartnerCode,-15);
-        RecordEvent(Player+TEXT(" diplomatik protesto yayınladı. ")+Partner+TEXT(" karşı açıklama yaptı."),SelectedCode,PartnerCode);
+        RecordEvent(SelectedCountryName+TEXT(" diplomatik protesto yayınladı. ")+Partner+TEXT(" karşı açıklama yaptı."),SelectedCode,PartnerCode);
     }
     else
     {
@@ -1511,20 +1511,20 @@ void AGCommandController::ShowCountryProfile()
 }
 void AGCommandController::AdvanceAidRequests()
 {
-    const auto* Player=Campaign.Find(SelectedCode);if(!Player)return;
+    const auto* SelectedCountryState=Campaign.Find(SelectedCode);if(!SelectedCountryState)return;
     TArray<FString> Expired;
-    for(const auto& R:AidRequests)if(Player->Day>R.Value+5)Expired.Add(R.Key);
+    for(const auto& R:AidRequests)if(SelectedCountryState->Day>R.Value+5)Expired.Add(R.Key);
     for(const auto& K:Expired){AidRequests.Remove(K);Diplomacy.AdjustTrust(SelectedCode,K,-2);RecordEvent(CountryLabel(K)+TEXT(" yardım talebine yanıt alamadı."),K,SelectedCode);}
     TArray<FString> Keys;Campaign.GetKeys(Keys);Keys.Sort();
     // Fictional economic stress and relations only; no real-world capabilities.
-    if(Keys.Num()>2&&Player->Day%3==0)
+    if(Keys.Num()>2&&SelectedCountryState->Day%3==0)
     {
-        FRandomStream RNG(Player->Day*31);
+        FRandomStream RNG(SelectedCountryState->Day*31);
         const FString A=Keys[RNG.RandRange(0,Keys.Num()-1)],B=Keys[RNG.RandRange(0,Keys.Num()-1)];
         if(A!=B&&A!=SelectedCode&&B!=SelectedCode){Diplomacy.AdjustTrust(A,B,-12);RecordEvent(CountryLabel(A)+TEXT(" ile ")+CountryLabel(B)+TEXT(" arasında kurgusal ticaret anlaşmazlığı çıktı."),A,B);}
     }
     // Independent civilian relief decisions between non-player entities.
-    if(Player->Day%3==0)
+    if(SelectedCountryState->Day%3==0)
     {
         for(const auto& Recipient:Keys)
         {
@@ -1532,7 +1532,7 @@ void AGCommandController::AdvanceAidRequests()
             bool bStress=false;
             for(const auto& Other:Keys)if(Other!=Recipient&&Diplomacy.Get(Recipient,Other).Trust<40){bStress=true;break;}
             if(!bStress)continue;
-            if(LastAidDay.Contains(Recipient)&&Player->Day-LastAidDay.FindRef(Recipient)<10)continue;
+            if(LastAidDay.Contains(Recipient)&&SelectedCountryState->Day-LastAidDay.FindRef(Recipient)<10)continue;
             FString Donor;int32 Best=59;
             for(const auto& Candidate:Keys)
             {
@@ -1555,18 +1555,18 @@ void AGCommandController::AdvanceAidRequests()
                 RecordEvent(CountryLabel(Donor)+TEXT(", ")+CountryLabel(Recipient)+TEXT(" ülkesinin yardım talebini reddetti (-2 güven)."),Recipient,Donor);
             }
             // Record independent relief separately unless a player request is eligible.
-            if(Diplomacy.Get(Recipient,SelectedCode).Trust<60)LastAidDay.Add(Recipient,Player->Day);
+            if(Diplomacy.Get(Recipient,SelectedCode).Trust<60)LastAidDay.Add(Recipient,SelectedCountryState->Day);
             break;
         }
     }
     for(const auto& K:Keys)
     {
         if(K==SelectedCode||AidRequests.Contains(K)||Diplomacy.Get(K,SelectedCode).Trust<60||AidRequests.Num()>=3)continue;
-        if(LastAidDay.Contains(K)&&Player->Day-LastAidDay.FindRef(K)<10)continue;
+        if(LastAidDay.Contains(K)&&SelectedCountryState->Day-LastAidDay.FindRef(K)<10)continue;
         bool bTension=false;
         for(const auto& E:Keys)if(E!=K&&E!=SelectedCode&&Diplomacy.Get(K,E).Trust<40){bTension=true;break;}
         if(!bTension)continue;
-        AidRequests.Add(K,Player->Day);LastAidDay.Add(K,Player->Day);
+        AidRequests.Add(K,SelectedCountryState->Day);LastAidDay.Add(K,SelectedCountryState->Day);
         RecordEvent(CountryLabel(K)+TEXT(", ")+CountryLabel(SelectedCode)+TEXT(" ülkesinden ekonomik yardım talep etti."),K,SelectedCode);
     }
 }
@@ -1656,7 +1656,7 @@ void AGCommandController::ExecuteFinance(int32 Action)
     if(!P||!Other||P==Other||Action<0||Action>4)return;
     const int64 Amount=FinanceAmount;
     const int32 Trust=Diplomacy.Get(SelectedCode,PartnerCode).Trust;
-    const FString Target=CountryLabel(PartnerCode),Player=CountryLabel(SelectedCode);
+    const FString Target=CountryLabel(PartnerCode),SelectedCountryName=CountryLabel(SelectedCode);
     bool OK=false;
     if(Action==4)OK=Diplomacy.Repay(Campaign,SelectedCode,PartnerCode,Amount);
     else if(Action==0&&Trust>=60&&Other->Treasury>=Amount*2)OK=Diplomacy.Transfer(Campaign,PartnerCode,SelectedCode,Amount,true);
@@ -1664,14 +1664,14 @@ void AGCommandController::ExecuteFinance(int32 Action)
     else if(Action==2&&Trust>=40&&Other->Treasury<Amount*4)OK=Diplomacy.Transfer(Campaign,SelectedCode,PartnerCode,Amount,true);
     else if(Action==3)OK=Diplomacy.Transfer(Campaign,SelectedCode,PartnerCode,Amount,false);
     const TCHAR* Labels[]={TEXT("borç alma"),TEXT("hibe"),TEXT("borç verme"),TEXT("yardım"),TEXT("geri ödeme")};
-    Notice=Player+TEXT(" / ")+Target+TEXT(" | ")+Labels[Action]+TEXT(" | ")+FText::AsNumber(Amount).ToString()+(OK?TEXT(" kredi: tamamlandı."):TEXT(" kredi: reddedildi veya bakiye yetersiz."));
+    Notice=SelectedCountryName+TEXT(" / ")+Target+TEXT(" | ")+Labels[Action]+TEXT(" | ")+FText::AsNumber(Amount).ToString()+(OK?TEXT(" kredi: tamamlandı."):TEXT(" kredi: reddedildi veya bakiye yetersiz."));
     if(OK&&LastFinanceDay.FindRef(PartnerCode)!=P->Day)
     {Diplomacy.AdjustTrust(SelectedCode,PartnerCode,Action==3?5:2);LastFinanceDay.Add(PartnerCode,P->Day);}
     RecordEvent(Notice,SelectedCode,PartnerCode);Refresh();
 }
 void AGCommandController::AdvanceFinance()
 {
-    const auto* Player=Campaign.Find(SelectedCode);if(!Player||Player->Day%7!=0)return;
+    const auto* SelectedCountryState=Campaign.Find(SelectedCode);if(!SelectedCountryState||SelectedCountryState->Day%7!=0)return;
     TArray<FString> Keys;Campaign.GetKeys(Keys);Keys.Sort();
     for(const auto& Borrower:Keys)
     {
@@ -1746,15 +1746,15 @@ void AGCommandController::ResolveCampaignFront(const FString& OwnerCode,const FG
 
 void AGCommandController::ShowCampaignFront()
 {
-    const auto* Player=Campaign.Find(SelectedCode);
-    if(!Player)return;
+    const auto* SelectedCountryState=Campaign.Find(SelectedCode);
+    if(!SelectedCountryState)return;
     auto Line=[this](const FString& Label){
         Details->AddSlot().AutoHeight().Padding(4,5)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Label))];
     };
     int32 Count=0;
-    for(const auto& F:Player->Fronts)if(F.Active())++Count;
+    for(const auto& F:SelectedCountryState->Fronts)if(F.Active())++Count;
     Line(FString::Printf(TEXT("CEPHELER  •  %d / %d   |   Sarı: ülken   Kırmızı: rakip   Mavi: diğer cepheler"),Count,FGCivilState::MaxFronts));
-    if(PartnerCode!=SelectedCode&&Campaign.Contains(PartnerCode)&&!Player->HasFront(PartnerCode)&&Count<FGCivilState::MaxFronts)
+    if(PartnerCode!=SelectedCode&&Campaign.Contains(PartnerCode)&&!SelectedCountryState->HasFront(PartnerCode)&&Count<FGCivilState::MaxFronts)
     {
         const FString Target=PartnerCode;
         Details->AddSlot().AutoHeight().Padding(4,6)
@@ -1772,7 +1772,7 @@ void AGCommandController::ShowCampaignFront()
     }
     else if(Count<FGCivilState::MaxFronts)Line(TEXT("Yeni cephe için haritadan başka bir ülke seç."));
     Line(TEXT("Bir gün 60 saniye ilerletir. Zafer +1500, beraberlik +500 kredi."));
-    for(const auto& F:Player->Fronts)
+    for(const auto& F:SelectedCountryState->Fronts)
     {
         Line(FString::Printf(TEXT("%s  |  %s  %d : %d  %s  •  %02d:%02d"),
             F.Active()?TEXT("SAVAŞA DAHİL OL"):TEXT("SONUÇ"),*CountryLabel(SelectedCode),F.Blue,F.Red,
@@ -1986,8 +1986,8 @@ void AGCommandController::CloseArenaSession()
     ScenarioPlayer.End(ArenaMatch.Get().Id);
     if(bManagedArena&&ArenaMatch.GetEntry()==EGMatchEntry::CampaignJoin)
     {
-        auto* Player=Campaign.Find(SelectedCode);
-        if(Player)for(auto& F:Player->Fronts)
+        auto* SelectedCountryState=Campaign.Find(SelectedCode);
+        if(SelectedCountryState)for(auto& F:SelectedCountryState->Fronts)
         {
             if(!F.Active()||F.Rival!=JoinedRival)continue;
             const auto& M=ArenaMatch.Get();
