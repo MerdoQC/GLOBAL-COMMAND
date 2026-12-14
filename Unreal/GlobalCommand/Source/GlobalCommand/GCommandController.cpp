@@ -1620,7 +1620,7 @@ void AGCommandController::AdvanceFinance()
 void AGCommandController::ShowArenaMenu()
 {
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("ARENA | Oyun modları"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",30))];
-    Details->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Geliştirme önizlemesi: mevcut 3D eğitim arenaları ve 4v4 kadro altyapısı. Fiziksel takım botları ve ortak skor henüz bağlı değil.")))];
+    Details->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(TEXT("Geliştirme önizlemesi: mevcut 3D eğitim arenaları ve 4v4 kadro altyapısı. Skor önizlemesi: oyuncu puanı mevcut arcade görevlerinden, bot puanları geçici simülasyondan gelir. Fiziksel takım botları henüz bağlı değil.")))];
     const TCHAR* Names[]={TEXT("AIR BATTLE | Hava"),TEXT("TANK BATTLE | Kara"),TEXT("NAVAL BATTLE | Deniz"),TEXT("INFANTRY BATTLE | Piyade (hazırlanıyor)")};
     for(int32 Row=0;Row<2;++Row)
     {
@@ -1638,10 +1638,24 @@ void AGCommandController::ShowArenaMenu()
         Details->AddSlot().AutoHeight()[Cards];
     }
     Details->AddSlot().AutoHeight().Padding(4,12)[SNew(SButton).ContentPadding(12).Text(FText::FromString(TEXT("RANDOM BATTLE | Hazır 3 moddan rastgele seç"))).OnClicked_Lambda([this](){return LaunchArena(static_cast<EGMatchMode>(FMath::RandRange(0,2)));})];
+    const auto& Roster=ArenaMatch.Get().Slots;
+    if(Roster.Num()==8)
+    {
+        auto Columns=SNew(SHorizontalBox);
+        for(int32 Team=0;Team<2;++Team)
+        {
+            auto List=SNew(SVerticalBox);
+            List->AddSlot().AutoHeight().Padding(4)[SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)).Text(FText::FromString(Team==0?TEXT("MAVİ TAKIM"):TEXT("KIRMIZI TAKIM"))).ColorAndOpacity(FSlateColor(Team==0?FLinearColor(.3f,.65f,1.f):FLinearColor(1.f,.35f,.35f)))];
+            for(const auto& Slot:Roster)if(Slot.Team==Team)
+                List->AddSlot().AutoHeight().Padding(4)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%s | %s | %d puan"),*Slot.Name,Slot.bPlayer?TEXT("Oyuncu"):TEXT("Simüle bot"),Slot.Points)))];
+            Columns->AddSlot().FillWidth(1).Padding(4)[List];
+        }
+        Details->AddSlot().AutoHeight()[Columns];
+    }
     if(ArenaMatch.GetStatus()==EGMatchStatus::Finished||ArenaMatch.GetStatus()==EGMatchStatus::Cancelled)
     {
         const auto& Last=ArenaMatch.Get();
-        Details->AddSlot().AutoHeight().Padding(4,12)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(FString::Printf(TEXT("Son oturum: %s | %d sn geçti | Skor entegrasyonu bekliyor"),ArenaMatch.GetStatus()==EGMatchStatus::Finished?TEXT("Süre tamamlandı"):TEXT("İptal edildi"),300-Last.Remaining)))];
+        Details->AddSlot().AutoHeight().Padding(4,12)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(FString::Printf(TEXT("Son oturum: %s | %d sn | Mavi %d : %d Kırmızı | Kişisel puan %d"),ArenaMatch.GetStatus()==EGMatchStatus::Finished?TEXT("Süre tamamlandı"):TEXT("İptal edildi"),300-Last.Remaining,Last.Blue,Last.Red,ArenaPlayerPoints)))];
     }
 }
 FReply AGCommandController::LaunchArena(EGMatchMode Mode)
@@ -1654,12 +1668,13 @@ FReply AGCommandController::LaunchArena(EGMatchMode Mode)
     if(!IsValid(Flight.Get())&&!IsValid(Ground.Get())&&!IsValid(Sea.Get()))
     {ArenaMatch.Cancel();Notice=TEXT("Arena başlatılamadı.");Refresh();return FReply::Handled();}
     bManagedArena=true;
+    ArenaLastActivityScore=0;ArenaPlayerPoints=0;
     SAssignNew(ArenaScoreHUD,SVerticalBox).Visibility(EVisibility::HitTestInvisible)
         +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,16)
         [SNew(SBorder).BorderImage(&CommandSolidBrush).BorderBackgroundColor(FLinearColor(.03f,.06f,.10f,.94f)).Padding(14)
             [SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)).Text_Lambda([this](){
                 const auto& M=ArenaMatch.Get();
-                return FText::FromString(FString::Printf(TEXT("ARENA ÖNİZLEME | %02d:%02d | 4v4 kadro"),M.Remaining/60,M.Remaining%60));})]];
+                return FText::FromString(FString::Printf(TEXT("ARENA | %02d:%02d | Mavi %d : %d Kırmızı | Önizleme"),M.Remaining/60,M.Remaining%60,M.Blue,M.Red));})]];
     GEngine->GameViewport->AddViewportWidgetContent(ArenaScoreHUD.ToSharedRef(),31);
     GetWorld()->GetTimerManager().SetTimer(ArenaClock,this,&AGCommandController::TickArenaClock,1.f,true);
     return FReply::Handled();
@@ -1667,6 +1682,24 @@ FReply AGCommandController::LaunchArena(EGMatchMode Mode)
 void AGCommandController::TickArenaClock()
 {
     if(!bManagedArena)return;
+    // Existing arcade challenge score is sampled without awarding points for resets.
+    int32 Activity=0;
+    if(IsValid(Flight.Get()))Activity=Flight->Score();
+    else if(IsValid(Sea.Get()))Activity=Sea->Score();
+    else if(IsValid(Ground.Get()))Activity=Ground->Score();
+    if(Activity>ArenaLastActivityScore)
+    {
+        if(ArenaMatch.AddPoint(0))++ArenaPlayerPoints;
+    }
+    ArenaLastActivityScore=Activity;
+    // Temporary simulated scoreboard participants, not physical AI actors.
+    // Deterministic abstract arcade scoring, independent from country simulation.
+    const int32 Elapsed=300-ArenaMatch.Get().Remaining;
+    if(Elapsed>0&&Elapsed%12==0)
+    {
+        const int32 Slot=1+((Elapsed/12-1)%7);
+        ArenaMatch.AddPoint(Slot);
+    }
     ArenaMatch.Advance(1);
     if(ArenaMatch.GetStatus()!=EGMatchStatus::Finished)return;
     Notice=TEXT("Arena önizleme süresi tamamlandı.");
