@@ -8,7 +8,7 @@
 namespace
 {
 FString SavePath(){return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("SaveGames"),TEXT("CivilCampaign.gcs"));}
-constexpr int32 Magic=0x47435331, Version=2;
+constexpr int32 Magic=0x47435331, Version=3;
 constexpr int64 Limit=1000000000000000LL;
 // Check the serialized FString length before allowing allocation.
 bool ReadShortString(FMemoryReader& Ar,FString& Out)
@@ -68,6 +68,9 @@ bool FGCivilSave::SaveTo(const FString& Path,const TMap<FString,FGCivilState>& S
         FString Code=E.Code;
         Ar<<Code;
         StateFields(Ar,S);
+        auto& F=S.Front;
+        if(!F.Valid()||(!F.Rival.IsEmpty()&&(Code!=Selection||F.Rival==Code||!States.Contains(F.Rival))))return false;
+        Ar<<F.Rival<<F.Seconds<<F.Blue<<F.Red;
         int32 N=S.BuildQueue.Num(); Ar<<N;
         for(auto& J:S.BuildQueue){uint8 Farm=J.bFarm?1:0;Ar<<Farm<<J.DaysLeft;}
     }
@@ -114,7 +117,7 @@ bool FGCivilSave::LoadFrom(const FString& Path,TMap<FString,FGCivilState>& State
     FMemoryReader Ar(Bytes,true);
     int32 M=0,V=0,Count=0; FString Selection;
     Ar<<M<<V<<Count;
-    if(Ar.IsError()||M!=Magic||(V!=1&&V!=Version)) return false;
+    if(Ar.IsError()||M!=Magic||(V<1||V>Version)) return false;
     auto Next=FGCivilStrategy::CreateCampaign();
     if(Count!=Next.Num()) return false;
     if(!ReadShortString(Ar,Selection)||!Next.Contains(Selection)) return false;
@@ -127,6 +130,13 @@ bool FGCivilSave::LoadFrom(const FString& Path,TMap<FString,FGCivilState>& State
         if(Ar.IsError()||!S||Seen.Contains(Code)) return false;
         Seen.Add(Code);
         StateFields(Ar,*S);
+        if(V>=3)
+        {
+            auto& F=S->Front;
+            if(!ReadShortString(Ar,F.Rival))return false;
+            Ar<<F.Seconds<<F.Blue<<F.Red;
+            if(Ar.IsError()||!F.Valid()||(!F.Rival.IsEmpty()&&(Code!=Selection||F.Rival==Code||!Next.Contains(F.Rival))))return false;
+        }
         int32 N=0;Ar<<N;
         if(Ar.IsError()||N<0||N>5) return false;
         for(int32 J=0;J<N;++J)
