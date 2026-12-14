@@ -1,5 +1,6 @@
 #include "GScenarioParticipation.h"
 #if WITH_DEV_AUTOMATION_TESTS
+#include "GCivilStrategy.h"
 #include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGCScenarioParticipationTest,"GlobalCommand.Arena.ScenarioParticipation",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FGCScenarioParticipationTest::RunTest(const FString& Parameters)
@@ -25,6 +26,24 @@ bool FGCScenarioParticipationTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("No choices after end"),P.Choices().Num(),0);
     FGScenarioRules Empty;
     TestFalse(TEXT("No eligible equipment"),P.Begin(FGuid::NewGuid(),Empty,1));
+    FGCampaignFront Front;
+    Front.Open(TEXT("CF"),1);
+    TestFalse(TEXT("Inland pair"),Front.SeaOpen(TEXT("TD")));
+    TestFalse(TEXT("Restricted air profile"),Front.AirOpen(TEXT("TD")));
+    Front.Open(TEXT("GR"),2);
+    TestTrue(TEXT("Coastal pair"),Front.SeaOpen(TEXT("TR")));
+    TestFalse(TEXT("Inland player"),Front.SeaOpen(TEXT("AT")));
+    TestTrue(TEXT("Air enabled"),Front.AirOpen(TEXT("TR")));
+    Front.SimulateDay(3);
+    TestEqual(TEXT("Day clock"),Front.Seconds,120);
+    Front.Seconds=17;
+    Front.SimulateDay(4);
+    TestFalse(TEXT("Partial day completes"),Front.Active());
+    const int32 FinalScore=Front.Blue;
+    Front.SimulateDay(5);
+    TestEqual(TEXT("Final score frozen"),Front.Blue,FinalScore);
+    Front.Seconds=301;
+    TestFalse(TEXT("Corrupt clock"),Front.Valid());
     return true;
 }
 #endif
