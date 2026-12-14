@@ -1646,6 +1646,69 @@ void AGCommandController::AdvanceFinance()
     }
 }
 
+
+// Local scenario fixtures. The strategy simulation does not supply live fronts yet.
+FReply AGCommandController::JoinScenario(EGMatchMode Mode)
+{
+    if(bManagedArena || uint8(Mode)>uint8(EGMatchMode::Sea))return FReply::Handled();
+    FGScenarioRules Rules;
+    Rules.bWater=Mode==EGMatchMode::Sea;
+    Rules.bLand=Mode!=EGMatchMode::Sea;
+    Rules.bAir=Mode==EGMatchMode::Air;
+    for(int32 I=0;I<2;++I)
+        Rules.Equipment.Add(FGScenarioEquipment{Mode,FString::FromInt(I)});
+
+    FGMatchManager SeedMatch;
+    if(!SeedMatch.StartArena(Mode))return FReply::Handled();
+    SeedMatch.Advance(120);
+    for(int32 I=0;I<22;++I)SeedMatch.AddPoint(1+I%3);
+    for(int32 I=0;I<19;++I)SeedMatch.AddPoint(4+I%4);
+    FGMatchManager Joined;
+    if(!Joined.Join(SeedMatch.Get(),0) ||
+       !ScenarioPlayer.Begin(Joined.Get().Id,Rules,FMath::Rand()))return FReply::Handled();
+    PendingArenaVehicle=FCString::Atoi(*ScenarioPlayer.GetAssignedId());
+    LaunchArena(Mode);
+    if(!bManagedArena){ScenarioPlayer.End(Joined.Get().Id);return FReply::Handled();}
+    ArenaMatch=MoveTemp(Joined);
+    if(IsValid(Flight.Get()))Flight->StartDuel();
+    return FReply::Handled();
+}
+
+void AGCommandController::ShowReentry()
+{
+    if(!GEngine||!GEngine->GameViewport||ReentryHUD.IsValid()||!ScenarioPlayer.VehicleLost())return;
+    auto Panel=SNew(SVerticalBox);
+    Panel->AddSlot().AutoHeight().Padding(12)
+        [SNew(STextBlock).Text(FText::FromString(TEXT("Araç devre dışı • Maç sürüyor. Yeniden katılmak için araç seç.")))];
+    for(const auto& Item:ScenarioPlayer.Choices())
+    {
+        const int32 Index=FCString::Atoi(*Item.VehicleId);
+        Panel->AddSlot().AutoHeight().Padding(8)
+        [SNew(SButton).ContentPadding(12)
+            .Text(FText::FromString(AGDisplayHangar::ModelName(int32(Item.Mode)+Index*3)))
+            .OnClicked_Lambda([this,Item,Index](){
+                if(!bManagedArena||ArenaMatch.GetStatus()!=EGMatchStatus::Running||
+                   !ScenarioPlayer.Rejoin(Item.VehicleId))return FReply::Handled();
+                PendingArenaVehicle=Index;
+                if(IsValid(Flight.Get())){Flight->SelectAircraft(Index);Flight->StartDuel();}
+                else if(IsValid(Ground.Get())){Ground->FreeDrive();Ground->SelectVehicle(Index);}
+                else if(IsValid(Sea.Get())){Sea->FreeSailing();Sea->SelectModel(Index);}
+                ArenaLastActivityScore=0;
+                if(ReentryHUD.IsValid()&&GEngine&&GEngine->GameViewport)
+                    GEngine->GameViewport->RemoveViewportWidgetContent(ReentryHUD.ToSharedRef());
+                ReentryHUD.Reset();
+                FInputModeGameAndUI Input;Input.SetHideCursorDuringCapture(false);SetInputMode(Input);
+                return FReply::Handled();
+            })];
+    }
+    SAssignNew(ReentryHUD,SBorder).BorderImage(&CommandSolidBrush)
+        .BorderBackgroundColor(FLinearColor(.02f,.04f,.08f,.88f))
+        .HAlign(HAlign_Center).VAlign(VAlign_Center)[Panel];
+    GEngine->GameViewport->AddViewportWidgetContent(ReentryHUD.ToSharedRef(),32);
+    FInputModeUIOnly Input;SetInputMode(Input);
+    bShowMouseCursor=true;
+}
+
 void AGCommandController::ShowArenaMenu()
 {
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("ARENA | Oyun modları"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",30))];
@@ -1667,6 +1730,15 @@ void AGCommandController::ShowArenaMenu()
         Details->AddSlot().AutoHeight()[Cards];
     }
     Details->AddSlot().AutoHeight().Padding(4,12)[SNew(SButton).ContentPadding(12).Text(FText::FromString(TEXT("RANDOM BATTLE | Hazır 3 moddan rastgele seç"))).OnClicked_Lambda([this](){return OpenArenaVehicleSelection(static_cast<EGMatchMode>(FMath::RandRange(0,2)));})];
+    Details->AddSlot().AutoHeight().Padding(4,8)
+        [SNew(STextBlock).Text(FText::FromString(TEXT("SAVAŞA DAHİL OL  |  Yerel senaryo • 03:00 • 22 - 19 • Otomatik araç"))) ];
+    auto Fronts=SNew(SHorizontalBox);
+    const TCHAR* Labels[]={TEXT("Hava • Bulut geçidi"),TEXT("Kara • İç ova"),TEXT("Deniz • Açık körfez")};
+    for(int32 I=0;I<3;++I)
+        Fronts->AddSlot().FillWidth(1).Padding(4)
+        [SNew(SButton).ContentPadding(10).Text(FText::FromString(Labels[I]))
+            .OnClicked_Lambda([this,I](){return JoinScenario(static_cast<EGMatchMode>(I));})];
+    Details->AddSlot().AutoHeight()[Fronts];
     const auto& Roster=ArenaMatch.Get().Slots;
     if(Roster.Num()==8)
     {
@@ -1707,7 +1779,7 @@ FReply AGCommandController::LaunchArena(EGMatchMode Mode)
         [SNew(SBorder).BorderImage(&CommandSolidBrush).BorderBackgroundColor(FLinearColor(.03f,.06f,.10f,.94f)).Padding(14)
             [SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)).Text_Lambda([this](){
                 const auto& M=ArenaMatch.Get();
-                return FText::FromString(FString::Printf(TEXT("ARENA | %02d:%02d | Mavi %d : %d Kırmızı | Önizleme"),M.Remaining/60,M.Remaining%60,M.Blue,M.Red));})]];
+                return FText::FromString(FString::Printf(TEXT("%s | %02d:%02d | Mavi %d : %d Kırmızı | Önizleme"),ArenaMatch.GetEntry()==EGMatchEntry::CampaignJoin?TEXT("SENARYO"):TEXT("ARENA"),M.Remaining/60,M.Remaining%60,M.Blue,M.Red));})]];
     GEngine->GameViewport->AddViewportWidgetContent(ArenaScoreHUD.ToSharedRef(),31);
     GetWorld()->GetTimerManager().SetTimer(ArenaClock,this,&AGCommandController::TickArenaClock,1.f,true);
     return FReply::Handled();
@@ -1720,7 +1792,12 @@ void AGCommandController::TickArenaClock()
     if(IsValid(Flight.Get()))Activity=Flight->Score();
     else if(IsValid(Sea.Get()))Activity=Sea->Score();
     else if(IsValid(Ground.Get()))Activity=Ground->Score();
-    if(Activity>ArenaLastActivityScore)
+    if(ArenaMatch.GetEntry()==EGMatchEntry::CampaignJoin &&
+       ScenarioPlayer.GetState()==EGScenarioPlayerState::Assigned &&
+       ((IsValid(Flight.Get())&&Flight->IsDuel()&&Flight->PlayerShield()<=0)||
+        (IsValid(Ground.Get())&&Ground->VehicleCondition()<=0.f)||
+        (IsValid(Sea.Get())&&Sea->HullCondition()<=0.f)))ShowReentry();
+    if(!ReentryHUD.IsValid() && Activity>ArenaLastActivityScore)
     {
         if(ArenaMatch.AddPoint(0))++ArenaPlayerPoints;
     }
@@ -1754,6 +1831,10 @@ void AGCommandController::CloseArenaSession()
     if(ArenaScoreHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(ArenaScoreHUD.ToSharedRef());
     ArenaScoreHUD.Reset();
     ArenaBots.Reset();ArenaBotDistance.Reset();ArenaBotLastPosition.Reset();
+    if(ReentryHUD.IsValid()&&GEngine&&GEngine->GameViewport)
+        GEngine->GameViewport->RemoveViewportWidgetContent(ReentryHUD.ToSharedRef());
+    ReentryHUD.Reset();
+    ScenarioPlayer.End(ArenaMatch.Get().Id);
     if(bManagedArena)ArenaMatch.Cancel();
     bManagedArena=false;
 }
