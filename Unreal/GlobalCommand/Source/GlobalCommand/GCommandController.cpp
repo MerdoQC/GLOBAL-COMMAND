@@ -457,10 +457,11 @@ void AGCommandController::Refresh()
     {
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Dünya | Tıkla: ülke incele · Sürükle: döndür · Tekerlek: yakınlaştır")))];
         Details->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(440)[WorldGlobe.ToSharedRef()]];
+        ShowCampaignFront();
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("Natural Earth 1:110m • Fiili sınırlar, genelleştirilmiş gösterim. Küçük ülkeler için sol listeyi kullan.")))];
         return;
     }
-    if (bDiplomacyView) { ShowDiplomacy(); return; }
+    if (bDiplomacyView) { ShowCampaignFront(); ShowDiplomacy(); return; }
     if (bTradeView) { ShowTrade(); return; }
     ShowDebtLedger(SelectedCode);
     if (bEconomyView)
@@ -578,6 +579,12 @@ FReply AGCommandController::AdvanceDay()
         AdvanceFinance();
         RecordEvent(FString::Printf(TEXT("Dünya ekonomisi: %d ticaret, %d yeni anlaşma."),Report.Trades,Report.Agreements));
         Notice=FString::Printf(TEXT("Gün ilerledi | AI: %d yatırım, %d inşaat, %d ticaret, %d ilişki, %d anlaşma"),Report.Investments,Report.Builds,Report.Trades,Report.Relations,Report.Agreements);
+        auto& Player=Campaign.FindChecked(SelectedCode);
+        if(Player.Front.Active())
+        {
+            Player.Front.SimulateDay(Player.Day);
+            if(!Player.Front.Active())ResolveCampaignFront();
+        }
     }
     else Notice=TEXT("Takvim ilerletilemedi.");
     Refresh();
@@ -1647,28 +1654,92 @@ void AGCommandController::AdvanceFinance()
 }
 
 
-// Local scenario fixtures. The strategy simulation does not supply live fronts yet.
+void AGCommandController::ResolveCampaignFront()
+{
+    auto& State=Campaign.FindChecked(SelectedCode);
+    const auto& F=State.Front;
+    const int64 Before=State.Treasury;
+    const int64 Bonus=F.Blue>F.Red?1500:F.Blue==F.Red?500:0;
+    State.Treasury=FMath::Min<int64>(1000000000000000LL,Before+Bonus);
+    Notice=FString::Printf(TEXT("%s • %s %d – %d %s • +%d kredi"),
+        F.Blue>F.Red?TEXT("Zafer"):F.Blue==F.Red?TEXT("Beraberlik"):TEXT("Yenilgi"),
+        *CountryLabel(SelectedCode),F.Blue,F.Red,*CountryLabel(F.Rival),int32(State.Treasury-Before));
+    RecordEvent(Notice,SelectedCode,F.Rival);
+}
+
+void AGCommandController::ShowCampaignFront()
+{
+    const auto* Player=Campaign.Find(SelectedCode);
+    if(!Player)return;
+    const auto& F=Player->Front;
+    auto Line=[this](const FString& Label){
+        Details->AddSlot().AutoHeight().Padding(4,5)[SNew(STextBlock).AutoWrapText(true).Text(FText::FromString(Label))];
+    };
+    if(!F.Rival.IsEmpty())
+        Line(FString::Printf(TEXT("%s  |  %s  %d : %d  %s  •  %02d:%02d"),
+            F.Active()?TEXT("AKTİF CEPHE"):TEXT("SON SONUÇ"),*CountryLabel(SelectedCode),F.Blue,F.Red,
+            *CountryLabel(F.Rival),F.Seconds/60,F.Seconds%60));
+    if(!F.Active())
+    {
+        if(!Campaign.Contains(PartnerCode)||PartnerCode==SelectedCode)
+        {
+            Line(TEXT("Cephe açmak için haritadan başka bir ülke seç."));
+            return;
+        }
+        Line(TEXT("Kurgusal kampanya • Bir gün 60 saniye ilerletir. Zafer +1500, beraberlik +500 kredi."));
+        Details->AddSlot().AutoHeight().Padding(4,6)
+        [SNew(SButton).ContentPadding(10).Text(FText::FromString(FString(TEXT("Cephe aç  /  "))+CountryLabel(PartnerCode)))
+            .OnClicked_Lambda([this](){
+                auto* P=Campaign.Find(SelectedCode);
+                if(P&&!P->Front.Active()&&SelectedCode!=PartnerCode&&Campaign.Contains(PartnerCode))
+                {
+                    P->Front.Open(PartnerCode,P->Day);
+                    Notice=CountryLabel(SelectedCode)+TEXT(" • ")+CountryLabel(PartnerCode)+TEXT(" cephesi açıldı.");
+                    RecordEvent(Notice,SelectedCode,PartnerCode);
+                    Refresh();
+                }
+                return FReply::Handled();
+            })];
+        return;
+    }
+    Line(TEXT("SAVAŞA DAHİL OL  •  Otomatik araç  /  Ayrılırsan skor ve süre korunur."));
+    const bool Allowed[]={F.AirOpen(SelectedCode),true,F.SeaOpen(SelectedCode)};
+    const TCHAR* Labels[]={TEXT("Hava"),TEXT("Kara"),TEXT("Deniz")};
+    auto Row=SNew(SHorizontalBox);
+    for(int32 I=0;I<3;++I)
+        Row->AddSlot().FillWidth(1).Padding(4)
+        [SNew(SButton).ContentPadding(10).IsEnabled(Allowed[I]).Text(FText::FromString(Labels[I]))
+            .OnClicked_Lambda([this,I](){return JoinScenario(static_cast<EGMatchMode>(I));})];
+    Details->AddSlot().AutoHeight()[Row];
+    if(!Allowed[0])Line(TEXT("Hava kapalı • Taraflardan birinin oyun envanterinde uçak yok."));
+    if(!Allowed[2])Line(TEXT("Deniz kapalı • İki tarafın da açık denize kıyısı olmalı."));
+}
+
 FReply AGCommandController::JoinScenario(EGMatchMode Mode)
 {
     if(bManagedArena || uint8(Mode)>uint8(EGMatchMode::Sea))return FReply::Handled();
+    const auto* P=Campaign.Find(SelectedCode);
+    if(!P||!P->Front.Active()||!Campaign.Contains(P->Front.Rival))return FReply::Handled();
+    const auto& F=P->Front;
     FGScenarioRules Rules;
-    Rules.bWater=Mode==EGMatchMode::Sea;
-    Rules.bLand=Mode!=EGMatchMode::Sea;
-    Rules.bAir=Mode==EGMatchMode::Air;
+    Rules.bWater=F.SeaOpen(SelectedCode);
+    Rules.bAir=F.AirOpen(SelectedCode);
+    if(!Rules.Allows(Mode))return FReply::Handled();
     for(int32 I=0;I<2;++I)
         Rules.Equipment.Add(FGScenarioEquipment{Mode,FString::FromInt(I)});
 
     FGMatchManager SeedMatch;
     if(!SeedMatch.StartArena(Mode))return FReply::Handled();
-    SeedMatch.Advance(120);
-    for(int32 I=0;I<22;++I)SeedMatch.AddPoint(1+I%3);
-    for(int32 I=0;I<19;++I)SeedMatch.AddPoint(4+I%4);
+    auto Snapshot=SeedMatch.Get();
+    Snapshot.Remaining=F.Seconds;
+    Snapshot.Blue=F.Blue;
+    Snapshot.Red=F.Red;
     FGMatchManager Joined;
-    if(!Joined.Join(SeedMatch.Get(),0) ||
-       !ScenarioPlayer.Begin(Joined.Get().Id,Rules,FMath::Rand()))return FReply::Handled();
+    if(!Joined.Join(Snapshot,0) ||
+       !ScenarioPlayer.Begin(Snapshot.Id,Rules,FMath::Rand()))return FReply::Handled();
     PendingArenaVehicle=FCString::Atoi(*ScenarioPlayer.GetAssignedId());
     LaunchArena(Mode);
-    if(!bManagedArena){ScenarioPlayer.End(Joined.Get().Id);return FReply::Handled();}
+    if(!bManagedArena){ScenarioPlayer.End(Snapshot.Id);return FReply::Handled();}
     ArenaMatch=MoveTemp(Joined);
     if(IsValid(Flight.Get()))Flight->StartDuel();
     return FReply::Handled();
@@ -1730,15 +1801,7 @@ void AGCommandController::ShowArenaMenu()
         Details->AddSlot().AutoHeight()[Cards];
     }
     Details->AddSlot().AutoHeight().Padding(4,12)[SNew(SButton).ContentPadding(12).Text(FText::FromString(TEXT("RANDOM BATTLE | Hazır 3 moddan rastgele seç"))).OnClicked_Lambda([this](){return OpenArenaVehicleSelection(static_cast<EGMatchMode>(FMath::RandRange(0,2)));})];
-    Details->AddSlot().AutoHeight().Padding(4,8)
-        [SNew(STextBlock).Text(FText::FromString(TEXT("SAVAŞA DAHİL OL  |  Yerel senaryo • 03:00 • 22 - 19 • Otomatik araç"))) ];
-    auto Fronts=SNew(SHorizontalBox);
-    const TCHAR* Labels[]={TEXT("Hava • Bulut geçidi"),TEXT("Kara • İç ova"),TEXT("Deniz • Açık körfez")};
-    for(int32 I=0;I<3;++I)
-        Fronts->AddSlot().FillWidth(1).Padding(4)
-        [SNew(SButton).ContentPadding(10).Text(FText::FromString(Labels[I]))
-            .OnClicked_Lambda([this,I](){return JoinScenario(static_cast<EGMatchMode>(I));})];
-    Details->AddSlot().AutoHeight()[Fronts];
+    ShowCampaignFront();
     const auto& Roster=ArenaMatch.Get().Slots;
     if(Roster.Num()==8)
     {
@@ -1835,6 +1898,19 @@ void AGCommandController::CloseArenaSession()
         GEngine->GameViewport->RemoveViewportWidgetContent(ReentryHUD.ToSharedRef());
     ReentryHUD.Reset();
     ScenarioPlayer.End(ArenaMatch.Get().Id);
+    if(bManagedArena&&ArenaMatch.GetEntry()==EGMatchEntry::CampaignJoin)
+    {
+        auto* Player=Campaign.Find(SelectedCode);
+        if(Player&&Player->Front.Active())
+        {
+            auto& F=Player->Front;
+            const auto& M=ArenaMatch.Get();
+            F.Seconds=M.Remaining;
+            F.Blue=M.Blue;
+            F.Red=M.Red;
+            if(!F.Active())ResolveCampaignFront();
+        }
+    }
     if(bManagedArena)ArenaMatch.Cancel();
     bManagedArena=false;
 }
