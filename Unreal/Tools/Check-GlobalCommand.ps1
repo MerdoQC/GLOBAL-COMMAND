@@ -11,6 +11,9 @@ $paths = @('RealisticDesertPack\Maps\Desert_H.umap','FC_Coastal_Landscape\Maps\M
 foreach ($slot in 'Aero_A100','Aero_A200','Terra_T60','Terra_T80','Maris_M40','Maris_M70') {
     $paths += "Vehicles\$slot\SM_$slot.uasset"
 }
+foreach ($slot in 'F4','Rafale','Su27','Leopard2A6','ChallengerII','T72','BTR80','GeraldFord','Type23','Nimitz') {
+    $paths += "Exhibition\$slot\SM_$slot.uasset"
+}
 foreach ($item in $paths) {
     $path = Join-Path $content $item
     if ((Test-Path -LiteralPath $path -PathType Leaf) -and (Get-Item -LiteralPath $path).Length -gt 0) {

@@ -235,16 +235,42 @@ const TCHAR* AGDisplayHangar::ModelDescription(int32 Index)
     return Index>=0&&Index<6?Descriptions[Index]:TEXT("");
 }
 
-bool AGDisplayHangar::TryImportedModel(int32 Index)
+const TArray<int32>& AGDisplayHangar::Catalog(int32 Group)
+{
+    static const TArray<int32> Lists[]={{7,8,10},{12,13,14,15},{16,17,18},{0,3,1,4,2,5},{}};
+    return Lists[Group>=0&&Group<4?Group:4];
+}
+
+UStaticMesh* AGDisplayHangar::ResolveMesh(int32 Index)
 {
     static const TCHAR* Names[]={TEXT("Aero_A100"),TEXT("Terra_T60"),TEXT("Maris_M40"),TEXT("Aero_A200"),TEXT("Terra_T80"),TEXT("Maris_M70"),TEXT("F16"),TEXT("F4"),TEXT("Rafale"),TEXT("Mirage2000"),TEXT("Su27"),TEXT("Leopard2A4"),TEXT("Leopard2A6"),TEXT("ChallengerII"),TEXT("T72"),TEXT("BTR80"),TEXT("GeraldFord"),TEXT("Type23"),TEXT("Nimitz")};
-    if(Index<0||Index>=UE_ARRAY_COUNT(Names)) return false;
+    if(Index<0||Index>=UE_ARRAY_COUNT(Names)) return nullptr;
     const FString Path=FString::Printf(TEXT("/Game/%s/%s/SM_%s.SM_%s"),Index<6?TEXT("Vehicles"):TEXT("Exhibition"),Names[Index],Names[Index],Names[Index]);
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet);
-    if(!Mesh) return false;
-    const FBoxSphereBounds Bounds=Mesh->GetBounds();
+    if(!Mesh)return nullptr;
+    const double Extent=Mesh->GetBounds().BoxExtent.GetMax();
+    return FMath::IsFinite(Extent)&&Extent>=0.01?Mesh:nullptr;
+}
+
+bool AGDisplayHangar::ApplyVisual(UStaticMeshComponent* Component,int32 Index,double HalfSize,double BaseZ)
+{
+    UStaticMesh* Mesh=ResolveMesh(Index);
+    if(!Mesh||!Component)return false;
+    const auto B=Mesh->GetBounds();
+    const double Scale=HalfSize/B.BoxExtent.GetMax();
+    Component->SetStaticMesh(Mesh);
+    Component->SetRelativeScale3D(FVector(Scale));
+    Component->SetRelativeLocation(-B.Origin*Scale+FVector(0,0,BaseZ+B.BoxExtent.Z*Scale));
+    Component->SetVisibility(true);
+    return true;
+}
+
+bool AGDisplayHangar::TryImportedModel(int32 Index)
+{
+    UStaticMesh* Mesh=ResolveMesh(Index);
+    if(!Mesh)return false;
+    const auto Bounds=Mesh->GetBounds();
     const double Extent=Bounds.BoxExtent.GetMax();
-    if(!FMath::IsFinite(Extent)||Extent<0.01) return false;
     auto* C=NewObject<UStaticMeshComponent>(this);
     C->SetupAttachment(ModelRoot);
     C->SetStaticMesh(Mesh);

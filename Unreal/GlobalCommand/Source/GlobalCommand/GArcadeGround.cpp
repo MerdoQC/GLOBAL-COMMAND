@@ -1,5 +1,6 @@
 #include "GArcadeGround.h"
 #include "GVehicleVisual.h"
+#include "GDisplayHangar.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "GArenaAudio.h"
@@ -344,7 +345,8 @@ void AGArcadeGround::UpdateZoneContest(float Dt,const FVector& Offset)
 
 void AGArcadeGround::RefreshVehicleVisual()
 {
-    bImportedVisual=GCVisual::Load(ImportedVisual,Model==0?TEXT("Terra_T60"):TEXT("Terra_T80"),Model==0?195.0:215.0,-65.0);
+    bImportedVisual=DisplayId!=INDEX_NONE?
+        AGDisplayHangar::ApplyVisual(ImportedVisual,DisplayId,210.0,-65.0):GCVisual::Load(ImportedVisual,Model==0?TEXT("Terra_T60"):TEXT("Terra_T80"),Model==0?195.0:215.0,-65.0);
     Body->SetVisibility(!bImportedVisual);Cabin->SetVisibility(!bImportedVisual);
     Cargo->SetVisibility(!bImportedVisual&&(Model==1||bCargo));
     for(auto& W:Wheels)W->SetVisibility(!bImportedVisual);
@@ -359,4 +361,16 @@ void AGArcadeGround::StartVariableChallenge(int32 Seed)
 void AGArcadeGround::SetDemoRoute(float Phase,float Radius)
 {
     bDemoRoute=true;DemoPhase=Phase;DemoRadius=FMath::Clamp(Radius,3400.f,4100.f);
+}
+
+void AGArcadeGround::SetArenaModel(int32 CatalogId)
+{
+    if(!AGDisplayHangar::Catalog(1).Contains(CatalogId)||!AGDisplayHangar::ResolveMesh(CatalogId))return;
+    DisplayId=CatalogId;
+    RefreshVehicleVisual();
+}
+
+const TCHAR* AGArcadeGround::VehicleName() const
+{
+    return DisplayId!=INDEX_NONE?AGDisplayHangar::ModelName(DisplayId):(Model==0?TEXT("Terra T-60"):TEXT("Terra T-80"));
 }

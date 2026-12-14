@@ -25,7 +25,7 @@ public:
     int32 Score() const;
     const TCHAR* FailureReason() const;
     void SelectVehicle(int32 Index);
-    const TCHAR* VehicleName() const { return Model==0?TEXT("Terra T-60"):TEXT("Terra T-80"); }
+    const TCHAR* VehicleName() const;
     void StartDelivery();
     void StartZoneContest();
     static const TArray<FVector>& ContestZones();
@@ -57,9 +57,12 @@ public:
 public:
     void StartVariableChallenge(int32 Seed);
     const FString& ScenarioName() const { return ScenarioLabel; }
+    void SetArenaModel(int32 CatalogId);
+    int32 ArenaModelId() const {return DisplayId;}
     bool HasImportedVisual() const { return bImportedVisual; }
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
+    int32 DisplayId=INDEX_NONE;
     bool bImportedVisual=false;
     FString ScenarioLabel;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;

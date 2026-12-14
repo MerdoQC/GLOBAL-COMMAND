@@ -59,11 +59,14 @@ public:
 public:
     void StartVariableChallenge(int32 Seed);
     const FString& ScenarioName() const { return ScenarioLabel; }
+    void SetArenaModel(int32 CatalogId);
+    int32 ArenaModelId() const {return DisplayId;}
     bool HasImportedVisual() const { return bImportedVisual; }
     void SelectAircraft(int32 Index);
     int32 AircraftModel() const { return VisualModel; }
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
+    int32 DisplayId=INDEX_NONE;
     bool bImportedVisual=false;
     FString ScenarioLabel;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;

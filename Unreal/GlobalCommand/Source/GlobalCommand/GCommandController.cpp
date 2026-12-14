@@ -768,17 +768,19 @@ void AGCommandController::ShowHangar()
     HangarBrush.ImageSize=FVector2D(800,450);
     HangarBrush.DrawAs=ESlateBrushDrawType::Image;
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("Araç inceleme | Model kataloğu"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",21))];
-    const int32 Groups[][6]={{7,8,10,-1,-1,-1},{12,13,14,15,-1,-1},{16,17,18,-1,-1,-1},{0,3,1,4,2,5}};
+
     const TCHAR* GroupLabels[]={TEXT("Hava sergisi"),TEXT("Kara sergisi"),TEXT("Deniz sergisi"),TEXT("Sivil prototipler")};
     for(int32 Group=0;Group<4;++Group)
     {
         Details->AddSlot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(GroupLabels[Group])).Font(FCoreStyle::GetDefaultFontStyle("Bold",16))];
-        for(int32 Offset=0;Offset<6;Offset+=2)
+        for(int32 Offset=0;Offset<AGDisplayHangar::Catalog(Group).Num();Offset+=2)
         {
             auto Row=SNew(SHorizontalBox);
             for(int32 J=Offset;J<Offset+2;++J)
             {
-                const int32 I=Groups[Group][J];if(I<0)continue;
+                const auto& List=AGDisplayHangar::Catalog(Group);
+                if(!List.IsValidIndex(J))continue;
+                const int32 I=List[J];
                 Row->AddSlot().FillWidth(1).Padding(0,2,6,2)
                 [SNew(SButton).Text(FText::FromString(AGDisplayHangar::ModelName(I)))
                     .IsEnabled_Lambda([this,I](){return IsValid(Hangar.Get())&&Hangar->CurrentModel()!=I;})
@@ -981,9 +983,9 @@ FReply AGCommandController::StartFlight()
               + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Savunma"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->DuelChoice(1);return FReply::Handled();})]
               + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Şarj"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->DuelChoice(2);return FReply::Handled();})]]]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Aero A-%d | %s"),Flight->AircraftModel()==0?100:200,Flight->HasImportedVisual()?TEXT("Detaylı model"):TEXT("Geometrik prototip"))):FText::GetEmpty();})]
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("%s | %s"),AGDisplayHangar::ModelName(Flight->ArenaModelId()!=INDEX_NONE?Flight->ArenaModelId():Flight->AircraftModel()*3),Flight->HasImportedVisual()?TEXT("Detaylı model"):TEXT("Geometrik prototip"))):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(SHorizontalBox)
+          [SNew(SHorizontalBox).Visibility_Lambda([this](){return bManagedArena?EVisibility::Collapsed:EVisibility::Visible;})
             + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Aero A-100"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&!Flight->ChallengeActive()&&!Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->SelectAircraft(0);return FReply::Handled();})]
             + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Aero A-200"))).IsEnabled_Lambda([this](){return IsValid(Flight.Get())&&!Flight->ChallengeActive()&&!Flight->DuelActive();}).OnClicked_Lambda([this](){if(IsValid(Flight.Get()))Flight->SelectAircraft(1);return FReply::Handled();})]]
           + SVerticalBox::Slot().AutoHeight()
@@ -1186,7 +1188,7 @@ FReply AGCommandController::StartSea()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Gemi: "))+Sea->ModelName()+TEXT(" | ")+(Sea->HasImportedVisual()?TEXT("Detaylı model"):TEXT("Geometrik prototip"))):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(SHorizontalBox)
+          [SNew(SHorizontalBox).Visibility_Lambda([this](){return bManagedArena?EVisibility::Collapsed:EVisibility::Visible;})
              + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
              [SNew(SButton).Text(FText::FromString(TEXT("Maris M-40"))).IsEnabled_Lambda([this](){return IsValid(Sea.Get())&&!Sea->MissionActive();}).OnClicked_Lambda([this](){if(IsValid(Sea.Get()))Sea->SelectModel(0);return FReply::Handled();})]
              + SHorizontalBox::Slot().AutoWidth()
@@ -1398,7 +1400,7 @@ FReply AGCommandController::StartGround()
             return IsValid(Ground.Get())&&Ground->Mode()!=0&&Ground->Mode()!=3&&!Ground->Active()&&!Ground->Won()?FText::FromString(Ground->FailureReason()):FText::GetEmpty();
         })]
         + SVerticalBox::Slot().AutoHeight()
-        [SNew(SHorizontalBox)
+        [SNew(SHorizontalBox).Visibility_Lambda([this](){return bManagedArena?EVisibility::Collapsed:EVisibility::Visible;})
           + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)[SNew(SButton).Text(FText::FromString(TEXT("Terra T-60"))).IsEnabled_Lambda([this](){return IsValid(Ground.Get())&&!Ground->Active();}).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->SelectVehicle(0);return FReply::Handled();})]
           + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).Text(FText::FromString(TEXT("Terra T-80"))).IsEnabled_Lambda([this](){return IsValid(Ground.Get())&&!Ground->Active();}).OnClicked_Lambda([this](){if(IsValid(Ground.Get()))Ground->SelectVehicle(1);return FReply::Handled();})]]
         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Yük kondisyonu")))]
@@ -1808,7 +1810,8 @@ FReply AGCommandController::JoinScenario(EGMatchMode Mode,const FString& Rival)
     Rules.bWater=F.SeaOpen(SelectedCode);
     Rules.bAir=F.AirOpen(SelectedCode);
     if(!Rules.Allows(Mode))return FReply::Handled();
-    for(int32 I=0;I<2;++I)
+    if(!PrepareModels(Mode))return FReply::Handled();
+    for(int32 I:AvailableModels)
         Rules.Equipment.Add(FGScenarioEquipment{Mode,FString::FromInt(I)});
 
     FGMatchManager SeedMatch;
@@ -1840,14 +1843,14 @@ void AGCommandController::ShowReentry()
         const int32 Index=FCString::Atoi(*Item.VehicleId);
         Panel->AddSlot().AutoHeight().Padding(8)
         [SNew(SButton).ContentPadding(12)
-            .Text(FText::FromString(AGDisplayHangar::ModelName(int32(Item.Mode)+Index*3)))
+            .Text(FText::FromString(AGDisplayHangar::ModelName(Index)))
             .OnClicked_Lambda([this,Item,Index](){
                 if(!bManagedArena||ArenaMatch.GetStatus()!=EGMatchStatus::Running||
                    !ScenarioPlayer.Rejoin(Item.VehicleId))return FReply::Handled();
                 PendingArenaVehicle=Index;
-                if(IsValid(Flight.Get())){Flight->SelectAircraft(Index);Flight->StartDuel();}
-                else if(IsValid(Ground.Get())){Ground->FreeDrive();Ground->SelectVehicle(Index);}
-                else if(IsValid(Sea.Get())){Sea->FreeSailing();Sea->SelectModel(Index);}
+                if(IsValid(Flight.Get())){Flight->SetArenaModel(Index);Flight->StartDuel();}
+                else if(IsValid(Ground.Get())){Ground->FreeDrive();Ground->SetArenaModel(Index);}
+                else if(IsValid(Sea.Get())){Sea->FreeSailing();Sea->SetArenaModel(Index);}
                 ArenaLastActivityScore=0;
                 if(ReentryHUD.IsValid()&&GEngine&&GEngine->GameViewport)
                     GEngine->GameViewport->RemoveViewportWidgetContent(ReentryHUD.ToSharedRef());
@@ -1909,15 +1912,26 @@ void AGCommandController::ShowArenaMenu()
 FReply AGCommandController::LaunchArena(EGMatchMode Mode)
 {
     if(!Campaign.Contains(SelectedCode)||!GetWorld()||!GEngine||!GEngine->GameViewport||IsValid(Flight.Get())||IsValid(Sea.Get())||IsValid(Ground.Get())||uint8(Mode)>uint8(EGMatchMode::Sea))return FReply::Handled();
+    if(!AvailableModels.Contains(PendingArenaVehicle)||!AGDisplayHangar::Catalog(int32(Mode)).Contains(PendingArenaVehicle)
+       ||!AGDisplayHangar::ResolveMesh(PendingArenaVehicle))return FReply::Handled();
     if(!ArenaMatch.StartArena(Mode))return FReply::Handled();
     if(Mode==EGMatchMode::Air)StartFlight();
     else if(Mode==EGMatchMode::Ground)StartGround();
     else StartSea();
     if(!IsValid(Flight.Get())&&!IsValid(Ground.Get())&&!IsValid(Sea.Get()))
     {ArenaMatch.Cancel();Notice=TEXT("Arena başlatılamadı.");Refresh();return FReply::Handled();}
-    if(IsValid(Flight.Get()))Flight->SelectAircraft(PendingArenaVehicle);
-    else if(IsValid(Ground.Get()))Ground->SelectVehicle(PendingArenaVehicle);
-    else if(IsValid(Sea.Get()))Sea->SelectModel(PendingArenaVehicle);
+    int32 NextVisual=0;
+    auto Dress=[this,&NextVisual](auto* Vehicle,auto* Controlled){
+        if(!IsValid(Vehicle))return;
+        const int32 Id=Vehicle==Controlled?PendingArenaVehicle:AvailableModels[NextVisual++%AvailableModels.Num()];
+        Vehicle->SetArenaModel(Id);
+    };
+    if(IsValid(Flight.Get()))Flight->SetArenaModel(PendingArenaVehicle);
+    if(IsValid(Ground.Get()))Ground->SetArenaModel(PendingArenaVehicle);
+    if(IsValid(Sea.Get()))Sea->SetArenaModel(PendingArenaVehicle);
+    for(const auto& Actor:FlightArena)Dress(Cast<AGArcadeFlight>(Actor.Get()),Flight.Get());
+    for(const auto& Actor:GroundArena)Dress(Cast<AGArcadeGround>(Actor.Get()),Ground.Get());
+    for(const auto& Actor:SeaArena)Dress(Cast<AGArcadeSea>(Actor.Get()),Sea.Get());
     bArenaVehicleSelection=false;
     bManagedArena=true;
     ArenaLastActivityScore=0;ArenaPlayerPoints=0;
@@ -2003,15 +2017,30 @@ void AGCommandController::CloseArenaSession()
     bManagedArena=false;
 }
 
+bool AGCommandController::PrepareModels(EGMatchMode Mode)
+{
+    AvailableModels.Reset();
+    for(const int32 Id:AGDisplayHangar::Catalog(int32(Mode)))
+        if(AGDisplayHangar::ResolveMesh(Id))AvailableModels.Add(Id);
+    if(!AvailableModels.IsEmpty())return true;
+    Notice=TEXT("Bu kategori için Content/Exhibition altında kullanılabilir hangar modeli bulunamadı.");
+    Refresh();
+    return false;
+}
+
 FReply AGCommandController::OpenArenaVehicleSelection(EGMatchMode Mode)
 {
     if(!Campaign.Contains(SelectedCode)||uint8(Mode)>uint8(EGMatchMode::Sea))return FReply::Handled();
-    PendingArenaMode=Mode;PendingArenaVehicle=0;bArenaVehicleSelection=true;
+    if(!PrepareModels(Mode))return FReply::Handled();
+    PendingArenaMode=Mode;
+    const int32 Last=IsValid(Hangar.Get())?Hangar->CurrentModel():INDEX_NONE;
+    PendingArenaVehicle=AvailableModels.Contains(Last)?Last:AvailableModels[0];
+    bArenaVehicleSelection=true;
     if(!IsValid(Hangar.Get())&&GetWorld())
         Hangar=GetWorld()->SpawnActor<AGDisplayHangar>(AGDisplayHangar::StaticClass(),FVector(0,0,-20000),FRotator::ZeroRotator);
     if(IsValid(Hangar.Get()))
     {
-        Hangar->SelectModel(int32(Mode));
+        Hangar->SelectModel(PendingArenaVehicle);
         Hangar->ResetCamera();Hangar->SetAutoRotate(false);
     }
     Refresh();return FReply::Handled();
@@ -2030,19 +2059,25 @@ void AGCommandController::ShowArenaVehicleSelection()
     }
     else Details->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("3D önizleme kullanılamıyor.")))];
     auto Cards=SNew(SHorizontalBox);
-    for(int32 I=0;I<2;++I)
+    for(const int32 Model:AvailableModels)
     {
-        const int32 Model=int32(PendingArenaMode)+I*3;
         Cards->AddSlot().FillWidth(1).Padding(4)
         [SNew(SButton).Text(FText::FromString(AGDisplayHangar::ModelName(Model)))
-            .IsEnabled_Lambda([this,I](){return PendingArenaVehicle!=I;})
-            .OnClicked_Lambda([this,I,Model](){PendingArenaVehicle=I;if(IsValid(Hangar.Get()))Hangar->SelectModel(Model);return FReply::Handled();})];
+            .IsEnabled_Lambda([this,Model](){return PendingArenaVehicle!=Model;})
+            .OnClicked_Lambda([this,Model](){PendingArenaVehicle=Model;if(IsValid(Hangar.Get()))Hangar->SelectModel(Model);return FReply::Handled();})];
     }
     Details->AddSlot().AutoHeight().Padding(0,8)[Cards];
     Details->AddSlot().AutoHeight().Padding(0,6)[SNew(STextBlock).Text_Lambda([this](){
-        const int32 Model=int32(PendingArenaMode)+PendingArenaVehicle*3;
+        const int32 Model=PendingArenaVehicle;
         return FText::FromString(FString(AGDisplayHangar::ModelName(Model))+TEXT(" | ")+AGDisplayHangar::ModelDescription(Model));})];
     Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SButton).Text(FText::FromString(TEXT("BU ARAÇLA BAŞLA"))).OnClicked_Lambda([this](){return LaunchArena(PendingArenaMode);})];
-    Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SButton).Text(FText::FromString(TEXT("RASTGELE ARAÇ"))).OnClicked_Lambda([this](){PendingArenaVehicle=FMath::RandRange(0,1);if(IsValid(Hangar.Get()))Hangar->SelectModel(int32(PendingArenaMode)+PendingArenaVehicle*3);return FReply::Handled();})];
+    Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SButton).Text(FText::FromString(TEXT("RASTGELE ARAÇ")))
+        .IsEnabled(AvailableModels.Num()>1).OnClicked_Lambda([this](){
+            const int32 Count=AvailableModels.Num();
+            if(Count<2)return FReply::Handled();
+            const int32 Current=AvailableModels.IndexOfByKey(PendingArenaVehicle);
+            PendingArenaVehicle=AvailableModels[(Current+FMath::RandRange(1,Count-1))%Count];
+            if(IsValid(Hangar.Get()))Hangar->SelectModel(PendingArenaVehicle);
+            return FReply::Handled();})];
     Details->AddSlot().AutoHeight().Padding(0,6)[SNew(SButton).Text(FText::FromString(TEXT("GERİ"))).OnClicked_Lambda([this](){bArenaVehicleSelection=false;Refresh();return FReply::Handled();})];
 }

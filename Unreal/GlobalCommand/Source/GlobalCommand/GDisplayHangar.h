@@ -17,6 +17,9 @@ class GLOBALCOMMAND_API AGDisplayHangar : public AActor
     GENERATED_BODY()
 public:
     AGDisplayHangar();
+    static const TArray<int32>& Catalog(int32 Group);
+    static UStaticMesh* ResolveMesh(int32 Index);
+    static bool ApplyVisual(UStaticMeshComponent* Component,int32 Index,double HalfSize,double BaseZ);
     void SelectModel(int32 Index);
     bool IsImportedModel() const { return bImportedModel; }
     void SetDetailLevel(int32 Level);

@@ -51,7 +51,9 @@ private:
     void ShowArenaMenu();
     bool bArenaVehicleSelection=false;
     EGMatchMode PendingArenaMode=EGMatchMode::Air;
-    int32 PendingArenaVehicle=0;
+    int32 PendingArenaVehicle=INDEX_NONE;
+    TArray<int32> AvailableModels;
+    bool PrepareModels(EGMatchMode Mode);
     FReply OpenArenaVehicleSelection(EGMatchMode Mode);
     void ShowArenaVehicleSelection();
     FReply LaunchArena(EGMatchMode Mode);

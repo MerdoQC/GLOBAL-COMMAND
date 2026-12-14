@@ -1,5 +1,6 @@
 #include "GArcadeFlight.h"
 #include "GVehicleVisual.h"
+#include "GDisplayHangar.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
 #include "GArenaFX.h"
@@ -318,7 +319,8 @@ void AGArcadeFlight::SelectAircraft(int32 Index)
 }
 void AGArcadeFlight::RefreshVehicleVisual()
 {
-    bImportedVisual=GCVisual::Load(ImportedVisual,VisualModel==0?TEXT("Aero_A100"):TEXT("Aero_A200"),VisualModel==0?180.0:220.0,-40.0);
+    bImportedVisual=DisplayId!=INDEX_NONE?
+        AGDisplayHangar::ApplyVisual(ImportedVisual,DisplayId,210.0,-40.0):GCVisual::Load(ImportedVisual,VisualModel==0?TEXT("Aero_A100"):TEXT("Aero_A200"),VisualModel==0?180.0:220.0,-40.0);
     Body->SetVisibility(!bImportedVisual);Wings->SetVisibility(!bImportedVisual);
     if(!bImportedVisual){Body->SetRelativeScale3D(VisualModel==0?FVector(2.8,.55,.55):FVector(3.6,.65,.65));}
 }
@@ -327,4 +329,11 @@ void AGArcadeFlight::StartVariableChallenge(int32 Seed)
 {
     FRandomStream Random(Seed);
     if(Random.RandRange(0,1)==0){StartChallenge();ScenarioLabel=TEXT("Değişken geçit parkuru");}else{StartOrbChallenge();ScenarioLabel=TEXT("Değişken küre görevi");}
+}
+
+void AGArcadeFlight::SetArenaModel(int32 CatalogId)
+{
+    if(!AGDisplayHangar::Catalog(0).Contains(CatalogId)||!AGDisplayHangar::ResolveMesh(CatalogId))return;
+    DisplayId=CatalogId;
+    RefreshVehicleVisual();
 }

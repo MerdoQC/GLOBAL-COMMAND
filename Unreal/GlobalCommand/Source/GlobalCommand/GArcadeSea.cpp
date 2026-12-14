@@ -1,5 +1,6 @@
 #include "GArcadeSea.h"
 #include "GVehicleVisual.h"
+#include "GDisplayHangar.h"
 #include "EngineUtils.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
@@ -202,6 +203,7 @@ void AGArcadeSea::SelectModel(int32 Model)
 }
 const TCHAR* AGArcadeSea::ModelName() const
 {
+    if(DisplayId!=INDEX_NONE)return AGDisplayHangar::ModelName(DisplayId);
     return ModelIndex==0?TEXT("Maris M-40"):TEXT("Maris M-70");
 }
 void AGArcadeSea::SetDemoRoute(float Phase,float Radius)
@@ -361,7 +363,8 @@ void AGArcadeSea::FleetChoice(int32 Choice)
 
 void AGArcadeSea::RefreshVehicleVisual()
 {
-    bImportedVisual=GCVisual::Load(ImportedVisual,ModelIndex==0?TEXT("Maris_M40"):TEXT("Maris_M70"),ModelIndex==0?260.0:325.0,-35.0);
+    bImportedVisual=DisplayId!=INDEX_NONE?
+        AGDisplayHangar::ApplyVisual(ImportedVisual,DisplayId,320.0,-35.0):GCVisual::Load(ImportedVisual,ModelIndex==0?TEXT("Maris_M40"):TEXT("Maris_M70"),ModelIndex==0?260.0:325.0,-35.0);
     for(auto* C:{Hull.Get(),Deck.Get(),Cabin.Get(),Cargo.Get()})C->SetVisibility(!bImportedVisual);
 }
 
@@ -369,4 +372,11 @@ void AGArcadeSea::StartVariableChallenge(int32 Seed)
 {
     FRandomStream Random(Seed);
     if(Random.RandRange(0,1)==0){StartCourse();Remaining=Random.RandRange(75,115);ScenarioLabel=TEXT("Değişken şamandıra parkuru");}else{StartDocking();Remaining=Random.RandRange(65,100);ScenarioLabel=TEXT("Değişken liman görevi");}
+}
+
+void AGArcadeSea::SetArenaModel(int32 CatalogId)
+{
+    if(!AGDisplayHangar::Catalog(2).Contains(CatalogId)||!AGDisplayHangar::ResolveMesh(CatalogId))return;
+    DisplayId=CatalogId;
+    RefreshVehicleVisual();
 }
