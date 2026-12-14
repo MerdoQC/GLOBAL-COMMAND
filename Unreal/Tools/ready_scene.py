@@ -2,6 +2,7 @@
 import unreal
 
 PROFILES = {
+    "Desert_H": ("Ground", "Air"),
     "CitySample": ("Ground", "Air"),
     "ElectricDreams": ("Ground",),
     "Valley": ("Ground", "Air"),
@@ -67,11 +68,15 @@ def static_decor():
 def report():
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
     tags = [str(t) for a in actors if isinstance(a, unreal.TargetPoint) for t in a.tags]
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    desert = world and world.get_name() == "Desert_H"
     for mode in ("Ground", "Air", "Sea"):
         choices = ["GC."+site+"."+mode for site, modes in PROFILES.items() if mode in modes]
         found = [tag for tag in tags if tag in choices]
         if len(found)==1:
             unreal.log(mode+" : "+found[0])
+        elif not found and desert and mode != "Sea":
+            unreal.log(mode+" : Desert_H automatic terrain probe on play")
         else:
             unreal.log_warning(mode+" : "+("duplicate anchors" if found else "practice field"))
     for slot in SLOTS:

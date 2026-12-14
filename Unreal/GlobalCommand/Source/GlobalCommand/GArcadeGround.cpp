@@ -77,8 +77,18 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     {
         const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
         DemoPhase=FMath::Fmod(DemoPhase+Dt*.09f,2.f*PI);
-        SetActorLocation(Center+FVector(FMath::Cos(DemoPhase)*DemoRadius,FMath::Sin(DemoPhase)*DemoRadius,0));
-        SetActorRotation(FVector(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0).Rotation());
+        FVector Pos=Center+FVector(FMath::Cos(DemoPhase)*DemoRadius,FMath::Sin(DemoPhase)*DemoRadius,0);
+        const FVector Tangent(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0);
+        FRotator Pose=Tangent.Rotation();
+        if(ActorHasTag(TEXT("GC.ReadyScene")))
+        {
+            FHitResult Hit;
+            const FCollisionQueryParams Query(SCENE_QUERY_STAT(GCDemoFloor),false,this);
+            if(!GetWorld()->LineTraceSingleByChannel(Hit,Pos+FVector(0,0,10000),Pos-FVector(0,0,10000),ECC_Visibility,Query))return;
+            Pos.Z=Hit.ImpactPoint.Z+65.;
+            Pose=FRotationMatrix::MakeFromZX(Hit.ImpactNormal,Tangent).Rotator();
+        }
+        SetActorLocationAndRotation(Pos,Pose);
         return;
     }
     auto* PC=Cast<APlayerController>(GetController());

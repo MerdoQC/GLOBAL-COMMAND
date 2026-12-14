@@ -1,9 +1,14 @@
 # Hazır sahneler
 
+İlk test için RealisticDesertPack/Maps/Desert_H kullanılacak. Kaynak projenin Content Browser panelinde yalnızca Desert_H seviyesini seçin. Asset Actions → Migrate ile tüm bağımlılıklarını GlobalCommand projesinin Content klasörüne aktarın. Hedefte Desert_H seviyesini açıp GCommandMode ile Play başlatın. MertV1 başlangıç haritası değişmez.
+
+Desert_H açıkken hava ve kara modları önce özel işaretlere bakar. İşaret yoksa arazi üzerinde 25 aday alanı tarar. Uygun zemin bulunamazsa skor çubuğunda Test alanı görünür. Bu durumda aşağıdaki elle yerleştirme adımlarını kullanın. Paket içeriği ve bağımlılıklarını GitHub'a eklemeyin.
+
 Paket içerikleri depoya dahil değildir. Epic/Fab hesabından edinilen örnek projelerin kopyalarında çalışın. Sürüm ve eklentileri doğrulayın. Kullanacağınız içeriği bağımlılıklarıyla taşıyın. Örnek projelerin oyun kodunu veya GameMode ayarını aynen taşımayın. Fab kaynak dosyalarını herkese açık depoya koymayın.
 
 | Paket | Harita içindeki Target Point için Actor Tags |
 |---|---|
+| Desert_H | GC.Desert_H.Ground veya GC.Desert_H.Air |
 | City Sample | GC.CitySample.Ground veya GC.CitySample.Air |
 | Electric Dreams Env | GC.ElectricDreams.Ground |
 | Valley of the Ancient | GC.Valley.Ground veya GC.Valley.Air |
