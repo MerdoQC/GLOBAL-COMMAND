@@ -91,6 +91,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     auto* PC=Cast<APlayerController>(GetController());
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
+    WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
     if(bRaceRival){TickRegattaRival(Dt);return;}
     if(bDemo)
     {
@@ -154,7 +155,6 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     UpdateWake();
     AnimateHull(Dt,Turn);
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
-    WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
     GCWeather::Update(Camera,WeatherClock,1);
     EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
     GCArenaFX::Pulse(CosmeticPulse,EffectPhase,SpeedPercent(),FVector(-350,0,-24));
@@ -180,7 +180,9 @@ void AGArcadeSea::UpdateCamera()
 void AGArcadeSea::AnimateHull(float Dt,float Turn)
 {
     WaveTime=FMath::Fmod(WaveTime+Dt,1000.f);
-    VisualRoot->SetRelativeLocation(FVector(0,0,FMath::Sin(WaveTime*1.7f)*(7.f+4.f*FMath::Sin(WeatherClock*.04f))));
+    const FVector LocalPos=GetActorLocation()-Center;
+    const auto Sky=FGArenaClimate::Sample(WeatherClock,1);
+    VisualRoot->SetRelativeLocation(FVector(0,0,Sky.Swell(WeatherClock,LocalPos.X,LocalPos.Y)));
     VisualRoot->SetRelativeRotation(FRotator(FMath::Sin(WaveTime*1.1f)*2.f,0,FMath::Cos(WaveTime*1.3f)*2.f-Turn*SpeedPercent()*5.f));
 }
 void AGArcadeSea::SelectModel(int32 Model)

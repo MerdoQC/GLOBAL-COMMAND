@@ -1,4 +1,5 @@
 #include "GCommandController.h"
+#include "GArenaLandscape.h"
 #include "SGAetheriaMap.h"
 #include "GArcadeFlight.h"
 #include "GArcadeSea.h"
@@ -821,6 +822,11 @@ FReply AGCommandController::StartFlight()
     Flight=GetWorld()->SpawnActor<AGArcadeFlight>(AGArcadeFlight::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Flight.Get())) {Notice=TEXT("Uçuş arenası başlatılamadı.");return FReply::Handled();}
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
+    if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
+    {
+        FlightArena.Add(Landscape);
+        Landscape->Build(0);
+    }
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if(Mesh)
@@ -1044,6 +1050,11 @@ FReply AGCommandController::StartSea()
     Sea=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Sea.Get())) {Notice=TEXT("Deniz arenası başlatılamadı.");return FReply::Handled();}
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
+    if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
+    {
+        SeaArena.Add(Landscape);
+        Landscape->Build(1);
+    }
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if(Mesh)
@@ -1264,6 +1275,11 @@ FReply AGCommandController::StartGround()
     Ground=GetWorld()->SpawnActor<AGArcadeGround>(AGArcadeGround::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Ground.Get())) return FReply::Handled();
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
+    if(auto* Landscape=GetWorld()->SpawnActor<AGArenaLandscape>(Center,FRotator::ZeroRotator))
+    {
+        GroundArena.Add(Landscape);
+        Landscape->Build(2);
+    }
     UStaticMesh* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     UMaterialInterface* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if(Mesh)
