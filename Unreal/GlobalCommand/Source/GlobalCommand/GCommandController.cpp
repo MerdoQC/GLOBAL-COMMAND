@@ -165,11 +165,16 @@ void AGCommandController::BeginPlay()
                             return FReply::Handled();
                         }) ]
                     + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
+                    [ SNew(SButton).Text(FText::FromString(TEXT("Ultra"))).OnClicked_Lambda([this](){
+                        if(auto* Settings=GEngine?GEngine->GetGameUserSettings():nullptr)
+                        {Settings->SetOverallScalabilityLevel(3);Settings->SetResolutionScaleValueEx(100.f);Settings->SetFrameRateLimit(0.f);Settings->ApplySettings(false);Settings->SaveSettings();Notice=TEXT("Ultra kalite profili uygulandı.");}
+                        return FReply::Handled();}) ]
+                    + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
                     [ SNew(SButton).Text(FText::FromString(TEXT("Kaydet"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::SaveCampaign)) ]
                     + SHorizontalBox::Slot().AutoWidth().Padding(0,0,6,0)
                     [ SNew(SButton).Text(FText::FromString(TEXT("Yükle"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::LoadCampaign)) ]
                     + SHorizontalBox::Slot().AutoWidth()
-                    [ SNew(SButton).Text(FText::FromString(TEXT("Sonraki gün  >"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::AdvanceDay)) ]
+                    [ SNew(SButton).ButtonColorAndOpacity(FLinearColor(.12f,.52f,.63f,1)).ContentPadding(FMargin(15,8)).Text(FText::FromString(TEXT("Sonraki gün  >"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::AdvanceDay)) ]
                 ]
             ]
             + SVerticalBox::Slot().FillHeight(1)
@@ -177,35 +182,13 @@ void AGCommandController::BeginPlay()
                 SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth()
                 [
-                    SNew(SBox).WidthOverride(270)
+                    SNew(SBox).WidthOverride(232)
                     [
                         SNew(SBorder).BorderImage(&CommandSolidBrush).Padding(14).BorderBackgroundColor(FLinearColor(0.035f,0.065f,0.105f,1))
                         [
                             SNew(SVerticalBox)
                             + SVerticalBox::Slot().AutoHeight().Padding(0,8,0,12)
                             [ SNew(STextBlock).Text(FText::FromString(TEXT("YÖNETİM"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",18)) ]
-                            + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("News | Talepler: %d"),AidRequests.Num()));}).OnClicked_Lambda([this](){bSandboxView=false;bNewsView=true;bHangarView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bDiplomacyView=false;Refresh();return FReply::Handled();}) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartFlight)) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Deniz arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartSea)) ]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Kara arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartGround)) ]
-                            + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,8)).ButtonColorAndOpacity(FLinearColor(0.12f,0.20f,0.30f,1)).Text(FText::FromString(TEXT("Aetheria | Sandbox"))).OnClicked_Lambda([this](){if(Campaign.Contains(SelectedCode)){bSandboxView=true;Refresh();}return FReply::Handled();}) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,12,0,8)
                             [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,10))
                                 .ButtonColorAndOpacity(FLinearColor(0.12f,0.36f,0.48f,1))
@@ -232,20 +215,42 @@ void AGCommandController::BeginPlay()
                             + SVerticalBox::Slot().FillHeight(1)
                             [ SNew(SScrollBox) + SScrollBox::Slot() [ SAssignNew(CountryList,SVerticalBox) ] ]
                             ]
+                            + SVerticalBox::Slot().AutoHeight()
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Genel bakış"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Dünya görünümü"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bWorldView=true; bEconomyView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Ekonomi ve üretim"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bEconomyView=true; bWorldView=false; bTradeView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Ticaret"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bTradeView=true; bWorldView=false; bEconomyView=false; bDiplomacyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Diplomasi"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bDiplomacyView=true; bTradeView=false; bWorldView=false; bEconomyView=false; bHangarView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).Text_Lambda([this](){return FText::FromString(FString::Printf(TEXT("News | Talepler: %d"),AidRequests.Num()));}).OnClicked_Lambda([this](){bSandboxView=false;bNewsView=true;bHangarView=false;bWorldView=false;bEconomyView=false;bTradeView=false;bDiplomacyView=false;Refresh();return FReply::Handled();}) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("3D Hangar"))).OnClicked_Lambda([this](){ bNewsView=false; bSandboxView=false; bHangarView=true; bWorldView=false; bEconomyView=false; bTradeView=false; bDiplomacyView=false; Refresh(); return FReply::Handled(); }) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Uçuş arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartFlight)) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Deniz arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartSea)) ]
+                            + SVerticalBox::Slot().AutoHeight().Padding(0,4)
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Kara arenası"))).OnClicked(FOnClicked::CreateUObject(this,&AGCommandController::StartGround)) ]
+                            + SVerticalBox::Slot().AutoHeight()
+                            [ SNew(SButton).HAlign(HAlign_Left).ContentPadding(FMargin(12,5)).ButtonColorAndOpacity(FLinearColor(0.16f,0.28f,0.40f,1)).Text(FText::FromString(TEXT("Aetheria | Sandbox"))).OnClicked_Lambda([this](){if(Campaign.Contains(SelectedCode)){bSandboxView=true;Refresh();}return FReply::Handled();}) ]
                             + SVerticalBox::Slot().AutoHeight().Padding(0,10)
                             [ SNew(SBorder).BorderImage(&CommandSolidBrush).BorderBackgroundColor(FLinearColor(0.10f,0.18f,0.25f,1)).Padding(12)
                                 [ SNew(STextBlock).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Regular",14)).Text_Lambda([this](){
                                     for(const auto& C:FGCivilStrategy::PlayableEntities())if(C.Code==SelectedCode)return FText::FromString(C.Name+TEXT("\n")+C.Capital+TEXT(" | ")+C.Region);
                                     return FText::GetEmpty();}) ] ]
                             + SVerticalBox::Slot().AutoHeight()
-                            [ SNew(STextBlock).Text(FText::FromString(TEXT("GLOBAL COMMAND • V2.1"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
+                            [ SNew(STextBlock).Text(FText::FromString(TEXT("GLOBAL COMMAND | STRATEGY"))).ColorAndOpacity(FSlateColor(FLinearColor::Gray)) ]
                         ]
                     ]
                 ]
                 + SHorizontalBox::Slot().FillWidth(1)
                 [
                     SNew(SScrollBox)
-                    + SScrollBox::Slot().Padding(28)
+                    + SScrollBox::Slot().Padding(24)
                     [ SAssignNew(Details,SVerticalBox) ]
                 ]
             ]
@@ -1409,7 +1414,7 @@ void AGCommandController::ShowCountryProfile()
         const int32 V=FMath::Clamp(Value,0,100);
         Details->AddSlot().AutoHeight().Padding(0,5)
         [SNew(SHorizontalBox)
-            +SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(190)[SNew(STextBlock).Text(FText::FromString(Label))]]
+            +SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(170)[SNew(STextBlock).Text(FText::FromString(Label))]]
             +SHorizontalBox::Slot().FillWidth(1).Padding(8,0)[SNew(SProgressBar).Percent(float(V)/100.f).FillColorAndOpacity(Color)]
             +SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%d%%"),V))) ]];
     };
@@ -1423,7 +1428,7 @@ void AGCommandController::ShowCountryProfile()
     if(SelectedCode!=PartnerCode)Bar(TEXT("Bizim ilişkimiz"),Trust,Trust>=40?Green:Red);
     Details->AddSlot().AutoHeight().Padding(0,8)[SNew(SButton).Text(FText::FromString(TEXT("Ticaret ekranına git"))).IsEnabled(SelectedCode!=PartnerCode&&Trust>=40).OnClicked_Lambda([this](){bNewsView=false;bDiplomacyView=false;bTradeView=true;Refresh();return FReply::Handled();})];
     ShowCountryTransactions();
-    ShowDebtLedger(PartnerCode);
+    if(CountryTransactionTab==2)ShowDebtLedger(PartnerCode);
     TArray<FString> Keys;Campaign.GetKeys(Keys);Keys.Remove(PartnerCode);
     Keys.Sort([this](const FString& A,const FString& B){const int32 X=Diplomacy.Get(PartnerCode,A).Trust,Y=Diplomacy.Get(PartnerCode,B).Trust;return X==Y?A<B:X>Y;});
     Details->AddSlot().AutoHeight().Padding(0,12)[SNew(STextBlock).Text(FText::FromString(TEXT("En iyi 5 ilişki"))).Font(FCoreStyle::GetDefaultFontStyle("Bold",18))];
