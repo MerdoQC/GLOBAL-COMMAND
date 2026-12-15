@@ -260,7 +260,10 @@ bool AGDisplayHangar::ApplyVisual(UStaticMeshComponent* Component,int32 Index,do
     const double Scale=HalfSize/B.BoxExtent.GetMax();
     Component->SetStaticMesh(Mesh);
     Component->SetRelativeScale3D(FVector(Scale));
-    Component->SetRelativeLocation(-B.Origin*Scale+FVector(0,0,BaseZ+B.BoxExtent.Z*Scale));
+    const float Yaw=Catalog(0).Contains(Index)?180.f:(B.BoxExtent.Y>B.BoxExtent.X?-90.f:0.f);
+    const FRotator Correction(0,Yaw,0);
+    Component->SetRelativeRotation(Correction);
+    Component->SetRelativeLocation(Correction.RotateVector(-B.Origin*Scale)+FVector(0,0,BaseZ+B.BoxExtent.Z*Scale));
     Component->SetVisibility(true);
     return true;
 }

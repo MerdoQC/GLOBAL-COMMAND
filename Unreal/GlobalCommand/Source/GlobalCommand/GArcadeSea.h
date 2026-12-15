@@ -74,8 +74,6 @@ private:
     FString ScenarioLabel;
     UPROPERTY() TObjectPtr<UAudioComponent> EngineLoop;
     bool bEngineLoopAvailable=false;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> CosmeticPulse;
-    float EffectPhase=0.f;
     float WeatherClock=0.f;
 
     void RefreshVehicleVisual();
@@ -98,8 +96,9 @@ private:
     float Remaining=0.f, HoldTime=0.f;
     bool bActive=false, bWon=false;
     void UpdateMission(float DeltaSeconds,const FVector& Old,const FVector& New);
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> WakeLeft;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> WakeRight;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Foam;
+    TArray<FVector> Trail;
+    TArray<float> Born;
     void UpdateWake();
     bool bRegatta=false,bRaceRival=false;
     int32 RaceDifficulty=1,RivalNext=0;

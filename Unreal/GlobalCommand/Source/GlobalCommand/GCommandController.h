@@ -46,6 +46,9 @@ private:
     TArray<float> ArenaBotDistance;
     TArray<FVector> ArenaBotLastPosition;
     FTimerHandle ArenaClock;
+    UPROPERTY() TObjectPtr<class ULevelStreamingDynamic> CoastStream;
+    bool PrepareCoast(FVector& Origin);
+    void ReleaseCoast();
     FString ActiveSite;
     TSharedPtr<SWidget> ArenaScoreHUD;
     void ShowArenaMenu();

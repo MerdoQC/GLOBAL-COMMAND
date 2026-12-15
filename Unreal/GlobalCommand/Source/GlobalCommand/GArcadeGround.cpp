@@ -1,5 +1,7 @@
 #include "GArcadeGround.h"
 #include "GVehicleVisual.h"
+#include "KismetProceduralMeshLibrary.h"
+#include "ProceduralMeshComponent.h"
 #include "GDisplayHangar.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
@@ -56,7 +58,11 @@ AGArcadeGround::AGArcadeGround()
         Wheels.Add(W);
     }
     ImportedVisual=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ImportedVisual"));
-    ImportedVisual->SetupAttachment(Root);
+    FrameRoot=CreateDefaultSubobject<USceneComponent>(TEXT("FrameRoot"));
+    FrameRoot->SetupAttachment(Root);
+    Pivot=CreateDefaultSubobject<USceneComponent>(TEXT("UpperPivot"));
+    Pivot->SetupAttachment(FrameRoot);
+    ImportedVisual->SetupAttachment(FrameRoot);
     ImportedVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     ImportedVisual->SetVisibility(false);
     Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
@@ -65,7 +71,7 @@ AGArcadeGround::AGArcadeGround()
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
 void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));GCArenaFX::Init(CosmeticPulse,FLinearColor(.45f,.36f,.24f));}
-void AGArcadeGround::ResetVehicle(){Speed=0;Heading=0;WheelSpin=0.f;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);for(auto& W:Wheels)if(W)W->SetRelativeRotation(FRotator(0,0,90));if(CosmeticPulse)CosmeticPulse->SetVisibility(false);}
+void AGArcadeGround::ResetVehicle(){UpperYaw=0;Pivot->SetRelativeRotation(FRotator::ZeroRotator);Speed=0;Heading=0;WheelSpin=0.f;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);for(auto& W:Wheels)if(W)W->SetRelativeRotation(FRotator(0,0,90));if(CosmeticPulse)CosmeticPulse->SetVisibility(false);}
 void AGArcadeGround::CycleCamera()
 {
     CameraIndex=(CameraIndex+1)%3;
@@ -98,17 +104,31 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     const FVector CameraTarget=CameraIndex==0?FVector(-750,0,300):CameraIndex==1?FVector(180,0,80):FVector(-100,0,1300);
     GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(-CameraTarget).Rotation(),Dt);
     const float Drive=float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
-    const float Turn=float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
+    const float Turn=float(PC->IsInputKeyDown(EKeys::D)||PC->IsInputKeyDown(EKeys::Right))
+                    -float(PC->IsInputKeyDown(EKeys::A)||PC->IsInputKeyDown(EKeys::Left));
+    if(DisplayId!=INDEX_NONE)
+    {
+        if(PC->WasInputKeyJustPressed(EKeys::V))FrameRoot->AddLocalRotation(FRotator(0,90,0));
+        const int32 Adjust=int32(PC->WasInputKeyJustPressed(EKeys::X))-int32(PC->WasInputKeyJustPressed(EKeys::Z));
+        if(Adjust){Seam=FMath::Clamp(Seam+Adjust*.025f,.2f,.85f);SplitVisual();}
+        if(Upper)
+        {
+            const float RotationInput=float(PC->IsInputKeyDown(EKeys::E))-float(PC->IsInputKeyDown(EKeys::Q));
+            UpperYaw=FMath::UnwindDegrees(UpperYaw+RotationInput*Dt*90.f);
+            Pivot->SetRelativeRotation(FRotator(0,UpperYaw,0));
+        }
+    }
     const bool bAuthored=ActorHasTag(TEXT("GC.ReadyScene"));
     const float Surface=(bAuthored||OnRoad())?1.f:0.65f;
     const float Target=Integrity<=0.f||PC->IsInputKeyDown(EKeys::SpaceBar)?0.f:Drive*SpeedLimit()*(Drive<0?0.4f:1.f)*Surface;
     const bool bBraking=PC->IsInputKeyDown(EKeys::SpaceBar)||Drive*Speed<0.f;
     Speed=FMath::FInterpConstantTo(Speed,Target,Dt,SpeedLimit()*(bBraking?2.4f:Drive==0.f?.45f:.85f));
     ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
-    Heading=FMath::UnwindDegrees(Heading+Turn*Dt*85.f*FMath::Clamp(FMath::Abs(Speed)/100.f,0.f,1.f));
+    if(Integrity>0.f)Heading=FMath::UnwindDegrees(Heading+Turn*Dt*FMath::Lerp(82.f,46.f,SpeedPercent()));
     const FRotator Facing(0,Heading,0);
     FVector P=GetActorLocation()-Center+Facing.Vector()*Speed*Dt;
-    P.X=FMath::Clamp(P.X,-4500.0,4500.0); P.Y=FMath::Clamp(P.Y,-4500.0,4500.0); P.Z=0;
+    if(!bAuthored){P.X=FMath::Clamp(P.X,-4500.0,4500.0);P.Y=FMath::Clamp(P.Y,-4500.0,4500.0);}
+    P.Z=0;
     const FVector Old=GetActorLocation()-Center;
     FRotator BodyRotation=Facing;
     if(bAuthored)
@@ -122,7 +142,9 @@ void AGArcadeGround::Tick(float DeltaSeconds)
         {
             P.Z=FloorHit.ImpactPoint.Z+65.-Center.Z;
             const FVector N=FloorHit.ImpactNormal;
-            BodyRotation=FRotationMatrix::MakeFromZX(N,Facing.Vector()).Rotator();
+            const FVector Forward=Facing.Vector();
+            const FVector AlongSlope(Forward.X,Forward.Y,-FVector::DotProduct(N,Forward)/N.Z);
+            BodyRotation=FRotationMatrix::MakeFromZX(N,AlongSlope).Rotator();
         }
         else {P=Old;Speed=0.f;}
     }
@@ -367,10 +389,64 @@ void AGArcadeGround::SetArenaModel(int32 CatalogId)
 {
     if(!AGDisplayHangar::Catalog(1).Contains(CatalogId)||!AGDisplayHangar::ResolveMesh(CatalogId))return;
     DisplayId=CatalogId;
+    Seam=CatalogId==15?.61f:.47f;
+    FrameRoot->SetRelativeRotation(FRotator::ZeroRotator);
     RefreshVehicleVisual();
+    if(IsPlayerControlled())SplitVisual();
 }
 
 const TCHAR* AGArcadeGround::VehicleName() const
 {
     return DisplayId!=INDEX_NONE?AGDisplayHangar::ModelName(DisplayId):(Model==0?TEXT("Terra T-60"):TEXT("Terra T-80"));
+}
+
+void AGArcadeGround::SplitVisual()
+{
+    if(Upper){Upper->DestroyComponent();Upper=nullptr;}
+    if(Lower){Lower->DestroyComponent();Lower=nullptr;}
+    UpperYaw=0.f;
+    Pivot->SetRelativeTransform(FTransform::Identity);
+    if(!bImportedVisual)return;
+    ImportedVisual->SetVisibility(true);
+    UStaticMesh* Mesh=ImportedVisual->GetStaticMesh();
+    if(!Mesh)return;
+#if !WITH_EDITOR
+    if(!Mesh->bAllowCPUAccess)return;
+#endif
+    const FVector Half=Mesh->GetBounds().BoxExtent;
+    const double Scale=ImportedVisual->GetRelativeScale3D().X;
+    const double CutZ=-65.+2.*Scale*FMath::Min(Half.Z*.92,FMath::Min(Half.X,Half.Y)*Seam);
+    auto* BasePart=NewObject<UProceduralMeshComponent>(this);
+    BasePart->SetupAttachment(FrameRoot);
+    BasePart->SetRelativeTransform(ImportedVisual->GetRelativeTransform());
+    BasePart->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    BasePart->RegisterComponent();
+    UKismetProceduralMeshLibrary::CopyProceduralMeshFromStaticMeshComponent(ImportedVisual.Get(),0,BasePart,false);
+    auto HasFaces=[](UProceduralMeshComponent* Part){
+        if(!Part)return false;
+        for(int32 I=0;I<Part->GetNumSections();++I)
+        {
+            const auto* Section=Part->GetProcMeshSection(I);
+            if(Section&&Section->ProcIndexBuffer.Num()>=3)return true;
+        }
+        return false;
+    };
+    if(!HasFaces(BasePart)){BasePart->DestroyComponent();return;}
+    UProceduralMeshComponent* TopPart=nullptr;
+    const FTransform Frame=FrameRoot->GetComponentTransform();
+    UKismetProceduralMeshLibrary::SliceProceduralMesh(BasePart,Frame.TransformPosition(FVector(0,0,CutZ)),
+        -FrameRoot->GetUpVector(),true,TopPart,EProcMeshSliceCapOption::NoCap,nullptr);
+    if(!HasFaces(BasePart)||!HasFaces(TopPart))
+    {
+        if(TopPart)TopPart->DestroyComponent();
+        BasePart->DestroyComponent();
+        return;
+    }
+    const FVector XY=Frame.InverseTransformPosition(BasePart->Bounds.Origin);
+    Pivot->SetRelativeLocation(FVector(XY.X,XY.Y,CutZ));
+    TopPart->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    TopPart->AttachToComponent(Pivot,FAttachmentTransformRules::KeepWorldTransform);
+    Upper=TopPart;
+    Lower=BasePart;
+    ImportedVisual->SetVisibility(false);
 }

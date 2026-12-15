@@ -1,6 +1,9 @@
 #include "GCommandController.h"
 #include "GArenaLandscape.h"
 #include "GReadyScene.h"
+#include "Engine/LevelStreamingDynamic.h"
+#include "Engine/Level.h"
+#include "Misc/PackageName.h"
 #include "SGAetheriaMap.h"
 #include "GArcadeFlight.h"
 #include "GArcadeSea.h"
@@ -945,7 +948,7 @@ FReply AGCommandController::StartFlight()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Hız: %d%%  |  Yükseklik: %d%%"),FMath::RoundToInt(Flight->SpeedPercent()*100),FMath::RoundToInt(Flight->HeightPercent()*100))):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S hız | A/D yön | Yukarı/Aşağı irtifa | C kamera | R parkuru başlat")))]
+          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S hız | A/D yön | V eksen | Yukarı/Aşağı irtifa | C kamera | R parkuru başlat")))]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString(TEXT("Kamera: "))+Flight->CameraName()):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
@@ -1049,14 +1052,82 @@ FReply AGCommandController::StopFlight()
     return FReply::Handled();
 }
 
+void AGCommandController::ReleaseCoast()
+{
+    if(IsValid(CoastStream.Get()))
+    {
+        CoastStream->SetShouldBeVisible(false);
+        CoastStream->SetShouldBeLoaded(false);
+        CoastStream->SetIsRequestingUnloadAndRemoval(true);
+    }
+    CoastStream=nullptr;
+}
+
+bool AGCommandController::PrepareCoast(FVector& Origin)
+{
+    UWorld* World=GetWorld();
+    const FString Path=TEXT("/Game/FC_Coastal_Landscape/Maps/Map_CoastalLandscape");
+    const bool bHere=World->GetMapName().EndsWith(TEXT("Map_CoastalLandscape"));
+    if(!bHere)
+    {
+        if(!FPackageName::DoesPackageExist(Path))return false;
+        bool bLoaded=false;
+        CoastStream=ULevelStreamingDynamic::LoadLevelInstance(World,Path,FVector(0,0,300000),FRotator::ZeroRotator,bLoaded);
+        if(!bLoaded||!CoastStream){ReleaseCoast();return false;}
+        World->FlushLevelStreaming(EFlushLevelStreamingType::Full);
+        if(!CoastStream->IsLevelVisible()){ReleaseCoast();return false;}
+        if(!GCReadyScene::Find(World,1,Origin).IsEmpty()){Origin.Z+=30;return true;}
+    }
+    UStaticMeshComponent* Surface=nullptr;
+    double Area=0.;
+    for(TActorIterator<AActor> It(World);It;++It)
+    {
+        if(!bHere&&It->GetLevel()!=CoastStream->GetLoadedLevel())continue;
+        TInlineComponentArray<UStaticMeshComponent*> Meshes;
+        It->GetComponents(Meshes);
+        for(auto* C:Meshes)
+        {
+            if(!C||!C->GetStaticMesh()||!C->IsVisible())continue;
+            const auto E=C->Bounds.BoxExtent;
+            if(E.X<5500||E.Y<5500||E.Z>FMath::Min(E.X,E.Y)*.05)continue;
+            const FString Label=It->GetName()+C->GetStaticMesh()->GetName()+GetNameSafe(C->GetMaterial(0));
+            const bool bWater=Label.Contains(TEXT("Sea"))||Label.Contains(TEXT("Water"))||Label.Contains(TEXT("Ocean"));
+            const double Rank=E.X*E.Y*(bWater?1000.:1.);
+            if(Rank>Area){Area=Rank;Surface=C;}
+        }
+    }
+    if(!Surface){ReleaseCoast();return false;}
+    const FVector Mid=Surface->Bounds.Origin, E=Surface->Bounds.BoxExtent;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(GCCoast),false);
+    Query.AddIgnoredComponent(Surface);
+    for(int32 Ring=0;Ring<=6;++Ring)
+    for(int32 X=-Ring;X<=Ring;++X)for(int32 Y=-Ring;Y<=Ring;++Y)
+    {
+        if(FMath::Max(FMath::Abs(X),FMath::Abs(Y))!=Ring)continue;
+        const FVector P=Mid+FVector(X*(E.X-5400.)/7.,Y*(E.Y-5400.)/7.,0);
+        bool bClear=true;
+        for(int32 J=0;J<9&&bClear;++J)
+        {
+            const FVector Q=P+FVector((J%3-1)*5100,(J/3-1)*5100,0);
+            bClear=!World->LineTraceTestByChannel(Q+FVector(0,0,150000),Q-FVector(0,0,80),ECC_Visibility,Query);
+        }
+        if(bClear){Origin=P+FVector(0,0,30);return true;}
+    }
+    ReleaseCoast();
+    return false;
+}
+
 FReply AGCommandController::StartSea()
 {
     if(!Campaign.Contains(SelectedCode)){Notice=TEXT("Önce ülkenizi seçin.");return FReply::Handled();}
     if(!GetWorld()||!GEngine||!GEngine->GameViewport||!CommandWidget.IsValid()||IsValid(Sea.Get())||IsValid(Flight.Get())||IsValid(Ground.Get())) return FReply::Handled();
     FVector Center(0,0,300000);
-    const FString Site=GCReadyScene::Find(GetWorld(),1,Center);
+    FString Site=GCReadyScene::Find(GetWorld(),1,Center);
+    if(!Site.IsEmpty())Center.Z+=30.;
+    else if(PrepareCoast(Center))Site=TEXT("Map_CoastalLandscape");
+    else {Notice=TEXT("Kıyı yüklenemedi veya açık su bulunamadı. Kıyı haritasında GC.Coastal.Sea işareti gerekli.");return FReply::Handled();}
     Sea=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
-    if(!IsValid(Sea.Get())) {Notice=TEXT("Deniz arenası başlatılamadı.");return FReply::Handled();}
+    if(!IsValid(Sea.Get())) {ReleaseCoast();Notice=TEXT("Deniz arenası başlatılamadı.");return FReply::Handled();}
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
     ActiveSite=Site;
     if(!Site.IsEmpty())Sea->Tags.Add(TEXT("GC.ReadyScene"));
@@ -1182,7 +1253,7 @@ FReply AGCommandController::StartSea()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString::Printf(TEXT("Oturum rekorları: Parkur %d | Yanaşma %d"),Sea->BestCourseScore(),Sea->BestDockScore())):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S güç | A/D yön | Space dur | C kamera | R sıfırla")))]
+          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S güç | A/D yön | V eksen | Space dur | C kamera | R sıfırla")))]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Sea.Get())?FText::FromString(FString(TEXT("Kamera: "))+Sea->CameraName()):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
@@ -1383,7 +1454,7 @@ FReply AGCommandController::StartGround()
     [SNew(SBorder).Padding(10)
       [SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("KARA ARENASI")))]
-        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("W/S sürüş | A/D yön | Space fren | C kamera | R yeniden başlat")))]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("W/S sürüş | A/D gövde | Q/E üst | V eksen | Z/X ayrım | C kamera")))]
         + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){
             if(!IsValid(Ground.Get()))return FText::GetEmpty();
             const TCHAR* Status=Ground->Mode()==0?TEXT("Serbest sürüş"):Ground->Won()?TEXT("Tamamlandı"):Ground->Active()?TEXT("Devam ediyor"):TEXT("Başarısız");
@@ -1919,7 +1990,7 @@ FReply AGCommandController::LaunchArena(EGMatchMode Mode)
     else if(Mode==EGMatchMode::Ground)StartGround();
     else StartSea();
     if(!IsValid(Flight.Get())&&!IsValid(Ground.Get())&&!IsValid(Sea.Get()))
-    {ArenaMatch.Cancel();Notice=TEXT("Arena başlatılamadı.");Refresh();return FReply::Handled();}
+    {ArenaMatch.Cancel();if(Mode!=EGMatchMode::Sea)Notice=TEXT("Arena başlatılamadı.");Refresh();return FReply::Handled();}
     int32 NextVisual=0;
     auto Dress=[this,&NextVisual](auto* Vehicle,auto* Controlled){
         if(!IsValid(Vehicle))return;
@@ -1989,6 +2060,7 @@ void AGCommandController::TickArenaClock()
 }
 void AGCommandController::CloseArenaSession()
 {
+    ReleaseCoast();
     ActiveSite.Reset();
     if(GetWorld())GetWorld()->GetTimerManager().ClearTimer(ArenaClock);
     if(ArenaScoreHUD.IsValid()&&GEngine&&GEngine->GameViewport)GEngine->GameViewport->RemoveViewportWidgetContent(ArenaScoreHUD.ToSharedRef());

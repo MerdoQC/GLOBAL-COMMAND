@@ -1,10 +1,12 @@
 #include "GArcadeSea.h"
 #include "GVehicleVisual.h"
+#include "ProceduralMeshComponent.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GDisplayHangar.h"
 #include "EngineUtils.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
-#include "GArenaFX.h"
 #include "GArenaWeather.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -19,10 +21,6 @@ AGArcadeSea::AGArcadeSea()
     PrimaryActorTick.bCanEverTick=true;
     BoatRoot=CreateDefaultSubobject<USceneComponent>(TEXT("BoatRoot"));
     SetRootComponent(BoatRoot);
-    CosmeticPulse=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CosmeticPulse"));
-    CosmeticPulse->SetupAttachment(BoatRoot);
-    CosmeticPulse->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    CosmeticPulse->SetVisibility(false);
     EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
     EngineLoop->SetupAttachment(BoatRoot);
     EngineLoop->bAutoActivate=false;
@@ -32,24 +30,16 @@ AGArcadeSea::AGArcadeSea()
     Deck=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Deck"));
     Cabin=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Cabin"));
     Cargo=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Cargo"));
-    WakeLeft=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WakeLeft"));
-    WakeRight=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WakeRight"));
+    Foam=CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("SurfaceFoam"));
+    Foam->SetupAttachment(BoatRoot);
+    Foam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Foam->SetCastShadow(false);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
     Hull->SetStaticMesh(Sphere.Object);
     Deck->SetStaticMesh(Cube.Object);
     Cabin->SetStaticMesh(Cube.Object);
     Cargo->SetStaticMesh(Cube.Object);
-    for(auto* W:{WakeLeft.Get(),WakeRight.Get()})
-    {
-        W->SetupAttachment(BoatRoot);
-        W->SetStaticMesh(Sphere.Object);
-        W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        W->SetCastShadow(false);
-        W->SetVisibility(false);
-    }
-    WakeLeft->SetRelativeRotation(FRotator(0,12,0));
-    WakeRight->SetRelativeRotation(FRotator(0,-12,0));
     for(auto* C:{Hull.Get(),Deck.Get(),Cabin.Get(),Cargo.Get()})
     {
         C->SetupAttachment(VisualRoot);
@@ -74,12 +64,16 @@ void AGArcadeSea::BeginPlay()
 {
     Super::BeginPlay();
     Center=GetActorLocation();
+    if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+        if(auto* Tint=Foam->CreateDynamicMaterialInstance(0,Mat))
+            Tint->SetVectorParameterValue(TEXT("Color"),FLinearColor(.68f,.91f,.96f));
     ResetBoat();
     RefreshVehicleVisual();
-    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("SeaLoop"));GCArenaFX::Init(CosmeticPulse,FLinearColor(.72f,.84f,.88f));
+    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("SeaLoop"));
 }
 void AGArcadeSea::ResetBoat()
 {
+    Trail.Reset();Born.Reset();Foam->ClearAllMeshSections();
     Throttle=0.f; Speed=0.f; Heading=0.f; WaveTime=0.f; Integrity=1.f; ImpactCooldown=0.f; Impacts=0;
     SetActorLocation(Center);
     SetActorRotation(FRotator::ZeroRotator);
@@ -104,6 +98,12 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         AnimateHull(Dt,0.f);
         UpdateWake();
         return;
+    }
+    if(PC&&DisplayId!=INDEX_NONE&&PC->WasInputKeyJustPressed(EKeys::V))
+    {
+        const FRotator AxisFix(0,90,0);
+        const FVector OffsetFix=AxisFix.RotateVector(ImportedVisual->GetRelativeLocation());
+        ImportedVisual->SetRelativeLocationAndRotation(OffsetFix,ImportedVisual->GetRelativeRotation()+AxisFix);
     }
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const FVector CameraTarget=CameraIndex==0?FVector(-850,0,320):CameraIndex==1?FVector(-60,0,130):FVector(-200,0,1500);
@@ -159,8 +159,6 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     AnimateHull(Dt,Turn);
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
     if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,1);
-    EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
-    GCArenaFX::Pulse(CosmeticPulse,EffectPhase,SpeedPercent(),FVector(-350,0,-24));
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));
     if(PC->WasInputKeyJustPressed(EKeys::R)) { if(bRegatta) StartRegatta(RaceDifficulty); else if(Mode==1) StartCourse(); else if(Mode==2) StartDocking(); else if(Mode==3) StartFleetContest(); else FreeSailing(); }
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
@@ -264,16 +262,49 @@ void AGArcadeSea::UpdateMission(float DeltaSeconds,const FVector& Old,const FVec
 }
 void AGArcadeSea::UpdateWake()
 {
-    const float Intensity=SpeedPercent();
-    const float Sign=Speed>=0.f?1.f:-1.f;
-    const float Stern=ModelIndex==0?260.f:325.f;
-    for(auto* W:{WakeLeft.Get(),WakeRight.Get()})
+    const float Now=GetWorld()->GetTimeSeconds();
+    const float Force=SpeedPercent();
+    const FVector Dir=GetActorForwardVector()*(Speed<0.f?-1.:1.);
+    const FVector Side=GetActorRightVector();
+    const float Length=DisplayId!=INDEX_NONE?320.f:(ModelIndex==0?260.f:325.f);
+    const FVector Stern=GetActorLocation()-Dir*Length;
+    if(Trail.Num()&&FVector::DistSquared2D(Trail.Last(),Stern)>1000000.){Trail.Reset();Born.Reset();}
+    if(Force>.04f&&(Born.IsEmpty()||Now-Born.Last()>.065f))
+    {Trail.Add(Stern);Born.Add(Now);}
+    while(Born.Num()&&Now-Born[0]>3.6f){Born.RemoveAt(0);Trail.RemoveAt(0);}
+    TArray<FVector> V;
+    TArray<int32> Faces;
+    auto Strip=[&](FVector A,FVector B,FVector Across,double W0,double W1){
+        const int32 K=V.Num();
+        for(FVector Q:{A-Across*W0,A+Across*W0,B-Across*W1,B+Across*W1})
+        {
+            Q.Z=Center.Z-26.+FMath::Sin(Q.X*.023+Now*3.)*1.4;
+            V.Add(GetActorTransform().InverseTransformPosition(Q));
+        }
+        Faces.Append({K,K+1,K+2,K+2,K+1,K+3,K+2,K+1,K,K+3,K+1,K+2});
+    };
+    for(double Sign:{-1.,1.})
     {
-        const float Side=W==WakeLeft.Get()?-1.f:1.f;
-        W->SetVisibility(Intensity>0.08f);
-        W->SetRelativeLocation(FVector(-Sign*(Stern+180.f*Intensity),Side*(70.f+40.f*Intensity),-26.f));
-        W->SetRelativeScale3D(FVector(1.f+5.f*Intensity,0.12f+0.1f*Intensity,0.018f));
+        if(Force>.04f)
+        {
+            const FVector Bow=GetActorLocation()+Dir*(Length*.91);
+            const FVector Arc=Bow-Dir*110.+Side*(Sign*60.);
+            Strip(Bow,Arc,Side,1.,Force*14.);
+            Strip(Arc,Stern+Side*(Sign*(65.+Force*120.)),Side,Force*14.,Force*2.);
+        }
+        for(int32 I=1;I<Trail.Num();++I)
+        {
+            const FVector D=(Trail[I]-Trail[I-1]).GetSafeNormal2D();
+            const FVector N(-D.Y,D.X,0);
+            const float Age=Now-Born[I];
+            const double W=(1.-Age/3.6)*(8.+4.*FMath::Sin(I*2.2+Now));
+            const FVector Shift=N*(Sign*(40.+Age*59.));
+            Strip(Trail[I-1]+Shift,Trail[I]+Shift,N,W*.6,W);
+            Strip(Trail[I-1]+Shift*.28,Trail[I]+Shift*.28,N,W,W*.25);
+        }
     }
+    if(V.IsEmpty()){if(Foam->GetNumSections())Foam->ClearAllMeshSections();return;}
+    Foam->CreateMeshSection(0,V,Faces,TArray<FVector>(),TArray<FVector2D>(),TArray<FColor>(),TArray<FProcMeshTangent>(),false);
 }
 
 void AGArcadeSea::StartRegatta(int32 Difficulty)

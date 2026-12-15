@@ -3,7 +3,6 @@
 #include "GDisplayHangar.h"
 #include "GArenaAudio.h"
 #include "GArenaCamera.h"
-#include "GArenaFX.h"
 #include "GArenaWeather.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -18,10 +17,6 @@ AGArcadeFlight::AGArcadeFlight()
     PrimaryActorTick.bCanEverTick=true;
     FlightRoot=CreateDefaultSubobject<USceneComponent>(TEXT("FlightRoot"));
     SetRootComponent(FlightRoot);
-    CosmeticPulse=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CosmeticPulse"));
-    CosmeticPulse->SetupAttachment(FlightRoot);
-    CosmeticPulse->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    CosmeticPulse->SetVisibility(false);
     EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
     EngineLoop->SetupAttachment(FlightRoot);
     EngineLoop->bAutoActivate=false;
@@ -53,7 +48,7 @@ void AGArcadeFlight::BeginPlay()
     ArenaCenter=GetActorLocation();
     ResetFlight();
     RefreshVehicleVisual();
-    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("FlightLoop"));GCArenaFX::Init(CosmeticPulse,FLinearColor(.55f,.72f,.85f));
+    bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("FlightLoop"));
 }
 void AGArcadeFlight::ResetFlight()
 {
@@ -79,6 +74,12 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
         return;
     }
     const auto* PC=Cast<APlayerController>(GetController());
+    if(PC&&DisplayId!=INDEX_NONE&&PC->WasInputKeyJustPressed(EKeys::V))
+    {
+        const FRotator AxisFix(0,90,0);
+        const FVector OffsetFix=AxisFix.RotateVector(ImportedVisual->GetRelativeLocation());
+        ImportedVisual->SetRelativeLocationAndRotation(OffsetFix,ImportedVisual->GetRelativeRotation()+AxisFix);
+    }
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
     const FVector CameraTarget=CameraIndex==0?FVector(-650,0,190):CameraIndex==1?FVector(160,0,35):FVector(-1100,650,450);
@@ -132,8 +133,6 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     GCArenaAudio::UpdateLoop(EngineLoop,Throttle,bEngineLoopAvailable);
     WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
     if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,0);
-    EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
-    GCArenaFX::Pulse(CosmeticPulse,EffectPhase,Throttle,FVector(-230,0,0));
     SetActorLocation(New);
     SetActorRotation(Rotation);
     if(!bImportedVisual)Wings->SetRelativeRotation(FRotator(0,0,Turn*3.f));

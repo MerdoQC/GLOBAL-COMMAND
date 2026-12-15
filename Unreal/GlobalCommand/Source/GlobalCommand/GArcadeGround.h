@@ -6,6 +6,7 @@ class USceneComponent;
 class UStaticMeshComponent;
 class UCameraComponent;
 class UAudioComponent;
+class UProceduralMeshComponent;
 
 UCLASS()
 class GLOBALCOMMAND_API AGArcadeGround : public APawn
@@ -58,10 +59,17 @@ public:
     void StartVariableChallenge(int32 Seed);
     const FString& ScenarioName() const { return ScenarioLabel; }
     void SetArenaModel(int32 CatalogId);
+    bool HasUpperPart() const {return Upper!=nullptr;}
     int32 ArenaModelId() const {return DisplayId;}
     bool HasImportedVisual() const { return bImportedVisual; }
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedVisual;
+    UPROPERTY() TObjectPtr<USceneComponent> FrameRoot;
+    UPROPERTY() TObjectPtr<USceneComponent> Pivot;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Lower;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Upper;
+    float UpperYaw=0.f,Seam=.47f;
+    void SplitVisual();
     int32 DisplayId=INDEX_NONE;
     bool bImportedVisual=false;
     FString ScenarioLabel;
