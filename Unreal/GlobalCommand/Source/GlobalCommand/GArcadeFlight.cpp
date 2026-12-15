@@ -1,6 +1,10 @@
 #include "GArcadeFlight.h"
 #include "GArenaAlignment.h"
 #include "GNativeDrive.h"
+#include "GAirLook.h"
+#include "Components/PointLightComponent.h"
+#include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "GVehicleVisual.h"
 #include "GDisplayHangar.h"
 #include "GArenaAudio.h"
@@ -42,12 +46,28 @@ AGArcadeFlight::AGArcadeFlight()
     Camera->FieldOfView=75;
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    Vapour=CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("WingMist"));
+    Vapour->SetupAttachment(FlightRoot);
+    Vapour->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Vapour->SetCastShadow(false);
+    Glow=CreateDefaultSubobject<UPointLightComponent>(TEXT("WarmExhaust"));
+    Glow->SetupAttachment(FlightRoot);
+    Glow->SetRelativeLocation(FVector(-223,0,0));
+    Glow->SetCastShadows(false);
+    Glow->SetLightColor(FLinearColor(1,.32f,.07f));
+    Glow->SetAttenuationRadius(135.f);
+    Glow->SetIntensity(0.f);
     Body->SetStaticMesh(Sphere.Object);
     Wings->SetStaticMesh(Cube.Object);
 }
 void AGArcadeFlight::BeginPlay()
 {
     Super::BeginPlay();
+    if(auto* Mist=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/GCFlight/M_WingMist.M_WingMist"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+    {
+        Vapour->SetMaterial(0,Mist);
+        bHasVapour=true;
+    }
     ArenaCenter=GetActorLocation();
     ResetFlight();
     RefreshVehicleVisual();
@@ -55,6 +75,7 @@ void AGArcadeFlight::BeginPlay()
 }
 void AGArcadeFlight::ResetFlight()
 {
+    History.Reset();Vapour->ClearAllMeshSections();
     NativeDrive->ResetDrive();
     Throttle=0.5f; Motion=FGFlightMotion{}; LookYaw=LookPitch=0.f; Energy=1.f;
     SetActorLocation(ArenaCenter);
@@ -72,9 +93,17 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     {
         DemoPhase=FMath::Fmod(DemoPhase+FMath::Clamp(DeltaSeconds,0.f,0.05f)*0.22f,2.f*PI);
         const float Radius=bFormation?2200.f:DemoRadius;
-        const FVector Offset(FMath::Cos(DemoPhase)*Radius,FMath::Sin(DemoPhase)*Radius,350.f);
+        const float Lane=bFormation?1.f:(DemoRadius-1800.f)/450.f;
+        const FVector Offset(FMath::Cos(DemoPhase)*Radius,FMath::Sin(DemoPhase)*Radius,GCAirLook::Altitude(DemoPhase,Lane));
+        const FVector Previous=GetActorLocation();
         SetActorLocation(ArenaCenter+Offset);
-        SetActorRotation(FVector(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0).Rotation());
+        if(!Previous.Equals(GetActorLocation(),.01))
+        {
+            FRotator Pose=(GetActorLocation()-Previous).Rotation();
+            Pose.Roll=18.f;
+            SetActorRotation(Pose);
+        }
+        UpdateVapour(.73f);
         return;
     }
     auto* PC=Cast<APlayerController>(GetController());
@@ -98,12 +127,12 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
         LookPitch=FGFlightMotion::Ease(LookPitch,0.f,6.f,Dt);
     }
     const bool bInside=CameraIndex==1;
-    const float Radius=(CameraIndex==0?700.f:1180.f)+Motion.Speed*135.f;
-    const FRotator View(bInside?LookPitch:FMath::Clamp(LookPitch-14.f,-68.f,45.f),
+    const float Radius=(CameraIndex==0?570.f:1180.f)+Motion.Speed*135.f;
+    const FRotator View(bInside?LookPitch:FMath::Clamp(LookPitch-9.f,-68.f,45.f),
         LookYaw+(CameraIndex==2?-30.f:0.f),bInside?0.f:-Motion.Bank*.6f);
     const FVector Eye=bInside?FVector(140,0,46):FVector(0,0,45)-View.Vector()*Radius;
     NativeDrive->SetView(Camera,Eye,View,bInside);
-    Camera->SetFieldOfView(FGFlightMotion::Ease(Camera->FieldOfView,bInside?82.f:71.f+Motion.Speed*14.f,4.f,Dt));
+    Camera->SetFieldOfView(FGFlightMotion::Ease(Camera->FieldOfView,bInside?82.f:63.f+Motion.Speed*16.f,4.f,Dt));
     TickDuel(Dt);
     auto Axis=[this,PC](FKey Positive,FKey Negative){return NativeDrive->Axis(PC,Positive,Negative);};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.35f,0.f,1.f);
@@ -170,6 +199,16 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,0);
     SetActorLocation(New);
     SetActorRotation(Rotation);
+    Glow->SetIntensity(bInside?0.f:250.f+Throttle*1400.f);
+    Vapour->SetVisibility(!bInside);
+    UpdateVapour(Motion.Speed);
+    auto& Grade=Camera->PostProcessSettings;
+    Grade.bOverride_ColorSaturation=true;
+    Grade.ColorSaturation=FVector4(1,1,1,.81);
+    Grade.bOverride_BloomIntensity=true;
+    Grade.BloomIntensity=.42f;
+    Grade.bOverride_VignetteIntensity=true;
+    Grade.VignetteIntensity=.23f;
     if(!bImportedVisual)Wings->SetRelativeRotation(FRotator(0,0,Turn*3.f));
     if(PC->WasInputKeyJustPressed(EKeys::R)){if(bDuel)StartDuel();else if(bOrbs)StartOrbChallenge();else StartChallenge();}
     if(PC->WasInputKeyJustPressed(EKeys::C)) CycleCamera();
@@ -375,4 +414,39 @@ void AGArcadeFlight::SetArenaModel(int32 CatalogId)
     if(!AGDisplayHangar::Catalog(0).Contains(CatalogId)||!AGDisplayHangar::ResolveMesh(CatalogId))return;
     DisplayId=CatalogId;
     RefreshVehicleVisual();
+}
+
+void AGArcadeFlight::UpdateVapour(float Power)
+{
+    if(!bHasVapour)return;
+    const double Now=GetWorld()->GetTimeSeconds();
+    const FVector Origin=GetActorLocation();
+    if(History.Num() && (FVector::DistSquared(History.Last().Point,Origin)>250000. || Now-History.Last().Time>.3))
+        History.Reset();
+    while(History.Num() && Now-History[0].Time>1.8)History.RemoveAt(0);
+    if(History.Num() && Now-History.Last().Time<.05)return;
+    History.Add(FVisualSample{Origin,GetActorRightVector(),GetActorForwardVector(),Now});
+    if(History.Num()<2){Vapour->ClearAllMeshSections();return;}
+    TArray<FVector> V;
+    TArray<int32> Tri;
+    TArray<FColor> Colors;
+    const auto Local=GetActorTransform().Inverse();
+    for(double Sign:{-1.,1.})
+    {
+        for(int32 I=0;I<History.Num();++I)
+        {
+            const auto& Sample=History[I];
+            const float Age=float(Now-Sample.Time);
+            const FVector Centre=Sample.Point-Sample.Forward*95.+Sample.Side*(Sign*105.);
+            const int32 K=V.Num();
+            for(int32 J=-1;J<=1;++J)
+            {
+                V.Add(Local.TransformPosition(Centre+Sample.Side*(J*(2.+Age*10.))));
+                const uint8 Alpha=J==0?uint8(95.f*Power*GCAirLook::Fade(Age,1.8f)):0;
+                Colors.Add(FColor(231,239,255,Alpha));
+            }
+            if(I)Tri.Append({K-3,K-2,K,K,K-2,K+1,K-2,K-1,K+1,K+1,K-1,K+2});
+        }
+    }
+    Vapour->CreateMeshSection(0,V,Tri,TArray<FVector>(),TArray<FVector2D>(),Colors,TArray<FProcMeshTangent>(),false);
 }

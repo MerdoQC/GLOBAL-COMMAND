@@ -103,6 +103,12 @@ private:
     int32 CameraIndex=0;
     bool bDemoRoute=false;
     float DemoPhase=0.f;
+    struct FVisualSample { FVector Point,Side,Forward; double Time; };
+    TArray<FVisualSample> History;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Vapour;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> Glow;
+    bool bHasVapour=false;
+    void UpdateVapour(float Power);
     float DemoRadius=1800.f;
     void UpdateCamera();
     UPROPERTY() TObjectPtr<USceneComponent> FlightRoot;
