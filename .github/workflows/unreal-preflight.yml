@@ -1,0 +1,42 @@
+name: Unreal source preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop/strategy-core]
+    paths:
+      - 'Unreal/**'
+      - '.github/workflows/unreal-preflight.yml'
+  pull_request:
+    paths:
+      - 'Unreal/**'
+      - '.github/workflows/unreal-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Source checks
+        run: python Unreal/Tools/check_sources.py
+      - name: Generate and verify original audio
+        run: |
+          python Unreal/Tools/generate_arena_audio.py --output "${RUNNER_TEMP}/gc-audio"
+          python - <<'PY'
+          import os, wave, struct
+          from pathlib import Path
+          p = Path(os.environ['RUNNER_TEMP']) / 'gc-audio'
+          expected = {'FlightLoop':4,'SeaLoop':4,'GroundLoop':4,'Checkpoint':.32,'Success':.64,'Failure':.48,'Impact':.28}
+          for name, duration in expected.items():
+              with wave.open(str(p / (name+'.wav')), 'rb') as f:
+                  assert f.getnchannels() == 1 and f.getsampwidth() == 2 and f.getframerate() == 22050, name
+                  assert abs(f.getnframes()/f.getframerate()-duration) < .001, name
+                  samples = struct.unpack('<'+'h'*f.getnframes(), f.readframes(f.getnframes()))
+                  assert 0 < max(map(abs,samples)) < 32767, name
+                  print(name, 'OK')
+          PY

@@ -1,3 +1,4 @@
+# Godot
 .godot/
 build/
 *.tmp
@@ -5,3 +6,32 @@ build/
 *.exe
 *.pck
 .DS_Store
+
+# Unreal Engine
+**/Binaries/
+**/Intermediate/
+**/Saved/
+**/DerivedDataCache/
+
+# Visual Studio
+**/.vs/
+*.vsidx
+*.sln
+*.suo
+*.VC.db
+*.VC.opendb
+*.pdb
+*.obj
+
+# Blender
+*.blend1
+*.blend2
+*.slnx
+UpgradeLog.htm
+**/Backup/
+
+# Locally installed Fab packs; keep project maps and original assets visible.
+/Unreal/GlobalCommand/Content/FC_Coastal_Landscape/
+/Unreal/GlobalCommand/Content/NeonParallax/
+/Unreal/GlobalCommand/Content/RealisticDesertPack/
+/Unreal/GlobalCommand/Content/WaterPlane/

@@ -31,6 +31,12 @@ jobs:
         run: godot --headless --editor --path . --import
       - name: Check main script
         run: godot --headless --path . --script res://main.gd --check-only
+      - name: Strategy regression tests
+        run: godot --headless --path . --script res://tests/strategy_core_test.gd
+      - name: Data validation regression tests
+        run: godot --headless --path . --script res://tests/data_validation_test.gd
+      - name: Civil campaign regression tests
+        run: godot --headless --path . --script res://tests/civil_campaign_test.gd
       - name: Startup smoke test
         run: |
           set -o pipefail
