@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "GFlightMotion.h"
 #include "GArcadeFlight.generated.h"
 
 class UStaticMeshComponent;
@@ -16,7 +17,10 @@ class GLOBALCOMMAND_API AGArcadeFlight : public APawn
 public:
     AGArcadeFlight();
     virtual void Tick(float DeltaSeconds) override;
-    float SpeedPercent() const { return Throttle; }
+    float SpeedPercent() const {return Motion.Speed;}
+    float PowerPercent() const {return Throttle;}
+    int32 FlightHeading() const {return (FMath::RoundToInt(Motion.Heading)+360)%360;}
+    float RelativeAltitude() const {return float(GetActorLocation().Z-ArenaCenter.Z)*.01f;}
     float HeightPercent() const;
     void ResetFlight();
     void StartChallenge();
@@ -105,9 +109,8 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Wings;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
     float Throttle=0.5f;
-    float Heading=0;
-    float Pitch=0;
-    float Bank=0;
+    FGFlightMotion Motion;
+    float LookYaw=0.f,LookPitch=0.f;
     FVector ArenaCenter;
 protected:
     virtual void BeginPlay() override;

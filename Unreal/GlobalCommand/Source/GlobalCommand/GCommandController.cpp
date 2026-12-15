@@ -946,9 +946,9 @@ FReply AGCommandController::StartFlight()
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text(FText::FromString(TEXT("KURGUSAL UÇUŞ ARENASI")))]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Hız: %d%%  |  Yükseklik: %d%%"),FMath::RoundToInt(Flight->SpeedPercent()*100),FMath::RoundToInt(Flight->HeightPercent()*100))):FText::GetEmpty();})]
+          [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString::Printf(TEXT("Güç %d%%  |  Hız %.1f m/s  |  Yön %03d°  |  ΔH %+.1f m"),FMath::RoundToInt(Flight->PowerPercent()*100),2.5f+7.f*Flight->SpeedPercent(),Flight->FlightHeading(),Flight->RelativeAltitude())):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()
-          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S hız | A/D yön | V eksen | Yukarı/Aşağı irtifa | C kamera | R parkuru başlat")))]
+          [SNew(STextBlock).Text(FText::FromString(TEXT("W/S güç | A/D dönüş | ↑/↓ eğim | Sağ fare bakış | C kamera | V eksen | R tekrar")))]
           + SVerticalBox::Slot().AutoHeight()
           [SNew(STextBlock).Text_Lambda([this](){return IsValid(Flight.Get())?FText::FromString(FString(TEXT("Kamera: "))+Flight->CameraName()):FText::GetEmpty();})]
           + SVerticalBox::Slot().AutoHeight()

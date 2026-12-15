@@ -52,7 +52,7 @@ void AGArcadeFlight::BeginPlay()
 }
 void AGArcadeFlight::ResetFlight()
 {
-    Throttle=0.5f; Heading=0; Pitch=0; Bank=0; Energy=1.f;
+    Throttle=0.5f; Motion=FGFlightMotion{}; LookYaw=LookPitch=0.f; Energy=1.f;
     SetActorLocation(ArenaCenter);
     SetActorRotation(FRotator::ZeroRotator);
 }
@@ -82,8 +82,26 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     }
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
-    const FVector CameraTarget=CameraIndex==0?FVector(-650,0,190):CameraIndex==1?FVector(160,0,35):FVector(-1100,650,450);
-    GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==0?FRotator(-10,0,0):CameraIndex==1?FRotator::ZeroRotator:(-CameraTarget).Rotation(),Dt);
+    float DX=0.f,DY=0.f;
+    PC->GetInputMouseDelta(DX,DY);
+    if(PC->IsInputKeyDown(EKeys::RightMouseButton))
+    {
+        LookYaw=FMath::Clamp(LookYaw+DX*.32f,-155.f,155.f);
+        LookPitch=FMath::Clamp(LookPitch+DY*.28f,-45.f,55.f);
+    }
+    else
+    {
+        LookYaw=FGFlightMotion::Ease(LookYaw,0.f,6.f,Dt);
+        LookPitch=FGFlightMotion::Ease(LookPitch,0.f,6.f,Dt);
+    }
+    const bool bInside=CameraIndex==1;
+    const float Radius=(CameraIndex==0?700.f:1180.f)+Motion.Speed*135.f;
+    const FRotator View(bInside?LookPitch:FMath::Clamp(LookPitch-14.f,-68.f,45.f),
+        LookYaw+(CameraIndex==2?-30.f:0.f),bInside?0.f:-Motion.Bank*.6f);
+    const FVector Eye=bInside?FVector(140,0,46):FVector(0,0,45)-View.Vector()*Radius;
+    if(bInside){Camera->SetRelativeLocationAndRotation(Eye,View);}
+    else GCArenaCamera::Update(Camera,Eye,View,Dt);
+    Camera->SetFieldOfView(FGFlightMotion::Ease(Camera->FieldOfView,bInside?82.f:71.f+Motion.Speed*14.f,4.f,Dt));
     TickDuel(Dt);
     auto Axis=[PC](FKey Positive,FKey Negative){return float(PC->IsInputKeyDown(Positive))-float(PC->IsInputKeyDown(Negative));};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.35f,0.f,1.f);
@@ -91,11 +109,9 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     Energy=FMath::Clamp(Energy+Dt*(Throttle>0.75f?-0.12f:0.08f),0.f,1.f);
     if(Energy<=0.01f) Throttle=FMath::Min(Throttle,0.75f);
     const float Turn=Axis(EKeys::D,EKeys::A);
-    Bank=FMath::FInterpTo(Bank,Turn*30.f,Dt,5.f);
-    Heading=FMath::UnwindDegrees(Heading+(Bank/30.f)*Dt*65.f);
-    Pitch=FMath::Clamp(Pitch+Axis(EKeys::Up,EKeys::Down)*Dt*50.f,-35.f,35.f);
-    const FRotator Rotation(Pitch,Heading,Bank);
-    FVector Next=GetActorLocation()+Rotation.Vector()*FMath::Lerp(250.f,950.f,Throttle)*Dt;
+    Motion.Advance(Dt,Throttle,Turn,Axis(EKeys::Up,EKeys::Down));
+    const FRotator Rotation(Motion.Pitch,Motion.Heading,Motion.Bank);
+    FVector Next=GetActorLocation()+Rotation.Vector()*FMath::Lerp(250.f,950.f,Motion.Speed)*Dt;
     // Wrap the small abstract play field and constrain height.
     FVector Offset=Next-ArenaCenter;
     if(Offset.X>4500) Offset.X=-4500;
@@ -130,7 +146,7 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
         }
     }
     if(WasActive&&!bChallenge){UpdateRecords();GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));OnChallengeUpdated.ExecuteIfBound();}
-    GCArenaAudio::UpdateLoop(EngineLoop,Throttle,bEngineLoopAvailable);
+    GCArenaAudio::UpdateLoop(EngineLoop,Motion.Speed,bEngineLoopAvailable);
     WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
     if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,0);
     SetActorLocation(New);
@@ -149,6 +165,11 @@ void AGArcadeFlight::SetDemoRoute(float Phase,float Radius)
 void AGArcadeFlight::CycleCamera()
 {
     CameraIndex=(CameraIndex+1)%3;
+    LookYaw=LookPitch=0.f;
+    ImportedVisual->SetOwnerNoSee(CameraIndex==1);
+    Body->SetOwnerNoSee(CameraIndex==1);
+    Wings->SetOwnerNoSee(CameraIndex==1);
+    UpdateCamera();
 }
 const TCHAR* AGArcadeFlight::CameraName() const
 {
