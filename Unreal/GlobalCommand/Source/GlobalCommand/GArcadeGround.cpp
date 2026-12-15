@@ -71,7 +71,7 @@ AGArcadeGround::AGArcadeGround()
     Camera->SetRelativeLocation(FVector(-750,0,300));
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
-void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));GCArenaFX::Init(CosmeticPulse,FLinearColor(.45f,.36f,.24f));}
+void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));}
 void AGArcadeGround::ResetVehicle(){UpperYaw=0;Pivot->SetRelativeRotation(FRotator::ZeroRotator);Speed=0;Heading=0;WheelSpin=0.f;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);for(auto& W:Wheels)if(W)W->SetRelativeRotation(FRotator(0,0,90));if(CosmeticPulse)CosmeticPulse->SetVisibility(false);}
 void AGArcadeGround::CycleCamera()
 {
@@ -175,8 +175,6 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
     WeatherClock=FMath::Fmod(WeatherClock+Dt,3600.f);
     if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,2);
-    EffectPhase=FMath::Fmod(EffectPhase+Dt*2.f,1.f);
-    GCArenaFX::Pulse(CosmeticPulse,EffectPhase,(OnRoad()?0.f:SpeedPercent()),FVector(-200,0,-50));
     // Keep the wheel spin on its local axle and apply steering only to front wheels.
     WheelSpin=FMath::UnwindDegrees(WheelSpin+FMath::RadiansToDegrees(Speed*Dt/35.f));
     if(!bImportedVisual)

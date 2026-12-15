@@ -84,7 +84,7 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cabin;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
     FVector Center=FVector::ZeroVector;
-    float Throttle=0.f, Speed=0.f, Heading=0.f, WaveTime=0.f;
+    float Throttle=0.f, Speed=0.f, Heading=0.f;
     float Integrity=1.f, ImpactCooldown=0.f;
     int32 Impacts=0, CourseRecord=0, DockRecord=0;
     int32 ModelIndex=0;
@@ -104,6 +104,8 @@ private:
     };
     TArray<FWakePoint> Trail;
     bool bWakeReverse=false;
+    bool bWakeReady=false;
+    double SurfaceOffset(const FVector& P) const;
     void UpdateWake();
     bool bRegatta=false,bRaceRival=false;
     int32 RaceDifficulty=1,RivalNext=0;

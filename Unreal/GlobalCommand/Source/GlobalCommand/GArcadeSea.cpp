@@ -4,7 +4,7 @@
 #include "GVehicleVisual.h"
 #include "ProceduralMeshComponent.h"
 #include "Engine/World.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "GDisplayHangar.h"
 #include "EngineUtils.h"
 #include "GArenaAudio.h"
@@ -66,9 +66,15 @@ void AGArcadeSea::BeginPlay()
 {
     Super::BeginPlay();
     Center=GetActorLocation();
-    if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
-        if(auto* Tint=Foam->CreateDynamicMaterialInstance(0,Mat))
-            Tint->SetVectorParameterValue(TEXT("Color"),FLinearColor(.68f,.91f,.96f));
+    // No opaque proxy geometry when the local WaterPlane assets are absent.
+    if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/GlobalCommand/Water/M_GC_Wake.M_GC_Wake"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+    {
+        Foam->SetMaterial(0,Mat);
+        Foam->SetTranslucentSortPriority(1);
+        bWakeReady=true;
+    }
+    else UE_LOG(LogTemp,Warning,TEXT("GC wake unavailable. Run BuildWake.py in the Unreal editor."));
     ResetBoat();
     RefreshVehicleVisual();
     bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("SeaLoop"));
@@ -76,7 +82,7 @@ void AGArcadeSea::BeginPlay()
 void AGArcadeSea::ResetBoat()
 {
     Trail.Reset();Foam->ClearAllMeshSections();
-    Throttle=0.f; Speed=0.f; Heading=0.f; WaveTime=0.f; Integrity=1.f; ImpactCooldown=0.f; Impacts=0;
+    Throttle=0.f; Speed=0.f; Heading=0.f; Integrity=1.f; ImpactCooldown=0.f; Impacts=0;
     SetActorLocation(Center);
     SetActorRotation(FRotator::ZeroRotator);
     VisualRoot->SetRelativeLocation(FVector::ZeroVector);
@@ -181,11 +187,22 @@ void AGArcadeSea::UpdateCamera()
 
 void AGArcadeSea::AnimateHull(float Dt,float Turn)
 {
-    WaveTime=FMath::Fmod(WaveTime+Dt,1000.f);
-    const FVector LocalPos=GetActorLocation()-Center;
+    const FVector P=GetActorLocation();
+    const FVector Along=GetActorForwardVector()*150.;
+    const FVector Across=GetActorRightVector()*50.;
+    const double Pitch=FMath::RadiansToDegrees(FMath::Atan2(SurfaceOffset(P+Along)-SurfaceOffset(P-Along),300.));
+    const double Roll=FMath::RadiansToDegrees(FMath::Atan2(SurfaceOffset(P-Across)-SurfaceOffset(P+Across),100.));
+    VisualRoot->SetRelativeLocation(FVector(0,0,FMath::FInterpTo(
+        VisualRoot->GetRelativeLocation().Z,SurfaceOffset(P),double(Dt),6.0)));
+    const FRotator Target(Pitch,0,Roll-Turn*SpeedPercent()*5.);
+    VisualRoot->SetRelativeRotation(FMath::RInterpTo(VisualRoot->GetRelativeRotation(),Target,Dt,6.f));
+}
+
+double AGArcadeSea::SurfaceOffset(const FVector& P) const
+{
+    // Shared world-space approximation. The authored ocean has its own GPU displacement.
     const auto Sky=FGArenaClimate::Sample(ActorHasTag(TEXT("GC.ReadyScene"))?0.f:WeatherClock,1);
-    VisualRoot->SetRelativeLocation(FVector(0,0,Sky.Swell(WeatherClock,LocalPos.X,LocalPos.Y)));
-    VisualRoot->SetRelativeRotation(FRotator(FMath::Sin(WaveTime*1.1f)*2.f,0,FMath::Cos(WaveTime*1.3f)*2.f-Turn*SpeedPercent()*5.f));
+    return Sky.Swell(WeatherClock,float(P.X),float(P.Y));
 }
 void AGArcadeSea::SelectModel(int32 Model)
 {
@@ -263,6 +280,7 @@ void AGArcadeSea::UpdateMission(float DeltaSeconds,const FVector& Old,const FVec
 }
 void AGArcadeSea::UpdateWake()
 {
+    if(!bWakeReady)return;
     const float Now=GetWorld()->GetTimeSeconds();
     const float Force=SpeedPercent();
     const FVector Dir=GetActorForwardVector()*(Speed<0.f?-1.:1.);
@@ -286,14 +304,27 @@ void AGArcadeSea::UpdateWake()
     }
     TArray<FVector> V;
     TArray<int32> Faces;
-    auto Strip=[&](FVector A,FVector B,FVector Across,FVector AcrossEnd,double W0,double W1){
-        const int32 K=V.Num();
-        for(FVector Q:{A-Across*W0,A+Across*W0,B-AcrossEnd*W1,B+AcrossEnd*W1})
+    TArray<FVector2D> UV;
+    TArray<FColor> Colors;
+    const auto Inverse=GetActorTransform().Inverse();
+    auto Row=[&](FVector P,FVector Axis,double Width,float Alpha)
+    {
+        for(int32 I=-1;I<=1;++I)
         {
-            Q.Z=Center.Z-26.+FMath::Sin(Q.X*.023+Now*3.)*1.4;
-            V.Add(GetActorTransform().InverseTransformPosition(Q));
+            FVector Q=P+Axis*(Width*I);
+            Q.Z=Center.Z-26.+SurfaceOffset(Q);
+            V.Add(Inverse.TransformPosition(Q));
+            UV.Add(FVector2D(Q.X/160.,Q.Y/160.));
+            const uint8 Opacity=I==0?uint8(255.f*FMath::Clamp(Alpha,0.f,1.f)):0;
+            Colors.Add(FColor(255,255,255,Opacity));
         }
-        Faces.Append({K,K+1,K+2,K+2,K+1,K+3,K+2,K+1,K,K+3,K+1,K+2});
+    };
+    auto Strip=[&](FVector A,FVector B,FVector AxisA,FVector AxisB,double W0,double W1,float AlphaA,float AlphaB)
+    {
+        const int32 K=V.Num();
+        Row(A,AxisA,W0,AlphaA);
+        Row(B,AxisB,W1,AlphaB);
+        Faces.Append({K,K+1,K+3,K+3,K+1,K+4,K+1,K+2,K+4,K+4,K+2,K+5});
     };
     for(double Sign:{-1.,1.})
     {
@@ -301,8 +332,8 @@ void AGArcadeSea::UpdateWake()
         {
             const FVector Bow=GetActorLocation()+Dir*(Length*.91);
             const FVector Arc=Bow-Dir*110.+Side*(Sign*60.);
-            Strip(Bow,Arc,Side,Side,1.,Force*14.);
-            Strip(Arc,Stern+Side*(Sign*(65.+Force*120.)),Side,Side,Force*14.,Force*2.);
+            Strip(Bow,Arc,Side,Side,1.,Force*14.,0.f,Force);
+            Strip(Arc,Stern+Side*(Sign*(65.+Force*120.)),Side,Side,Force*14.,Force*2.,Force,Force);
         }
         // Adjacent segments share endpoints even on a curved route.
         for(int32 I=0;I<Trail.Num();++I)
@@ -317,12 +348,14 @@ void AGArcadeSea::UpdateWake()
             {
                 const FVector Start=A.Position+A.Side*(Sign*Band*Left.Spread);
                 const FVector End=B.Position+B.Side*(Sign*Band*Right.Spread);
-                Strip(Start,End,A.Side,B.Side,Left.Width,Right.Width);
+                const float Strength=Band<1.? .5f:1.f;
+                Strip(Start,End,A.Side,B.Side,Left.Width,Right.Width,
+                    Strength*Left.Opacity,Strength*Right.Opacity);
             }
         }
     }
     if(V.IsEmpty()){if(Foam->GetNumSections())Foam->ClearAllMeshSections();return;}
-    Foam->CreateMeshSection(0,V,Faces,TArray<FVector>(),TArray<FVector2D>(),TArray<FColor>(),TArray<FProcMeshTangent>(),false);
+    Foam->CreateMeshSection(0,V,Faces,TArray<FVector>(),UV,Colors,TArray<FProcMeshTangent>(),false);
 }
 
 void AGArcadeSea::StartRegatta(int32 Difficulty)
