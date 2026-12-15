@@ -110,16 +110,29 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(Energy<=0.01f) Throttle=FMath::Min(Throttle,0.75f);
     const float Turn=Axis(EKeys::D,EKeys::A);
     Motion.Advance(Dt,Throttle,Turn,Axis(EKeys::Up,EKeys::Down));
-    const FRotator Rotation(Motion.Pitch,Motion.Heading,Motion.Bank);
-    FVector Next=GetActorLocation()+Rotation.Vector()*FMath::Lerp(250.f,950.f,Motion.Speed)*Dt;
+    // Constrain the displacement first. Render the attitude of that same step,
+    // never a vector across a wrap seam or a climb beyond the height limit.
+    const FVector Old=GetActorLocation();
+    const FVector Local=Old-ArenaCenter;
+    const FRotator Requested(Motion.Pitch,Motion.Heading,Motion.Bank);
+    FVector FlightStep=Requested.Vector()*FMath::Lerp(250.f,950.f,Motion.Speed)*Dt;
+    const double LimitedZ=FMath::Clamp(Local.Z+FlightStep.Z,-1200.,1800.)-Local.Z;
+    if(FMath::Abs(LimitedZ-FlightStep.Z)>1.e-6)
+    {
+        Motion.PitchRate=0.f;
+        Motion.Pitch=0.f;
+    }
+    FlightStep.Z=LimitedZ;
+    const FRotator Rotation(FlightStep.IsNearlyZero()?Motion.Pitch:FlightStep.Rotation().Pitch,Motion.Heading,Motion.Bank);
+    const FVector Next=Old+FlightStep;
     // Wrap the small abstract play field and constrain height.
     FVector Offset=Next-ArenaCenter;
-    if(Offset.X>4500) Offset.X=-4500;
-    if(Offset.X<-4500) Offset.X=4500;
-    if(Offset.Y>4500) Offset.Y=-4500;
-    if(Offset.Y<-4500) Offset.Y=4500;
+    if(Offset.X>4500) Offset.X-=9000.;
+    if(Offset.X<-4500) Offset.X+=9000.;
+    if(Offset.Y>4500) Offset.Y-=9000.;
+    if(Offset.Y<-4500) Offset.Y+=9000.;
     Offset.Z=FMath::Clamp(Offset.Z,-1200.0,1800.0);
-    const FVector Old=GetActorLocation(), New=ArenaCenter+Offset;
+    const FVector New=ArenaCenter+Offset;
     const bool WasActive=bChallenge;
     if(bChallenge)
     {
@@ -130,14 +143,14 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
             if(bOrbs)
             {
                 for(int32 I=0;I<OrbOffsets().Num();++I)
-                    if(!Collected.Contains(I)&&FVector::DistSquared(FMath::ClosestPointOnSegment(ArenaCenter+OrbOffsets()[I],Old,New),ArenaCenter+OrbOffsets()[I])<FMath::Square(300.0))
+                    if(!Collected.Contains(I)&&FVector::DistSquared(FMath::ClosestPointOnSegment(ArenaCenter+OrbOffsets()[I],Old,Next),ArenaCenter+OrbOffsets()[I])<FMath::Square(300.0))
                     { Collected.Add(I); GCArenaAudio::Cue(this,TEXT("Checkpoint")); OnChallengeUpdated.ExecuteIfBound(); }
                 if(Collected.Num()==OrbOffsets().Num()){bChallenge=false;bWon=true;}
             }
             else if(GateOffsets().IsValidIndex(NextGate))
             {
                 const FVector Gate=ArenaCenter+GateOffsets()[NextGate];
-                if(FVector::DistSquared(FMath::ClosestPointOnSegment(Gate,Old,New),Gate)<FMath::Square(350.0))
+                if(FVector::DistSquared(FMath::ClosestPointOnSegment(Gate,Old,Next),Gate)<FMath::Square(350.0))
                 {
                     ++NextGate;GCArenaAudio::Cue(this,TEXT("Checkpoint"));
                     if(NextGate==GateOffsets().Num()){bChallenge=false;bWon=true;}
@@ -283,8 +296,8 @@ void AGArcadeFlight::TickRival(float Dt)
     const FVector Old=GetActorLocation();
     const float Rate=(RivalDifficulty==0?320.f:RivalDifficulty==1?450.f:600.f)*(bRecovering?0.55f:1.f);
     const FVector New=FMath::VInterpConstantTo(Old,Goal,Dt,Rate);
-    const FVector Motion=New-Old;
-    if(!Motion.IsNearlyZero())SetActorRotation(Motion.Rotation());
+    const FVector RivalDelta=New-Old;
+    if(!RivalDelta.IsNearlyZero())SetActorRotation(RivalDelta.Rotation());
     SetActorLocation(New);
     if(FVector::DistSquared(New,Goal)<FMath::Square(100.0))
     {

@@ -4,11 +4,24 @@
 
 namespace GCArenaAlignment
 {
+    inline bool HasLegacy(int32 Id)
+    {
+        int32 Value=0;
+        return GConfig && !GGameUserSettingsIni.IsEmpty() &&
+            GConfig->GetInt(TEXT("GlobalCommand.Alignment"),*FString::FromInt(Id),Value,GGameUserSettingsIni)
+            && Value>=0 && Value<4;
+    }
+
+    inline const TCHAR* Section(int32 Id)
+    {
+        return HasLegacy(Id)?TEXT("GlobalCommand.Alignment"):TEXT("GlobalCommand.AlignmentV2");
+    }
+
     inline int32 Steps(int32 Id)
     {
         int32 Value=0;
         if(GConfig && !GGameUserSettingsIni.IsEmpty())
-            GConfig->GetInt(TEXT("GlobalCommand.Alignment"),*FString::FromInt(Id),Value,GGameUserSettingsIni);
+            GConfig->GetInt(Section(Id),*FString::FromInt(Id),Value,GGameUserSettingsIni);
         return Value>=0 && Value<4 ? Value : 0;
     }
 
@@ -16,7 +29,7 @@ namespace GCArenaAlignment
     {
         if(!GConfig || GGameUserSettingsIni.IsEmpty())return;
         const int32 Next=(Steps(Id)+1)%4;
-        GConfig->SetInt(TEXT("GlobalCommand.Alignment"),*FString::FromInt(Id),Next,GGameUserSettingsIni);
+        GConfig->SetInt(Section(Id),*FString::FromInt(Id),Next,GGameUserSettingsIni);
         GConfig->Flush(false,GGameUserSettingsIni);
     }
 }

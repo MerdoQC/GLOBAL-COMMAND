@@ -1,5 +1,6 @@
 #include "GArcadeGround.h"
 #include "GArenaAlignment.h"
+#include "GVisualMotion.h"
 #include "GVehicleVisual.h"
 #include "KismetProceduralMeshLibrary.h"
 #include "ProceduralMeshComponent.h"
@@ -131,8 +132,11 @@ void AGArcadeGround::Tick(float DeltaSeconds)
     ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
     if(Integrity>0.f)Heading=FMath::UnwindDegrees(Heading+Turn*Dt*FMath::Lerp(82.f,46.f,SpeedPercent()));
     const FRotator Facing(0,Heading,0);
-    FVector P=GetActorLocation()-Center+Facing.Vector()*Speed*Dt;
-    if(!bAuthored){P.X=FMath::Clamp(P.X,-4500.0,4500.0);P.Y=FMath::Clamp(P.Y,-4500.0,4500.0);}
+    const FVector StartOffset=GetActorLocation()-Center;
+    const FVector StepDelta=Facing.Vector()*Speed*Dt;
+    const double Fraction=bAuthored?1.:GCVisualMotion::Travel(StartOffset.X,StartOffset.Y,StepDelta.X,StepDelta.Y,4500.);
+    FVector P=StartOffset+StepDelta*Fraction;
+    if(Fraction<1.)Speed=0.f;
     P.Z=0;
     const FVector Old=GetActorLocation()-Center;
     FRotator BodyRotation=Facing;

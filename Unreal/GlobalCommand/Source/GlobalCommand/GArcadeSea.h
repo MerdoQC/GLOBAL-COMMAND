@@ -84,6 +84,7 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cabin;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
     FVector Center=FVector::ZeroVector;
+    float YawRate=0.f;
     float Throttle=0.f, Speed=0.f, Heading=0.f;
     float Integrity=1.f, ImpactCooldown=0.f;
     int32 Impacts=0, CourseRecord=0, DockRecord=0;

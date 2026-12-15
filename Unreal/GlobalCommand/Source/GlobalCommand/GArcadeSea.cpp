@@ -1,5 +1,6 @@
 #include "GArcadeSea.h"
 #include "GArenaAlignment.h"
+#include "GVisualMotion.h"
 #include "GWakeProfile.h"
 #include "GVehicleVisual.h"
 #include "ProceduralMeshComponent.h"
@@ -82,7 +83,7 @@ void AGArcadeSea::BeginPlay()
 void AGArcadeSea::ResetBoat()
 {
     Trail.Reset();Foam->ClearAllMeshSections();
-    Throttle=0.f; Speed=0.f; Heading=0.f; Integrity=1.f; ImpactCooldown=0.f; Impacts=0;
+    Throttle=0.f; Speed=0.f; Heading=0.f; YawRate=0.f; Integrity=1.f; ImpactCooldown=0.f; Impacts=0;
     SetActorLocation(Center);
     SetActorRotation(FRotator::ZeroRotator);
     VisualRoot->SetRelativeLocation(FVector::ZeroVector);
@@ -125,11 +126,14 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     const float Response=PC->IsInputKeyDown(EKeys::SpaceBar)?1.6f:(DesiredSpeed*Speed<0.f?.85f:.48f);
     Speed=FMath::FInterpTo(Speed,DesiredSpeed,Dt,Response);
     const float Turn=Axis(EKeys::D,EKeys::A);
-    Heading=FMath::UnwindDegrees(Heading+Turn*Dt*48.f*FMath::Clamp(FMath::Abs(Speed)/200.f,0.f,1.f));
+    const float DesiredYawRate=Turn*48.f*FMath::Clamp(Speed/200.f,-1.f,1.f);
+    Heading=FMath::UnwindDegrees(Heading+GCVisualMotion::TurnStep(YawRate,DesiredYawRate,Dt));
     const FRotator Facing(0,Heading,0);
-    FVector Offset=GetActorLocation()-Center+Facing.Vector()*Speed*Dt;
-    Offset.X=FMath::Clamp(Offset.X,-4800.0,4800.0);
-    Offset.Y=FMath::Clamp(Offset.Y,-4800.0,4800.0);
+    const FVector StartOffset=GetActorLocation()-Center;
+    const FVector StepDelta=Facing.Vector()*Speed*Dt;
+    const double Fraction=GCVisualMotion::Travel(StartOffset.X,StartOffset.Y,StepDelta.X,StepDelta.Y,4800.);
+    FVector Offset=StartOffset+StepDelta*Fraction;
+    if(Fraction<1.)Speed=0.f;
     Offset.Z=0;
     const FVector Old=GetActorLocation();
     // Abstract harbor props: simple game-space overlap, not hydrodynamics.
@@ -163,7 +167,7 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     UpdateMission(Dt,Old,GetActorLocation());
     if(WasActive&&!bActive&&Mode!=3){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
     UpdateWake();
-    AnimateHull(Dt,Turn);
+    AnimateHull(Dt,YawRate/48.f);
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
     if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,1);
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));

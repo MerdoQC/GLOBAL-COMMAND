@@ -1,5 +1,8 @@
 #include "GDisplayHangar.h"
 #include "GArenaAlignment.h"
+#include "GVisualMotion.h"
+#include "Engine/StaticMeshSocket.h"
+#include "StaticMeshResources.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -253,6 +256,45 @@ UStaticMesh* AGDisplayHangar::ResolveMesh(int32 Index)
     return FMath::IsFinite(Extent)&&Extent>=0.01?Mesh:nullptr;
 }
 
+namespace
+{
+    float ArenaMeshYaw(UStaticMesh* Mesh,int32 Index,bool Air,bool Sea)
+    {
+        const auto Bounds=Mesh->GetBounds();
+        const bool AlongY=Bounds.BoxExtent.Y>Bounds.BoxExtent.X;
+        const float Legacy=Air?180.f:(AlongY?-90.f:0.f);
+        if(GCArenaAlignment::HasLegacy(Index))return Legacy;
+
+        // Explicit model-space forward marker has priority over inference.
+        if(const auto* Nose=Mesh->FindSocket(TEXT("GC_Nose")))
+        {
+            const FVector ToNose=Nose->RelativeLocation-Bounds.Origin;
+            if(!ToNose.GetSafeNormal2D().IsNearlyZero())return -ToNose.Rotation().Yaw;
+        }
+        const float Axis=(AlongY?-90.f:0.f);
+        const float Fallback=Air && !AlongY?Legacy:Axis;
+        if(!Air && !Sea)return Axis;
+#if !WITH_EDITOR
+        if(!Mesh->bAllowCPUAccess)return Fallback;
+#endif
+        const auto* Data=Mesh->GetRenderData();
+        if(!Data || !Data->LODResources.Num())return Fallback;
+        const auto& Buffer=Data->LODResources[0].VertexBuffers.PositionVertexBuffer;
+        const double Half=AlongY?Bounds.BoxExtent.Y:Bounds.BoxExtent.X;
+        if(Half<=0. || !Buffer.GetNumVertices() || !Buffer.GetVertexData())return Fallback;
+        GCVisualMotion::FProfile Profile;
+        for(uint32 I=0;I<Buffer.GetNumVertices();++I)
+        {
+            const FVector P=FVector(Buffer.VertexPosition(I))-Bounds.Origin;
+            Profile.Add((AlongY?P.Y:P.X)/Half,AlongY?P.X:P.Y,P.Z);
+        }
+        float Result=Fallback;
+        if(!Profile.Resolve(AlongY,Air,Result))
+            UE_LOG(LogTemp,Warning,TEXT("GC: ambiguous forward axis for %s, using %.1f degrees"),*Mesh->GetName(),Result);
+        return Result;
+    }
+}
+
 bool AGDisplayHangar::ApplyVisual(UStaticMeshComponent* Component,int32 Index,double HalfSize,double BaseZ)
 {
     UStaticMesh* Mesh=ResolveMesh(Index);
@@ -261,7 +303,7 @@ bool AGDisplayHangar::ApplyVisual(UStaticMeshComponent* Component,int32 Index,do
     const double Scale=HalfSize/B.BoxExtent.GetMax();
     Component->SetStaticMesh(Mesh);
     Component->SetRelativeScale3D(FVector(Scale));
-    const float Yaw=Catalog(0).Contains(Index)?180.f:(B.BoxExtent.Y>B.BoxExtent.X?-90.f:0.f);
+    const float Yaw=ArenaMeshYaw(Mesh,Index,Catalog(0).Contains(Index),Catalog(2).Contains(Index));
     const FRotator Correction(0,Yaw+90.f*GCArenaAlignment::Steps(Index),0);
     Component->SetRelativeRotation(Correction);
     Component->SetRelativeLocation(Correction.RotateVector(-B.Origin*Scale)+FVector(0,0,BaseZ+B.BoxExtent.Z*Scale));
