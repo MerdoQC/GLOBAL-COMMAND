@@ -1,4 +1,5 @@
 #include "GDisplayHangar.h"
+#include "GArenaAlignment.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -261,7 +262,7 @@ bool AGDisplayHangar::ApplyVisual(UStaticMeshComponent* Component,int32 Index,do
     Component->SetStaticMesh(Mesh);
     Component->SetRelativeScale3D(FVector(Scale));
     const float Yaw=Catalog(0).Contains(Index)?180.f:(B.BoxExtent.Y>B.BoxExtent.X?-90.f:0.f);
-    const FRotator Correction(0,Yaw,0);
+    const FRotator Correction(0,Yaw+90.f*GCArenaAlignment::Steps(Index),0);
     Component->SetRelativeRotation(Correction);
     Component->SetRelativeLocation(Correction.RotateVector(-B.Origin*Scale)+FVector(0,0,BaseZ+B.BoxExtent.Z*Scale));
     Component->SetVisibility(true);

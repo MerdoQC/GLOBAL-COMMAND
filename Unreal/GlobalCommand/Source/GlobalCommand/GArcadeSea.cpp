@@ -1,4 +1,6 @@
 #include "GArcadeSea.h"
+#include "GArenaAlignment.h"
+#include "GWakeProfile.h"
 #include "GVehicleVisual.h"
 #include "ProceduralMeshComponent.h"
 #include "Engine/World.h"
@@ -73,7 +75,7 @@ void AGArcadeSea::BeginPlay()
 }
 void AGArcadeSea::ResetBoat()
 {
-    Trail.Reset();Born.Reset();Foam->ClearAllMeshSections();
+    Trail.Reset();Foam->ClearAllMeshSections();
     Throttle=0.f; Speed=0.f; Heading=0.f; WaveTime=0.f; Integrity=1.f; ImpactCooldown=0.f; Impacts=0;
     SetActorLocation(Center);
     SetActorRotation(FRotator::ZeroRotator);
@@ -101,9 +103,8 @@ void AGArcadeSea::Tick(float DeltaSeconds)
     }
     if(PC&&DisplayId!=INDEX_NONE&&PC->WasInputKeyJustPressed(EKeys::V))
     {
-        const FRotator AxisFix(0,90,0);
-        const FVector OffsetFix=AxisFix.RotateVector(ImportedVisual->GetRelativeLocation());
-        ImportedVisual->SetRelativeLocationAndRotation(OffsetFix,ImportedVisual->GetRelativeRotation()+AxisFix);
+        GCArenaAlignment::Rotate(DisplayId);
+        RefreshVehicleVisual();
     }
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const FVector CameraTarget=CameraIndex==0?FVector(-850,0,320):CameraIndex==1?FVector(-60,0,130):FVector(-200,0,1500);
@@ -268,15 +269,26 @@ void AGArcadeSea::UpdateWake()
     const FVector Side=GetActorRightVector();
     const float Length=DisplayId!=INDEX_NONE?320.f:(ModelIndex==0?260.f:325.f);
     const FVector Stern=GetActorLocation()-Dir*Length;
-    if(Trail.Num()&&FVector::DistSquared2D(Trail.Last(),Stern)>1000000.){Trail.Reset();Born.Reset();}
-    if(Force>.04f&&(Born.IsEmpty()||Now-Born.Last()>.065f))
-    {Trail.Add(Stern);Born.Add(Now);}
-    while(Born.Num()&&Now-Born[0]>3.6f){Born.RemoveAt(0);Trail.RemoveAt(0);}
+    while(Trail.Num() && Now-Trail[0].Time>FGWakeProfile::Lifetime)Trail.RemoveAt(0);
+    if(Force>.04f)
+    {
+        // Do not draw a line across the deck when changing direction or respawning.
+        if(Trail.Num() && (bWakeReverse!=(Speed<0.f) || Now-Trail.Last().Time>.25f ||
+            FVector::DistSquared2D(Trail.Last().Position,Stern)>1000000.))Trail.Reset();
+        bWakeReverse=Speed<0.f;
+        if(Trail.IsEmpty() || Now-Trail.Last().Time>=.065f)
+            Trail.Add(FWakePoint{Stern,Side,Now,Force});
+    }
+    if(Trail.IsEmpty() && Force<=.04f)
+    {
+        if(Foam->GetNumSections())Foam->ClearAllMeshSections();
+        return;
+    }
     TArray<FVector> V;
     TArray<int32> Faces;
-    auto Strip=[&](FVector A,FVector B,FVector Across,double W0,double W1){
+    auto Strip=[&](FVector A,FVector B,FVector Across,FVector AcrossEnd,double W0,double W1){
         const int32 K=V.Num();
-        for(FVector Q:{A-Across*W0,A+Across*W0,B-Across*W1,B+Across*W1})
+        for(FVector Q:{A-Across*W0,A+Across*W0,B-AcrossEnd*W1,B+AcrossEnd*W1})
         {
             Q.Z=Center.Z-26.+FMath::Sin(Q.X*.023+Now*3.)*1.4;
             V.Add(GetActorTransform().InverseTransformPosition(Q));
@@ -289,18 +301,24 @@ void AGArcadeSea::UpdateWake()
         {
             const FVector Bow=GetActorLocation()+Dir*(Length*.91);
             const FVector Arc=Bow-Dir*110.+Side*(Sign*60.);
-            Strip(Bow,Arc,Side,1.,Force*14.);
-            Strip(Arc,Stern+Side*(Sign*(65.+Force*120.)),Side,Force*14.,Force*2.);
+            Strip(Bow,Arc,Side,Side,1.,Force*14.);
+            Strip(Arc,Stern+Side*(Sign*(65.+Force*120.)),Side,Side,Force*14.,Force*2.);
         }
-        for(int32 I=1;I<Trail.Num();++I)
+        // Adjacent segments share endpoints even on a curved route.
+        for(int32 I=0;I<Trail.Num();++I)
         {
-            const FVector D=(Trail[I]-Trail[I-1]).GetSafeNormal2D();
-            const FVector N(-D.Y,D.X,0);
-            const float Age=Now-Born[I];
-            const double W=(1.-Age/3.6)*(8.+4.*FMath::Sin(I*2.2+Now));
-            const FVector Shift=N*(Sign*(40.+Age*59.));
-            Strip(Trail[I-1]+Shift,Trail[I]+Shift,N,W*.6,W);
-            Strip(Trail[I-1]+Shift*.28,Trail[I]+Shift*.28,N,W,W*.25);
+            const FWakePoint& A=Trail[I];
+            const bool bTip=I+1==Trail.Num();
+            if(bTip && (Force<=.04f || Now<=A.Time))break;
+            const FWakePoint B=bTip?FWakePoint{Stern,Side,Now,Force}:Trail[I+1];
+            const auto Left=FGWakeProfile::Sample(Now-A.Time,A.Force);
+            const auto Right=FGWakeProfile::Sample(Now-B.Time,B.Force);
+            for(double Band:{1.,.28})
+            {
+                const FVector Start=A.Position+A.Side*(Sign*Band*Left.Spread);
+                const FVector End=B.Position+B.Side*(Sign*Band*Right.Spread);
+                Strip(Start,End,A.Side,B.Side,Left.Width,Right.Width);
+            }
         }
     }
     if(V.IsEmpty()){if(Foam->GetNumSections())Foam->ClearAllMeshSections();return;}

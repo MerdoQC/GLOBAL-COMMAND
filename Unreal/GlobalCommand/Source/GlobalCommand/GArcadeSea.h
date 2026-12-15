@@ -97,8 +97,13 @@ private:
     bool bActive=false, bWon=false;
     void UpdateMission(float DeltaSeconds,const FVector& Old,const FVector& New);
     UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Foam;
-    TArray<FVector> Trail;
-    TArray<float> Born;
+    struct FWakePoint
+    {
+        FVector Position, Side;
+        float Time, Force;
+    };
+    TArray<FWakePoint> Trail;
+    bool bWakeReverse=false;
     void UpdateWake();
     bool bRegatta=false,bRaceRival=false;
     int32 RaceDifficulty=1,RivalNext=0;

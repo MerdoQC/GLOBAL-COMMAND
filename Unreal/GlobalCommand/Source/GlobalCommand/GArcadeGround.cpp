@@ -1,4 +1,5 @@
 #include "GArcadeGround.h"
+#include "GArenaAlignment.h"
 #include "GVehicleVisual.h"
 #include "KismetProceduralMeshLibrary.h"
 #include "ProceduralMeshComponent.h"
@@ -108,7 +109,11 @@ void AGArcadeGround::Tick(float DeltaSeconds)
                     -float(PC->IsInputKeyDown(EKeys::A)||PC->IsInputKeyDown(EKeys::Left));
     if(DisplayId!=INDEX_NONE)
     {
-        if(PC->WasInputKeyJustPressed(EKeys::V))FrameRoot->AddLocalRotation(FRotator(0,90,0));
+        if(bImportedVisual && PC->WasInputKeyJustPressed(EKeys::V))
+        {
+            GCArenaAlignment::Rotate(DisplayId);
+            FrameRoot->AddLocalRotation(FRotator(0,90,0));
+        }
         const int32 Adjust=int32(PC->WasInputKeyJustPressed(EKeys::X))-int32(PC->WasInputKeyJustPressed(EKeys::Z));
         if(Adjust){Seam=FMath::Clamp(Seam+Adjust*.025f,.2f,.85f);SplitVisual();}
         if(Upper)
@@ -367,6 +372,7 @@ void AGArcadeGround::UpdateZoneContest(float Dt,const FVector& Offset)
 
 void AGArcadeGround::RefreshVehicleVisual()
 {
+    FrameRoot->SetRelativeRotation(FRotator::ZeroRotator);
     bImportedVisual=DisplayId!=INDEX_NONE?
         AGDisplayHangar::ApplyVisual(ImportedVisual,DisplayId,210.0,-65.0):GCVisual::Load(ImportedVisual,Model==0?TEXT("Terra_T60"):TEXT("Terra_T80"),Model==0?195.0:215.0,-65.0);
     Body->SetVisibility(!bImportedVisual);Cabin->SetVisibility(!bImportedVisual);

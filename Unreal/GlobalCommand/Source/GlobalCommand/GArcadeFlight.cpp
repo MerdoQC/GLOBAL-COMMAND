@@ -1,4 +1,5 @@
 #include "GArcadeFlight.h"
+#include "GArenaAlignment.h"
 #include "GVehicleVisual.h"
 #include "GDisplayHangar.h"
 #include "GArenaAudio.h"
@@ -76,9 +77,8 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     const auto* PC=Cast<APlayerController>(GetController());
     if(PC&&DisplayId!=INDEX_NONE&&PC->WasInputKeyJustPressed(EKeys::V))
     {
-        const FRotator AxisFix(0,90,0);
-        const FVector OffsetFix=AxisFix.RotateVector(ImportedVisual->GetRelativeLocation());
-        ImportedVisual->SetRelativeLocationAndRotation(OffsetFix,ImportedVisual->GetRelativeRotation()+AxisFix);
+        GCArenaAlignment::Rotate(DisplayId);
+        RefreshVehicleVisual();
     }
     if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
