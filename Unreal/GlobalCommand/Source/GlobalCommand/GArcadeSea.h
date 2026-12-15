@@ -13,6 +13,7 @@ UCLASS()
 class GLOBALCOMMAND_API AGArcadeSea : public APawn
 {
     GENERATED_BODY()
+    UPROPERTY() TObjectPtr<class UGNativeDrive> NativeDrive;
 public:
     AGArcadeSea();
     virtual void Tick(float DeltaSeconds) override;

@@ -14,6 +14,7 @@ UCLASS()
 class GLOBALCOMMAND_API AGArcadeFlight : public APawn
 {
     GENERATED_BODY()
+    UPROPERTY() TObjectPtr<class UGNativeDrive> NativeDrive;
 public:
     AGArcadeFlight();
     virtual void Tick(float DeltaSeconds) override;

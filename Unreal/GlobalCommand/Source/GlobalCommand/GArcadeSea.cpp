@@ -1,5 +1,6 @@
 #include "GArcadeSea.h"
 #include "GArenaAlignment.h"
+#include "GNativeDrive.h"
 #include "GVisualMotion.h"
 #include "GWakeProfile.h"
 #include "GVehicleVisual.h"
@@ -22,6 +23,7 @@
 AGArcadeSea::AGArcadeSea()
 {
     PrimaryActorTick.bCanEverTick=true;
+    NativeDrive=CreateDefaultSubobject<UGNativeDrive>(TEXT("NativeDrive"));
     BoatRoot=CreateDefaultSubobject<USceneComponent>(TEXT("BoatRoot"));
     SetRootComponent(BoatRoot);
     EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
@@ -82,6 +84,7 @@ void AGArcadeSea::BeginPlay()
 }
 void AGArcadeSea::ResetBoat()
 {
+    NativeDrive->ResetDrive();
     Trail.Reset();Foam->ClearAllMeshSections();
     Throttle=0.f; Speed=0.f; Heading=0.f; YawRate=0.f; Integrity=1.f; ImpactCooldown=0.f; Impacts=0;
     SetActorLocation(Center);
@@ -113,12 +116,12 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         GCArenaAlignment::Rotate(DisplayId);
         RefreshVehicleVisual();
     }
-    if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
+    if(!PC){NativeDrive->ResetDrive();GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const FVector CameraTarget=CameraIndex==0?FVector(-850,0,320):CameraIndex==1?FVector(-60,0,130):FVector(-200,0,1500);
-    GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(FVector(0,0,40)-CameraTarget).Rotation(),Dt);
+    NativeDrive->SetView(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(FVector(0,0,40)-CameraTarget).Rotation(),CameraIndex==1);
     const bool WasActive=bActive;
     if(Mode==3)TickFleetContest(Dt);
-    const auto Axis=[PC](FKey P,FKey N){return float(PC->IsInputKeyDown(P))-float(PC->IsInputKeyDown(N));};
+    const auto Axis=[this,PC](FKey P,FKey N){return NativeDrive->Axis(PC,P,N);};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.65f,-0.35f,1.f);
     if(PC->IsInputKeyDown(EKeys::SpaceBar)) Throttle=0.f;
     ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
@@ -162,12 +165,15 @@ void AGArcadeSea::Tick(float DeltaSeconds)
         Offset=Old-Center;Speed=0.f;Throttle=0.f;
     }
     if(Integrity<=0.f&&bActive){bActive=false;if(Mode==3)ContestNotice=TEXT("Gemi devre dışı");OnMissionChanged.ExecuteIfBound();}
-    SetActorLocation(Center+Offset);
-    SetActorRotation(Facing);
+    FVector BodyPosition=Center+Offset;
+    FRotator BodyRotation=Facing;
+    const bool bFloating=NativeDrive->Step(EGDriveKind::Sea,Dt,Center,Facing,Speed,SpeedPercent(),BodyPosition,BodyRotation);
+    SetActorLocationAndRotation(BodyPosition,BodyRotation);
     UpdateMission(Dt,Old,GetActorLocation());
     if(WasActive&&!bActive&&Mode!=3){int32& Record=Mode==1?CourseRecord:DockRecord;Record=FMath::Max(Record,Score());}
     UpdateWake();
-    AnimateHull(Dt,YawRate/48.f);
+    if(bFloating)VisualRoot->SetRelativeLocationAndRotation(FVector::ZeroVector,FRotator::ZeroRotator);
+    else AnimateHull(Dt,YawRate/48.f);
     GCArenaAudio::UpdateLoop(EngineLoop,SpeedPercent(),bEngineLoopAvailable);
     if(!ActorHasTag(TEXT("GC.ReadyScene")))GCWeather::Update(Camera,WeatherClock,1);
     if(WasActive&&!bActive)GCArenaAudio::Cue(this,bWon?TEXT("Success"):TEXT("Failure"));

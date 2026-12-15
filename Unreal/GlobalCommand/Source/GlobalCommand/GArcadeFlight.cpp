@@ -1,5 +1,6 @@
 #include "GArcadeFlight.h"
 #include "GArenaAlignment.h"
+#include "GNativeDrive.h"
 #include "GVehicleVisual.h"
 #include "GDisplayHangar.h"
 #include "GArenaAudio.h"
@@ -16,6 +17,7 @@
 AGArcadeFlight::AGArcadeFlight()
 {
     PrimaryActorTick.bCanEverTick=true;
+    NativeDrive=CreateDefaultSubobject<UGNativeDrive>(TEXT("NativeDrive"));
     FlightRoot=CreateDefaultSubobject<USceneComponent>(TEXT("FlightRoot"));
     SetRootComponent(FlightRoot);
     EngineLoop=CreateDefaultSubobject<UAudioComponent>(TEXT("EngineLoop"));
@@ -53,6 +55,7 @@ void AGArcadeFlight::BeginPlay()
 }
 void AGArcadeFlight::ResetFlight()
 {
+    NativeDrive->ResetDrive();
     Throttle=0.5f; Motion=FGFlightMotion{}; LookYaw=LookPitch=0.f; Energy=1.f;
     SetActorLocation(ArenaCenter);
     SetActorRotation(FRotator::ZeroRotator);
@@ -74,13 +77,13 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
         SetActorRotation(FVector(-FMath::Sin(DemoPhase),FMath::Cos(DemoPhase),0).Rotation());
         return;
     }
-    const auto* PC=Cast<APlayerController>(GetController());
+    auto* PC=Cast<APlayerController>(GetController());
     if(PC&&DisplayId!=INDEX_NONE&&PC->WasInputKeyJustPressed(EKeys::V))
     {
         GCArenaAlignment::Rotate(DisplayId);
         RefreshVehicleVisual();
     }
-    if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
+    if(!PC){NativeDrive->ResetDrive();GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
     float DX=0.f,DY=0.f;
     PC->GetInputMouseDelta(DX,DY);
@@ -99,11 +102,10 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     const FRotator View(bInside?LookPitch:FMath::Clamp(LookPitch-14.f,-68.f,45.f),
         LookYaw+(CameraIndex==2?-30.f:0.f),bInside?0.f:-Motion.Bank*.6f);
     const FVector Eye=bInside?FVector(140,0,46):FVector(0,0,45)-View.Vector()*Radius;
-    if(bInside){Camera->SetRelativeLocationAndRotation(Eye,View);}
-    else GCArenaCamera::Update(Camera,Eye,View,Dt);
+    NativeDrive->SetView(Camera,Eye,View,bInside);
     Camera->SetFieldOfView(FGFlightMotion::Ease(Camera->FieldOfView,bInside?82.f:71.f+Motion.Speed*14.f,4.f,Dt));
     TickDuel(Dt);
-    auto Axis=[PC](FKey Positive,FKey Negative){return float(PC->IsInputKeyDown(Positive))-float(PC->IsInputKeyDown(Negative));};
+    auto Axis=[this,PC](FKey Positive,FKey Negative){return NativeDrive->Axis(PC,Positive,Negative);};
     Throttle=FMath::Clamp(Throttle+Axis(EKeys::W,EKeys::S)*Dt*0.35f,0.f,1.f);
     // Abstract arcade energy, independent of real aircraft systems.
     Energy=FMath::Clamp(Energy+Dt*(Throttle>0.75f?-0.12f:0.08f),0.f,1.f);
@@ -123,8 +125,8 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
         Motion.Pitch=0.f;
     }
     FlightStep.Z=LimitedZ;
-    const FRotator Rotation(FlightStep.IsNearlyZero()?Motion.Pitch:FlightStep.Rotation().Pitch,Motion.Heading,Motion.Bank);
-    const FVector Next=Old+FlightStep;
+    FRotator Rotation(FlightStep.IsNearlyZero()?Motion.Pitch:FlightStep.Rotation().Pitch,Motion.Heading,Motion.Bank);
+    FVector Next=Old+FlightStep;
     // Wrap the small abstract play field and constrain height.
     FVector Offset=Next-ArenaCenter;
     if(Offset.X>4500) Offset.X-=9000.;
@@ -132,7 +134,11 @@ void AGArcadeFlight::Tick(float DeltaSeconds)
     if(Offset.Y>4500) Offset.Y-=9000.;
     if(Offset.Y<-4500) Offset.Y+=9000.;
     Offset.Z=FMath::Clamp(Offset.Z,-1200.0,1800.0);
-    const FVector New=ArenaCenter+Offset;
+    FVector New=ArenaCenter+Offset;
+    const FRotator RequestedPose=Rotation;
+    if(NativeDrive->Step(EGDriveKind::Flight,Dt,ArenaCenter,RequestedPose,
+        FMath::Lerp(250.f,950.f,Motion.Speed),Motion.Speed,New,Rotation))
+        Next=New;
     const bool WasActive=bChallenge;
     if(bChallenge)
     {

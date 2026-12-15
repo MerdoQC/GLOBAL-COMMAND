@@ -1,5 +1,6 @@
 #include "GArcadeGround.h"
 #include "GArenaAlignment.h"
+#include "GNativeDrive.h"
 #include "GVisualMotion.h"
 #include "GVehicleVisual.h"
 #include "KismetProceduralMeshLibrary.h"
@@ -22,6 +23,7 @@
 AGArcadeGround::AGArcadeGround()
 {
     PrimaryActorTick.bCanEverTick=true;
+    NativeDrive=CreateDefaultSubobject<UGNativeDrive>(TEXT("NativeDrive"));
     Root=CreateDefaultSubobject<USceneComponent>(TEXT("VehicleRoot"));
     SetRootComponent(Root);
     CosmeticPulse=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CosmeticPulse"));
@@ -73,7 +75,7 @@ AGArcadeGround::AGArcadeGround()
     Camera->SetRelativeRotation(FRotator(-18,0,0));
 }
 void AGArcadeGround::BeginPlay(){Super::BeginPlay();Center=GetActorLocation();ResetVehicle();RefreshVehicleVisual();bEngineLoopAvailable=GCArenaAudio::InitLoop(EngineLoop,TEXT("GroundLoop"));}
-void AGArcadeGround::ResetVehicle(){UpperYaw=0;Pivot->SetRelativeRotation(FRotator::ZeroRotator);Speed=0;Heading=0;WheelSpin=0.f;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);for(auto& W:Wheels)if(W)W->SetRelativeRotation(FRotator(0,0,90));if(CosmeticPulse)CosmeticPulse->SetVisibility(false);}
+void AGArcadeGround::ResetVehicle(){NativeDrive->ResetDrive();UpperYaw=0;Pivot->SetRelativeRotation(FRotator::ZeroRotator);Speed=0;Heading=0;WheelSpin=0.f;Integrity=1.f;Impacts=0;ImpactCooldown=0.f;SetActorLocation(Center);SetActorRotation(FRotator::ZeroRotator);for(auto& W:Wheels)if(W)W->SetRelativeRotation(FRotator(0,0,90));if(CosmeticPulse)CosmeticPulse->SetVisibility(false);}
 void AGArcadeGround::CycleCamera()
 {
     CameraIndex=(CameraIndex+1)%3;
@@ -101,13 +103,13 @@ void AGArcadeGround::Tick(float DeltaSeconds)
         return;
     }
     auto* PC=Cast<APlayerController>(GetController());
-    if(!PC){GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
+    if(!PC){NativeDrive->ResetDrive();GCArenaAudio::UpdateLoop(EngineLoop,0.f,false);return;}
     const float Dt=FMath::Clamp(DeltaSeconds,0.f,0.05f);
     const FVector CameraTarget=CameraIndex==0?FVector(-750,0,300):CameraIndex==1?FVector(180,0,80):FVector(-100,0,1300);
-    GCArenaCamera::Update(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(-CameraTarget).Rotation(),Dt);
-    const float Drive=float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
-    const float Turn=float(PC->IsInputKeyDown(EKeys::D)||PC->IsInputKeyDown(EKeys::Right))
-                    -float(PC->IsInputKeyDown(EKeys::A)||PC->IsInputKeyDown(EKeys::Left));
+    NativeDrive->SetView(Camera,CameraTarget,CameraIndex==1?FRotator::ZeroRotator:(-CameraTarget).Rotation(),CameraIndex==1);
+    const float Drive=NativeDrive->Axis(PC,EKeys::W,EKeys::S);
+    const float Turn=FMath::Clamp(NativeDrive->Axis(PC,EKeys::D,EKeys::A)
+        +float(PC->IsInputKeyDown(EKeys::Right))-float(PC->IsInputKeyDown(EKeys::Left)),-1.f,1.f);
     if(DisplayId!=INDEX_NONE)
     {
         if(bImportedVisual && PC->WasInputKeyJustPressed(EKeys::V))
@@ -171,7 +173,10 @@ void AGArcadeGround::Tick(float DeltaSeconds)
             P=Old;Speed=0.f;break;
         }
     }
-    SetActorLocation(Center+P);SetActorRotation(BodyRotation);
+    FVector BodyPosition=Center+P;
+    if(bAuthored && NativeDrive->Step(EGDriveKind::Ground,Dt,Center,Facing,Speed,SpeedPercent(),BodyPosition,BodyRotation))
+        P=BodyPosition-Center;
+    SetActorLocation(BodyPosition);SetActorRotation(BodyRotation);
     Cargo->SetVisibility(!bImportedVisual&&(Model==1||bCargo));
     const bool WasActive=bActive;
     UpdateGroundMission(Dt,P);

@@ -12,6 +12,7 @@ UCLASS()
 class GLOBALCOMMAND_API AGArcadeGround : public APawn
 {
     GENERATED_BODY()
+    UPROPERTY() TObjectPtr<class UGNativeDrive> NativeDrive;
 public:
     AGArcadeGround();
     virtual void BeginPlay() override;
