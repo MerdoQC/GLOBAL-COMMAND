@@ -168,9 +168,9 @@ function pg(){
   }else if(tab==='silah'){
     h+='<div class="wsub">'+[['air','HAVA'],['sea','DENİZ'],['land','KARA']].map(t=>'<button class="'+(sub===t[0]?'on':'')+'" data-s="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
     const arr=c.arms&&c.arms[sub];
-    if(!c.arms)h+='<p class="wnote">Bu ülke için açık kaynak envanter verisi henüz eklenmedi.</p>';
+    if(!c.arms)h+='<p class="wnote">Bu ülke için açık kaynak envanter verisi henüz eklenmedi (küçük/kaynağı bulunamayan ülke).</p>';
     else if(!arr.length)h+='<p class="wnote">Bu kategoride kayıtlı varlık yok.</p>';
-    else{const mx=Math.max(...arr.map(x=>x[1]));h+=arr.map(x=>'<div class="wa"><span>'+x[0]+'</span>'+bar(x[1],mx,'var(--am)')+'<b>'+fmtN(x[1])+'</b></div>').join('')+'<div class="wnote">Yaklaşık adetler, herkese açık envanter sınıfı bilgi; kesin değildir.</div>';}
+    else{const mx=Math.max(...arr.map(x=>x[1]));h+=arr.map(x=>'<div class="wa"><span>'+x[0]+'</span>'+bar(x[1],mx,'var(--am)')+'<b>'+fmtN(x[1])+'</b></div>').join('')+'<div class="wnote">Yaklaşık adetler, herkese açık bilgi; kesin değildir. Kaynak notu: '+(c.armsSrc||'')+'</div>';}
   }else if(tab==='iliski'){
     const L=C.filter(x=>x.code!==sel).map(x=>[x.code,rel(sel,x.code)]).sort((a,b)=>b[1]-a[1]);
     const col=(arr,t)=>'<div><h4>'+t+'</h4>'+arr.map(([x,v])=>'<div class="wl" data-c="'+x+'">'+fl(x)+'<span>'+nm(x)+'</span><b style="color:'+relCol(v)+'">%'+v+'</b></div>').join('')+'</div>';
