@@ -255,7 +255,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
   <h3>ZORLUK</h3>
   <div id="ds"><button class="dc" data-d="easy"><b>KOLAY</b><span>3 dalga · az ve yavaş düşman · geç ve ıskalayarak nişan alır · bol can ve füze</span><div class="thr"><em>TEHDİT</em><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></button><button class="dc" data-d="normal"><b>ORTA</b><span>4 dalga · dengeli düşman · arada saldırıyı bırakıp açılır</span><div class="thr"><em>TEHDİT</em><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></button><button class="dc" data-d="hard"><b>ZOR</b><span>5 dalga · keskin takip · aralıksız saldırı · çok ve hızlı düşman</span><div class="thr"><em>TEHDİT</em><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></button></div>
   <button class="btn" id="go" disabled>YÜKLENİYOR...</button>
-  <p class="keys"><b>W/S</b> burun · <b>A/D</b> yatış · <b>Q/E</b> yön · <b>Z/X</b> hız · <b>Boşluk</b> art yakıcı · <b>Sol tık</b> ateş · <b>G</b> silah (1 top · 2 füze) · <b>F</b> iniş takımı · <b>V</b> kokpit · <b>I</b> W/S ters · <b>R</b> yeniden · <b>Esc</b> menü · Dokunmatik: sürükle + ATEŞ/FÜZE</p>
+  <p class="keys"><b>Shift+A/D</b> tam takla (ters uçuş) · <b>S</b> sürekli çekersen loop · <b>T</b> flap · <b>W/S</b> burun · <b>A/D</b> yatış · <b>Q/E</b> yön · <b>Z/X</b> hız · <b>Boşluk</b> art yakıcı · <b>Sol tık</b> ateş · <b>G</b> silah (1 top · 2 füze) · <b>F</b> iniş takımı · <b>V</b> kokpit · <b>I</b> W/S ters · <b>R</b> yeniden · <b>Esc</b> menü · Dokunmatik: sürükle + ATEŞ/FÜZE</p>
   <p id="cr">Modeller (Sketchfab, CC BY 4.0): F-15 Eagle - Muhamad Mirza Arrafi · F-15EX, J-15T, Christian II MBT - Jeyhun1985 · Yuzhao gemisi - 42manako · F-35 Meshy ile üretildi · Type 004 uçak gemisi modeli: yazar/lisans bilgisi doğrulanmalı · Bayraklar: flag-icons (MIT) · Yazı tipleri: Rajdhani, Orbitron, Share Tech Mono (SIL OFL)</p>
  </div>
 </div>
@@ -1180,7 +1180,7 @@ function clearRun(){
 function startRun(){
   if(S.overTimer){clearTimeout(S.overTimer);S.overTimer=null;}
   clearRun();
-  S.tk={b:0,r:0};S.wave=0;S.score=0;S.ammo=900;S.shake=0;S.over=false;S.win=false;S.winMsg='';S.gear=false;S.gearT=0;S.phase='fight';S.msg='';S.msgT=0;S.crashMsg='';S.thr=0.55;S.mleft=8;S.mcool=0;S.hit=0;S.wdelay=0;S.lock=-1;S.sx=S.sy=0;
+  S.tk={b:0,r:0};S.flap=false;S.flapT=0;S.wave=0;S.score=0;S.ammo=900;S.shake=0;S.over=false;S.win=false;S.winMsg='';S.gear=false;S.gearT=0;S.phase='fight';S.msg='';S.msgT=0;S.crashMsg='';S.thr=0.55;S.mleft=8;S.mcool=0;S.hit=0;S.wdelay=0;S.lock=-1;S.sx=S.sy=0;
   spawnJet(true,-1000,900,0,-Math.PI/2);S.camYaw=-Math.PI/2;S.camPit=0;nextWave();
 }
 function nextWave(){
@@ -1351,18 +1351,32 @@ function stepPlayer(j,dt){
   sx=Math.max(-1,Math.min(1,sx));sy=Math.max(-1,Math.min(1,sy));
   if(K.x)S.thr=Math.min(1,S.thr+0.45*dt);if(K.z)S.thr=Math.max(S.gearT>0.12?0:0.15,S.thr-0.45*dt);if(S.gearT<=0.12&&S.thr<0.15)S.thr=0.15;
   S.ab=!!K[' ']&&!j.dying;
-  const tb=sx*1.25;j.bank+=Math.max(-2.6*dt,Math.min(2.6*dt,tb-j.bank));
+  S.flapT+=((S.flap?1:0)-S.flapT)*Math.min(1,2*dt);
+  const rollKey=(K.shift||K.c)&&sx!==0&&S.gearT<0.12;
+  if(rollKey){j.bank+=sx*3.4*dt;}
+  else{
+    j.bank=wrap(j.bank);
+    let tb=sx*1.25;
+    if(sx===0&&Math.abs(j.bank)>1.57)tb=Math.sign(j.bank)*Math.PI;   // ters uçuşta kal
+    j.bank+=Math.max(-2.6*dt,Math.min(2.6*dt,tb-j.bank));
+  }
+  j.bank=wrap(j.bank);
   j.yaw=wrap(j.yaw+1.05*Math.sin(j.bank)*dt+(((K.e?1:0)-(K.q?1:0))*0.6*dt));
-  j.pit=Math.max(-1.2,Math.min(1.2,j.pit+sy*1.05*PLANES[j.plane].pr*dt));
-  if(Math.abs(sy)<0.02&&S.gearT<0.12)j.pit*=Math.max(0,1-0.35*dt);
+  {const inv=Math.cos(j.bank)<-0.2;   // ters uçarken ters çevirme: S yine burnu 'kabine doğru' çeker
+   const gearLim=S.gearT>0.12?0.45:99;
+   j.pit+=sy*(inv?1:1)*1.05*PLANES[j.plane].pr*dt;
+   if(S.gearT>0.12)j.pit=Math.max(-0.45,Math.min(0.45,j.pit));
+   if(j.pit>Math.PI){j.pit-=2*Math.PI;S.camPit-=2*Math.PI;}else if(j.pit<-Math.PI){j.pit+=2*Math.PI;S.camPit+=2*Math.PI;}
+   if(Math.abs(sy)<0.02&&S.gearT<0.12&&Math.abs(j.pit)<1.2&&Math.cos(j.bank)>0)j.pit*=Math.max(0,1-0.35*dt);}
   const PL=PLANES[j.plane],gd=S.gearT>0.12;if(gd)S.ab=false;
-  let tgt=S.ab?PL.ab*(1-0.1*Math.sin(j.pit)):(110+S.thr*230*PL.cr)*(1-0.15*Math.sin(j.pit));if(gd)tgt=Math.min(tgt,(60+S.thr*110)*(1-0.15*Math.sin(j.pit)));j.spd+=(tgt-j.spd)*Math.min(1,(S.ab?1.8:1.0)*dt);
+  let tgt=S.ab?PL.ab*(1-0.1*Math.sin(j.pit)):(110+S.thr*230*PL.cr)*(1-0.15*Math.sin(j.pit));if(gd)tgt=Math.min(tgt,(60+S.thr*110)*(1-0.15*Math.sin(j.pit)));tgt*=1-0.22*S.flapT;j.spd+=(tgt-j.spd)*Math.min(1,(S.ab?1.8:1.0)*dt);
   const r=Math.hypot(j.pos.x,j.pos.z);
   if(r>ARENA){const want=Math.atan2(-j.pos.x,j.pos.z);j.yaw=wrap(j.yaw+Math.max(-0.9*dt,Math.min(0.9*dt,wrap(want-j.yaw))));}
   const agl=j.pos.y-terrainH(j.pos.x,j.pos.z);
   j.pos.addScaledVector(fwd(j),j.spd*dt);
   if(j.pos.y>3500)j.pos.y=3500;
   if(j.pos.y<terrainH(j.pos.x,j.pos.z)+4){crash(j);return;}
+  if(CAR&&S.gearT>0.85){const qq=toDeck(j.pos),hh=j.pos.y-DECK_Y;if(Math.abs(qq.lx)<60&&qq.lz>-190&&qq.lz<190&&hh<38&&hh>3&&-j.spd*Math.sin(j.pit)>7)say('FLARE! Burnu kaldır (S)',0.4);}
   if(j.noLand>0)j.noLand-=dt;else{carrierCheck(j,dt);if(j.dead||j.landed)return;}
   j.cool-=dt;
   if(S.fire&&S.weapon==='gun'&&j.cool<=0){if(S.ammo>0){shoot(j,0.003,true);S.ammo=Math.max(0,S.ammo-2);j.cool=0.085;}else{beep(160,0.05,'square',0.1);j.cool=0.25;}}
@@ -1392,17 +1406,18 @@ function carrierCheck(j,dt){
   if(j.pos.y<DECK_Y+0.2){S.crashMsg='Geminin gövdesine çarptın.';crash(j,true);return;}
   /* temas: koşulları değerlendir */
   const tr=trk(q),ty=CAR.yaw-ANG,rv=relVel(j),f={x:Math.sin(ty),z:-Math.cos(ty)},rs=rv.x*f.x+rv.z*f.z,rel=Math.hypot(rv.x,rv.z);
-  const sink=-j.spd*Math.sin(j.pit),dyaw=Math.abs(wrap(j.yaw-ty));
+  const sink=-j.spd*Math.sin(j.pit)*(1-0.35*S.flapT),dyaw=Math.abs(wrap(j.yaw-ty));
   let why='';
   if(!down)why='İniş takımın kapalıydı. (F tuşu)';
-  else if(sink>11)why='Çok sert indin ('+sink.toFixed(1)+' m/sn).';
-  else if(rel>135)why='Çok hızlı indin ('+Math.round(rel*3.6)+' km/h).';
-  else if(rs<25)why='Pist yönüne ters ya da çok yavaş.';
-  else if(dyaw>0.45)why='Açılı pistle hizalı değildin (pist gemi yönünden 9° sola bakar).';
-  else if(Math.abs(j.bank)>0.4)why='Kanatların yatıktı.';
-  else if(Math.abs(tr.e)>14)why='Açılı pistin dışına indin.';
-  else if(tr.u<-32)why='Güvertenin kıç kenarına çarptın, çok alçaktın.';
-  else if(tr.u>65)why='Pistin sonuna yakın indin, durdurulamadı.';
+  else if(Math.cos(j.bank)<0.3)why='Ters indin.';
+  else if(sink>17)why='Çok sert indin ('+sink.toFixed(1)+' m/sn).';
+  else if(rel>170)why='Çok hızlı indin ('+Math.round(rel*3.6)+' km/h).';
+  else if(rs<18)why='Pist yönüne ters ya da çok yavaş.';
+  else if(dyaw>0.7)why='Açılı pistle hizalı değildin (pist gemi yönünden 9° sola bakar).';
+  else if(Math.abs(j.bank)>0.6)why='Kanatların yatıktı.';
+  else if(Math.abs(tr.e)>24)why='Açılı pistin dışına indin.';
+  else if(tr.u<-48)why='Güvertenin kıç kenarına çarptın, çok alçaktın.';
+  else if(tr.u>88)why='Pistin sonuna yakın indin, durdurulamadı.';
   if(why){S.crashMsg=why;crash(j,true);return;}
   j.landed=true;j.L={u:tr.u,e:tr.e,rs:Math.max(rs,20),st:'roll',t:0};j.pit=0;j.pos.y=DECK_Y+GEAR_H;S.fire=false;
   S.hm=0;say('İNİŞ BAŞARILI - Yakalama teli devrede',3);beep(140,0.5,'triangle',0.2);
@@ -1549,11 +1564,12 @@ function update(dt){
       camera.position=BJ.Vector3.TransformCoordinates(new BJ.Vector3(...PLANES[p.plane].eye),p.node.getWorldMatrix());
       camera.rotationQuaternion=BJ.Quaternion.RotationYawPitchRoll(p.yaw,-p.pit,-p.bank);
     }else{
-      S.camYaw+=wrap(p.yaw-S.camYaw)*Math.min(1,5*dt);S.camPit+=(p.pit*0.8-S.camPit)*Math.min(1,5*dt);
+      S.camYaw+=wrap(p.yaw-S.camYaw)*Math.min(1,5*dt);S.camPit+=(p.pit*(0.8+0.2*Math.min(1,Math.abs(p.pit)/1.5))-S.camPit)*Math.min(1,5*dt);
       const cf=new V(Math.sin(S.camYaw)*Math.cos(S.camPit),Math.sin(S.camPit),-Math.cos(S.camYaw)*Math.cos(S.camPit));
-      const cp=p.pos.clone().addScaledVector(cf,-34).add(new V(0,8,0));
+      const cup=new V(-Math.sin(S.camPit)*Math.sin(S.camYaw),Math.cos(S.camPit),Math.sin(S.camPit)*Math.cos(S.camYaw));
+      const cp=p.pos.clone().addScaledVector(cf,-34).addScaledVector(cup,8);
       const gy=terrainH(cp.x,cp.z)+5;if(cp.y<gy)cp.y=gy;
-      camera.position=B3(cp);camera.rotationQuaternion=null;
+      camera.position=B3(cp);camera.rotationQuaternion=null;camera.upVector=B3(cup);
       camera.setTarget(B3(p.pos.clone().addScaledVector(cf,28)));
     }
   }else if(p){
@@ -1664,7 +1680,7 @@ function drawHud(){
     if(cd<2500){const al=fromTrack(0,0),ap=fromDeck(al.lx,al.lz);const a2=proj(new V(ap.x,DECK_Y+1,ap.z));if(!a2.behind){hx.strokeStyle='#4f8';hx.beginPath();hx.arc(a2.x,a2.y,7*sc,0,6.283);hx.moveTo(a2.x-13*sc,a2.y);hx.lineTo(a2.x-7*sc,a2.y);hx.moveTo(a2.x+7*sc,a2.y);hx.lineTo(a2.x+13*sc,a2.y);hx.stroke();hx.fillStyle='#4f8';hx.fillText('İNİŞ NOKTASI',a2.x,a2.y-12*sc);}}
     hx.lineWidth=Math.max(1.5,1.6*sc);
   }
-  hx.textAlign='left';hx.fillStyle=S.gearT>0.97?'#fd4':G;hx.fillText('İNİŞ TAKIMI '+(S.gearT>0.97?'AÇIK':S.gearT<0.03?'KAPALI':(S.gear?'AÇILIYOR':'KAPANIYOR')),16*sc,h/2+2*fs+14);
+  hx.textAlign='left';hx.fillStyle=S.gearT>0.97?'#fd4':G;hx.fillText((S.flapT>0.5?'FLAP AÇIK   ':'')+'İNİŞ TAKIMI '+(S.gearT>0.97?'AÇIK':S.gearT<0.03?'KAPALI':(S.gear?'AÇILIYOR':'KAPANIYOR')),16*sc,h/2+2*fs+14);
   if(S.phase==='return'&&alive){hx.textAlign='center';hx.fillStyle='#4df';hx.font=`bold ${Math.round(fs*1.15)}px 'Rajdhani',ui-monospace,Menlo,monospace`;hx.fillText('GÖREV: Uçak gemisine dön ve in (kıçtan, sol açılı piste, F = iniş takımı, ~250-300 km/h)',w/2,fs*3.4);hx.font=`bold ${fs}px 'Rajdhani',ui-monospace,Menlo,Consolas,monospace`;}
   if(alive&&!p.landed&&(S.gearT>0.1||(S.phase==='return'&&cd<1800))){
     const q=trk(toDeck(p.pos)),rv=relVel(p),rel=Math.round(Math.hypot(rv.x,rv.z)*3.6),sink=-p.spd*Math.sin(p.pit),dy=wrap(p.yaw-(CAR.yaw-ANG))*57.3;
@@ -1875,6 +1891,7 @@ addEventListener('keydown',e=>{
   if(k==='1')S.weapon='gun';if(k==='2')S.weapon='missile';
   if(k==='i')S.inv=!S.inv;
   if(k==='v')S.cockpit=!S.cockpit;
+  if(k==='t'&&S.started&&!S.over&&!e.repeat){S.flap=!S.flap;beep(S.flap?240:300,0.25,'triangle',0.1);say(S.flap?'FLAP AÇIK: yavaşla, iniş hızı düşer':'FLAP KAPALI',1.5);}
   if(k==='f'&&S.started&&!S.over&&!e.repeat){const pp=S.jets[0];if(pp&&pp.alive&&!pp.dying&&!pp.landed){S.gear=!S.gear;beep(S.gear?180:260,0.35,'triangle',0.12);}}
   if(k==='r'&&S.started){ov.style.display='none';S.paused=false;S.menuResume=false;startRun();}
   if(k==='escape'||k==='m'){if(S.paused&&S.menuResume&&ov.style.display!=='none'){go.click();}else openMenu();}
@@ -1931,7 +1948,7 @@ engine.runRenderLoop(()=>{
   const fps=engine.getFps();if(fps<26)slow+=dt;else slow=Math.max(0,slow-dt);
   if(slow>2.5&&scl<2){scl+=0.25;engine.setHardwareScalingLevel(scl);slow=0;}
 });
-window.__game={MODES,MD,warRespawn,warStep,GCgame:()=>window.GCgame,sunDir,ccSelect,ccConfirm,showCC,openSetup,ENTM,ccFiltered,DIFFS,DF,openMenu,go,ships,BASE,WAR,flak,findSea,hRaw,get CAR(){return CAR;},MODELS,trk,fromTrack,toDeck,fromDeck,carrierCheck,S,update,startRun,begin,spawnJet,terrainH,scene,engine,camera,fwd,V,damage,breakup,boomAt,crash,PLANES,F15};
+window.__game={stepPlayer,MODES,MD,warRespawn,warStep,GCgame:()=>window.GCgame,sunDir,ccSelect,ccConfirm,showCC,openSetup,ENTM,ccFiltered,DIFFS,DF,openMenu,go,ships,BASE,WAR,flak,findSea,hRaw,get CAR(){return CAR;},MODELS,trk,fromTrack,toDeck,fromDeck,carrierCheck,S,update,startRun,begin,spawnJet,terrainH,scene,engine,camera,fwd,V,damage,breakup,boomAt,crash,PLANES,F15};
 })();
 </script>
 </body>

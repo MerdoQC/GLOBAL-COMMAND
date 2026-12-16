@@ -60,3 +60,9 @@ Arena kurulum ekranında "ARENA MODU": Klasik (tek başına, gemiye iniş), 1 vs
 Kanat uçakları (mavi, "DOST") yapay zekayla senin yanında savaşır. Takım skoru sağ üstte (TAKIM düşürme:kayıp). Tüm düşmanlar düşünce takım zaferi.
 
 Savaş modu artık kalabalık: taraflara göre 2-5 dost uçak, 5-10 düşman uçağı; her dalgada eksik dost uçaklar takviye gelir, düşman sayısı dalga dalga artar.
+
+=== AKROBASİ VE İNİŞ (yeni) ===
+Shift + A/D: tam takla (ters uçuş). Bırakınca yarıdan fazla dönmüşsen ters uçuşta kalır; A/D ile geri döner.
+S'yi sürekli basılı tutarsan burun tepeden aşar: loop (kamera takip eder).
+T: flap aç/kapa. Flap hızı düşürür ve iniş sert temasını azaltır. Gemiye yaklaşırken "FLARE!" uyarısı çıkınca burnu hafifçe kaldır (S).
+İniş toleransı artırıldı (sert iniş, hız, hizalama, yatış, pist dışı payı); iniş takımı açıkken pitch sınırlı, ters inilemez.
