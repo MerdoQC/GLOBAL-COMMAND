@@ -1,0 +1,1646 @@
+{
+ "version": 1,
+ "generated": "2026-12-16",
+ "note": "Pilot veri; hepsi tahmini. Kaynak siniflari: WB/IMF/BIS/UNDP/WHR. Elle ve haftalik yamayla duzeltilir.",
+ "countries": {
+  "TR": {
+   "name": "Türkiye",
+   "gdp_usd_bn": 1320,
+   "pop_m": 85.5,
+   "external_debt_usd_bn": 480,
+   "public_debt_pct_gdp": 25,
+   "central_bank_reserves_usd_bn": 160,
+   "tax": {
+    "corporate": 25,
+    "vat": 20,
+    "top_income": 40
+   },
+   "education_index": 0.74,
+   "happiness": 4.9,
+   "estimated": true
+  },
+  "US": {
+   "name": "ABD",
+   "gdp_usd_bn": 29200,
+   "pop_m": 340,
+   "external_debt_usd_bn": 26000,
+   "public_debt_pct_gdp": 122,
+   "central_bank_reserves_usd_bn": 240,
+   "tax": {
+    "corporate": 21,
+    "vat": 0,
+    "top_income": 37
+   },
+   "education_index": 0.9,
+   "happiness": 6.7,
+   "estimated": true
+  },
+  "CN": {
+   "name": "Çin",
+   "gdp_usd_bn": 18700,
+   "pop_m": 1410,
+   "external_debt_usd_bn": 2400,
+   "public_debt_pct_gdp": 90,
+   "central_bank_reserves_usd_bn": 3260,
+   "tax": {
+    "corporate": 25,
+    "vat": 13,
+    "top_income": 45
+   },
+   "education_index": 0.65,
+   "happiness": 5.9,
+   "estimated": true
+  },
+  "JP": {
+   "name": "Japonya",
+   "gdp_usd_bn": 4030,
+   "pop_m": 124,
+   "external_debt_usd_bn": 5500,
+   "public_debt_pct_gdp": 250,
+   "central_bank_reserves_usd_bn": 1230,
+   "tax": {
+    "corporate": 30.6,
+    "vat": 10,
+    "top_income": 45
+   },
+   "education_index": 0.85,
+   "happiness": 6.1,
+   "estimated": true
+  },
+  "DE": {
+   "name": "Almanya",
+   "gdp_usd_bn": 4660,
+   "pop_m": 84,
+   "external_debt_usd_bn": 7000,
+   "public_debt_pct_gdp": 63,
+   "central_bank_reserves_usd_bn": 40,
+   "tax": {
+    "corporate": 30,
+    "vat": 19,
+    "top_income": 45
+   },
+   "education_index": 0.94,
+   "happiness": 6.9,
+   "estimated": true
+  },
+  "IN": {
+   "name": "Hindistan",
+   "gdp_usd_bn": 3910,
+   "pop_m": 1430,
+   "external_debt_usd_bn": 650,
+   "public_debt_pct_gdp": 82,
+   "central_bank_reserves_usd_bn": 650,
+   "tax": {
+    "corporate": 25,
+    "vat": 18,
+    "top_income": 30
+   },
+   "education_index": 0.57,
+   "happiness": 4.0,
+   "estimated": true
+  },
+  "GB": {
+   "name": "Birleşik Krallık",
+   "gdp_usd_bn": 3640,
+   "pop_m": 68,
+   "external_debt_usd_bn": 10500,
+   "public_debt_pct_gdp": 101,
+   "central_bank_reserves_usd_bn": 150,
+   "tax": {
+    "corporate": 25,
+    "vat": 20,
+    "top_income": 45
+   },
+   "education_index": 0.9,
+   "happiness": 6.7,
+   "estimated": true
+  },
+  "FR": {
+   "name": "Fransa",
+   "gdp_usd_bn": 3170,
+   "pop_m": 68,
+   "external_debt_usd_bn": 6800,
+   "public_debt_pct_gdp": 112,
+   "central_bank_reserves_usd_bn": 60,
+   "tax": {
+    "corporate": 25,
+    "vat": 20,
+    "top_income": 45
+   },
+   "education_index": 0.83,
+   "happiness": 6.6,
+   "estimated": true
+  },
+  "IT": {
+   "name": "İtalya",
+   "gdp_usd_bn": 2370,
+   "pop_m": 59,
+   "external_debt_usd_bn": 2900,
+   "public_debt_pct_gdp": 135,
+   "central_bank_reserves_usd_bn": 60,
+   "tax": {
+    "corporate": 24,
+    "vat": 22,
+    "top_income": 43
+   },
+   "education_index": 0.8,
+   "happiness": 6.3,
+   "estimated": true
+  },
+  "BR": {
+   "name": "Brezilya",
+   "gdp_usd_bn": 2170,
+   "pop_m": 212,
+   "external_debt_usd_bn": 700,
+   "public_debt_pct_gdp": 87,
+   "central_bank_reserves_usd_bn": 355,
+   "tax": {
+    "corporate": 34,
+    "vat": 17,
+    "top_income": 27.5
+   },
+   "education_index": 0.7,
+   "happiness": 6.1,
+   "estimated": true
+  },
+  "CA": {
+   "name": "Kanada",
+   "gdp_usd_bn": 2240,
+   "pop_m": 41,
+   "external_debt_usd_bn": 2000,
+   "public_debt_pct_gdp": 105,
+   "central_bank_reserves_usd_bn": 110,
+   "tax": {
+    "corporate": 26.5,
+    "vat": 5,
+    "top_income": 33
+   },
+   "education_index": 0.9,
+   "happiness": 6.9,
+   "estimated": true
+  },
+  "RU": {
+   "name": "Rusya",
+   "gdp_usd_bn": 2160,
+   "pop_m": 144,
+   "external_debt_usd_bn": 330,
+   "public_debt_pct_gdp": 20,
+   "central_bank_reserves_usd_bn": 600,
+   "tax": {
+    "corporate": 25,
+    "vat": 20,
+    "top_income": 15
+   },
+   "education_index": 0.83,
+   "happiness": 5.8,
+   "estimated": true
+  },
+  "KR": {
+   "name": "Güney Kore",
+   "gdp_usd_bn": 1870,
+   "pop_m": 51.7,
+   "external_debt_usd_bn": 700,
+   "public_debt_pct_gdp": 54,
+   "central_bank_reserves_usd_bn": 415,
+   "tax": {
+    "corporate": 24,
+    "vat": 10,
+    "top_income": 45
+   },
+   "education_index": 0.92,
+   "happiness": 6.1,
+   "estimated": true
+  },
+  "AU": {
+   "name": "Avustralya",
+   "gdp_usd_bn": 1800,
+   "pop_m": 27,
+   "external_debt_usd_bn": 1500,
+   "public_debt_pct_gdp": 50,
+   "central_bank_reserves_usd_bn": 55,
+   "tax": {
+    "corporate": 30,
+    "vat": 10,
+    "top_income": 45
+   },
+   "education_index": 0.94,
+   "happiness": 7.1,
+   "estimated": true
+  },
+  "MX": {
+   "name": "Meksika",
+   "gdp_usd_bn": 1850,
+   "pop_m": 129,
+   "external_debt_usd_bn": 650,
+   "public_debt_pct_gdp": 52,
+   "central_bank_reserves_usd_bn": 225,
+   "tax": {
+    "corporate": 30,
+    "vat": 16,
+    "top_income": 35
+   },
+   "education_index": 0.69,
+   "happiness": 6.7,
+   "estimated": true
+  },
+  "ES": {
+   "name": "İspanya",
+   "gdp_usd_bn": 1720,
+   "pop_m": 48,
+   "external_debt_usd_bn": 2300,
+   "public_debt_pct_gdp": 102,
+   "central_bank_reserves_usd_bn": 70,
+   "tax": {
+    "corporate": 25,
+    "vat": 21,
+    "top_income": 47
+   },
+   "education_index": 0.85,
+   "happiness": 6.4,
+   "estimated": true
+  },
+  "ID": {
+   "name": "Endonezya",
+   "gdp_usd_bn": 1400,
+   "pop_m": 280,
+   "external_debt_usd_bn": 420,
+   "public_debt_pct_gdp": 40,
+   "central_bank_reserves_usd_bn": 145,
+   "tax": {
+    "corporate": 22,
+    "vat": 11,
+    "top_income": 35
+   },
+   "education_index": 0.65,
+   "happiness": 5.6,
+   "estimated": true
+  },
+  "SA": {
+   "name": "Suudi Arabistan",
+   "gdp_usd_bn": 1100,
+   "pop_m": 36,
+   "external_debt_usd_bn": 400,
+   "public_debt_pct_gdp": 26,
+   "central_bank_reserves_usd_bn": 440,
+   "tax": {
+    "corporate": 20,
+    "vat": 15,
+    "top_income": 0
+   },
+   "education_index": 0.76,
+   "happiness": 6.5,
+   "estimated": true
+  },
+  "GR": {
+   "name": "Yunanistan",
+   "gdp_usd_bn": 240,
+   "pop_m": 10.4,
+   "external_debt_usd_bn": 600,
+   "public_debt_pct_gdp": 150,
+   "central_bank_reserves_usd_bn": 10,
+   "tax": {
+    "corporate": 22,
+    "vat": 24,
+    "top_income": 44
+   },
+   "education_index": 0.88,
+   "happiness": 5.9,
+   "estimated": true
+  },
+  "IL": {
+   "name": "İsrail",
+   "gdp_usd_bn": 540,
+   "pop_m": 9.8,
+   "external_debt_usd_bn": 160,
+   "public_debt_pct_gdp": 69,
+   "central_bank_reserves_usd_bn": 205,
+   "tax": {
+    "corporate": 23,
+    "vat": 17,
+    "top_income": 50
+   },
+   "education_index": 0.89,
+   "happiness": 7.0,
+   "estimated": true
+  },
+  "IR": {
+   "name": "İran",
+   "gdp_usd_bn": 400,
+   "pop_m": 89,
+   "external_debt_usd_bn": 10,
+   "public_debt_pct_gdp": 35,
+   "central_bank_reserves_usd_bn": 40,
+   "tax": {
+    "corporate": 25,
+    "vat": 10,
+    "top_income": 35
+   },
+   "education_index": 0.74,
+   "happiness": 4.9,
+   "estimated": true
+  },
+  "EG": {
+   "name": "Mısır",
+   "gdp_usd_bn": 390,
+   "pop_m": 112,
+   "external_debt_usd_bn": 155,
+   "public_debt_pct_gdp": 90,
+   "central_bank_reserves_usd_bn": 46,
+   "tax": {
+    "corporate": 22.5,
+    "vat": 14,
+    "top_income": 27.5
+   },
+   "education_index": 0.68,
+   "happiness": 4.0,
+   "estimated": true
+  },
+  "UA": {
+   "name": "Ukrayna",
+   "gdp_usd_bn": 190,
+   "pop_m": 37,
+   "external_debt_usd_bn": 150,
+   "public_debt_pct_gdp": 90,
+   "central_bank_reserves_usd_bn": 40,
+   "tax": {
+    "corporate": 18,
+    "vat": 20,
+    "top_income": 18
+   },
+   "education_index": 0.82,
+   "happiness": 4.7,
+   "estimated": true
+  },
+  "PK": {
+   "name": "Pakistan",
+   "gdp_usd_bn": 375,
+   "pop_m": 240,
+   "external_debt_usd_bn": 130,
+   "public_debt_pct_gdp": 70,
+   "central_bank_reserves_usd_bn": 14,
+   "tax": {
+    "corporate": 29,
+    "vat": 18,
+    "top_income": 35
+   },
+   "education_index": 0.4,
+   "happiness": 4.6,
+   "estimated": true
+  },
+  "ZA": {
+   "name": "Güney Afrika",
+   "gdp_usd_bn": 400,
+   "pop_m": 62,
+   "external_debt_usd_bn": 175,
+   "public_debt_pct_gdp": 75,
+   "central_bank_reserves_usd_bn": 60,
+   "tax": {
+    "corporate": 27,
+    "vat": 15,
+    "top_income": 45
+   },
+   "education_index": 0.75,
+   "happiness": 5.3,
+   "estimated": true
+  },
+  "AR": {
+   "name": "Arjantin",
+   "gdp_usd_bn": 640,
+   "pop_m": 46,
+   "external_debt_usd_bn": 280,
+   "public_debt_pct_gdp": 85,
+   "central_bank_reserves_usd_bn": 25,
+   "tax": {
+    "corporate": 35,
+    "vat": 21,
+    "top_income": 35
+   },
+   "education_index": 0.85,
+   "happiness": 6.2,
+   "estimated": true
+  },
+  "AE": {
+   "name": "BAE",
+   "gdp_usd_bn": 540,
+   "pop_m": 10,
+   "external_debt_usd_bn": 250,
+   "public_debt_pct_gdp": 30,
+   "central_bank_reserves_usd_bn": 200,
+   "tax": {
+    "corporate": 9,
+    "vat": 5,
+    "top_income": 0
+   },
+   "education_index": 0.76,
+   "happiness": 6.7,
+   "estimated": true
+  },
+  "NL": {
+   "name": "Hollanda",
+   "gdp_usd_bn": 1120,
+   "pop_m": 18,
+   "external_debt_usd_bn": 5500,
+   "public_debt_pct_gdp": 45,
+   "central_bank_reserves_usd_bn": 40,
+   "tax": {
+    "corporate": 25.8,
+    "vat": 21,
+    "top_income": 49.5
+   },
+   "education_index": 0.93,
+   "happiness": 7.3,
+   "estimated": true
+  },
+  "PL": {
+   "name": "Polonya",
+   "gdp_usd_bn": 810,
+   "pop_m": 37,
+   "external_debt_usd_bn": 400,
+   "public_debt_pct_gdp": 55,
+   "central_bank_reserves_usd_bn": 190,
+   "tax": {
+    "corporate": 19,
+    "vat": 23,
+    "top_income": 32
+   },
+   "education_index": 0.88,
+   "happiness": 6.2,
+   "estimated": true
+  },
+  "AZ": {
+   "name": "Azerbaycan",
+   "gdp_usd_bn": 75,
+   "pop_m": 10.2,
+   "external_debt_usd_bn": 18,
+   "public_debt_pct_gdp": 20,
+   "central_bank_reserves_usd_bn": 70,
+   "tax": {
+    "corporate": 20,
+    "vat": 18,
+    "top_income": 25
+   },
+   "education_index": 0.7,
+   "happiness": 4.9,
+   "estimated": true
+  }
+ },
+ "relations": [
+  {
+   "a": "AE",
+   "b": "EG",
+   "score": 65,
+   "basis": [
+    "yakin"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AE",
+   "b": "IL",
+   "score": 62,
+   "basis": [
+    "normallesme"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AE",
+   "b": "SA",
+   "score": 80,
+   "basis": [
+    "korfez ortakligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AR",
+   "b": "BR",
+   "score": 60,
+   "basis": [
+    "Mercosur"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AU",
+   "b": "CA",
+   "score": 60,
+   "basis": [
+    "Five Eyes"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AU",
+   "b": "GB",
+   "score": 60,
+   "basis": [
+    "Five Eyes"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AU",
+   "b": "IN",
+   "score": 62,
+   "basis": [
+    "Quad"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AU",
+   "b": "JP",
+   "score": 62,
+   "basis": [
+    "Quad"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AU",
+   "b": "US",
+   "score": 75,
+   "basis": [
+    "Five Eyes",
+    "ABD ortakligi/ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "AZ",
+   "b": "TR",
+   "score": 90,
+   "basis": [
+    "yakin ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "BR",
+   "b": "CN",
+   "score": 60,
+   "basis": [
+    "BRICS"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "BR",
+   "b": "IN",
+   "score": 58,
+   "basis": [
+    "BRICS"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "BR",
+   "b": "ZA",
+   "score": 58,
+   "basis": [
+    "BRICS"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "DE",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "ES",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "FR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "GB",
+   "score": 78,
+   "basis": [
+    "NATO",
+    "Five Eyes"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "GR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "IT",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "NL",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "PL",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "TR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "UA",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CA",
+   "b": "US",
+   "score": 78,
+   "basis": [
+    "NATO",
+    "Five Eyes"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CN",
+   "b": "IN",
+   "score": 20,
+   "basis": [
+    "sinir sorunu"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CN",
+   "b": "IR",
+   "score": 65,
+   "basis": [
+    "ticaret"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CN",
+   "b": "JP",
+   "score": 20,
+   "basis": [
+    "bolgesel rekabet"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CN",
+   "b": "KR",
+   "score": 45,
+   "basis": [
+    "karma"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CN",
+   "b": "PK",
+   "score": 80,
+   "basis": [
+    "yakin ortak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CN",
+   "b": "RU",
+   "score": 75,
+   "basis": [
+    "stratejik ortaklik"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CN",
+   "b": "US",
+   "score": 20,
+   "basis": [
+    "rekabet/yaptirimlar"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "CN",
+   "b": "ZA",
+   "score": 58,
+   "basis": [
+    "BRICS"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "ES",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "FR",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "GB",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "GR",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "IT",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "NL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "PL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "TR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "UA",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "DE",
+   "b": "US",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "EG",
+   "b": "GR",
+   "score": 65,
+   "basis": [
+    "deniz yetki alani"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "EG",
+   "b": "IL",
+   "score": 55,
+   "basis": [
+    "baris anlasmasi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "EG",
+   "b": "SA",
+   "score": 70,
+   "basis": [
+    "yakin"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "FR",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "GB",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "GR",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "IT",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "NL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "PL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "TR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "UA",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "ES",
+   "b": "US",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "GB",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "GR",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "IT",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "NL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "PL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "TR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "UA",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "FR",
+   "b": "US",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GB",
+   "b": "GR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GB",
+   "b": "IT",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GB",
+   "b": "NL",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GB",
+   "b": "PL",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GB",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GB",
+   "b": "TR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GB",
+   "b": "UA",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GB",
+   "b": "US",
+   "score": 78,
+   "basis": [
+    "NATO",
+    "Five Eyes"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GR",
+   "b": "IL",
+   "score": 70,
+   "basis": [
+    "savunma ortakligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GR",
+   "b": "IT",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GR",
+   "b": "NL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GR",
+   "b": "PL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GR",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GR",
+   "b": "TR",
+   "score": 43,
+   "basis": [
+    "NATO",
+    "Ege/Kibris gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GR",
+   "b": "UA",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "GR",
+   "b": "US",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IL",
+   "b": "IR",
+   "score": 5,
+   "basis": [
+    "dusmanlik"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IL",
+   "b": "SA",
+   "score": 45,
+   "basis": [
+    "normallesme yok"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IL",
+   "b": "TR",
+   "score": 20,
+   "basis": [
+    "siyasi gerginlik"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IL",
+   "b": "US",
+   "score": 65,
+   "basis": [
+    "ABD ortakligi/ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IN",
+   "b": "JP",
+   "score": 65,
+   "basis": [
+    "Quad"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IN",
+   "b": "PK",
+   "score": 5,
+   "basis": [
+    "dusmanlik"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IN",
+   "b": "RU",
+   "score": 65,
+   "basis": [
+    "tarihi ticaret"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IN",
+   "b": "US",
+   "score": 60,
+   "basis": [
+    "stratejik ortaklik"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IN",
+   "b": "ZA",
+   "score": 58,
+   "basis": [
+    "BRICS"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IR",
+   "b": "RU",
+   "score": 70,
+   "basis": [
+    "yakin isbirligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IR",
+   "b": "SA",
+   "score": 15,
+   "basis": [
+    "bolgesel rekabet"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IR",
+   "b": "US",
+   "score": 5,
+   "basis": [
+    "yaptirimlar"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IT",
+   "b": "NL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IT",
+   "b": "PL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IT",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IT",
+   "b": "TR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IT",
+   "b": "UA",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "IT",
+   "b": "US",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "JP",
+   "b": "KR",
+   "score": 55,
+   "basis": [
+    "ortak ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "JP",
+   "b": "US",
+   "score": 65,
+   "basis": [
+    "ABD ortakligi/ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "KR",
+   "b": "US",
+   "score": 65,
+   "basis": [
+    "ABD ortakligi/ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "MX",
+   "b": "US",
+   "score": 65,
+   "basis": [
+    "ABD ortakligi/ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "NL",
+   "b": "PL",
+   "score": 76,
+   "basis": [
+    "NATO",
+    "AB"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "NL",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "NL",
+   "b": "TR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "NL",
+   "b": "UA",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "NL",
+   "b": "US",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "PK",
+   "b": "TR",
+   "score": 80,
+   "basis": [
+    "yakin ortak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "PL",
+   "b": "RU",
+   "score": 10,
+   "basis": [
+    "Rusya-NATO gerginligi"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "PL",
+   "b": "TR",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "PL",
+   "b": "UA",
+   "score": 80,
+   "basis": [
+    "Ukrayna destegi",
+    "komsu destek"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "PL",
+   "b": "US",
+   "score": 83,
+   "basis": [
+    "NATO",
+    "ABD ortakligi/ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "RU",
+   "b": "TR",
+   "score": 5,
+   "basis": [
+    "Rusya-NATO gerginligi",
+    "karma ilişki"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "RU",
+   "b": "UA",
+   "score": 5,
+   "basis": [
+    "savas"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "RU",
+   "b": "US",
+   "score": 5,
+   "basis": [
+    "Rusya-NATO gerginligi",
+    "ek gerginlik"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "SA",
+   "b": "US",
+   "score": 65,
+   "basis": [
+    "ABD ortakligi/ittifak"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "TR",
+   "b": "UA",
+   "score": 82,
+   "basis": [
+    "Ukrayna destegi",
+    "ticaret/destek"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "TR",
+   "b": "US",
+   "score": 68,
+   "basis": [
+    "NATO"
+   ],
+   "estimated": true
+  },
+  {
+   "a": "UA",
+   "b": "US",
+   "score": 72,
+   "basis": [
+    "Ukrayna destegi"
+   ],
+   "estimated": true
+  }
+ ],
+ "debts": [
+  {
+   "borrower": "US",
+   "lender": "JP",
+   "usd_bn": 1080,
+   "estimated": true,
+   "note": "ABD Hazine tahvili sahipligi, yaklasik"
+  },
+  {
+   "borrower": "US",
+   "lender": "CN",
+   "usd_bn": 760,
+   "estimated": true,
+   "note": "ABD Hazine tahvili sahipligi, yaklasik"
+  },
+  {
+   "borrower": "US",
+   "lender": "GB",
+   "usd_bn": 700,
+   "estimated": true,
+   "note": "ABD Hazine tahvili sahipligi, yaklasik"
+  },
+  {
+   "borrower": "US",
+   "lender": "CA",
+   "usd_bn": 330,
+   "estimated": true,
+   "note": "ABD Hazine tahvili sahipligi, yaklasik"
+  },
+  {
+   "borrower": "US",
+   "lender": "IN",
+   "usd_bn": 240,
+   "estimated": true,
+   "note": "ABD Hazine tahvili sahipligi, yaklasik"
+  }
+ ]
+}
