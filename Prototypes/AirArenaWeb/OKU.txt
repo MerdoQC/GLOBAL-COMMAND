@@ -43,3 +43,14 @@ KULLANILAN 3B MODELLER VE LISANSLARI (CC-BY 4.0 - isim belirtmek zorunlu)
   - Type 004 ucak gemisi (.obj): YAZAR/LISANS BILGISI DOGRULANMALI.
     Urun yayinlanmadan once indirdigin sayfadan lisansi kontrol et.
   Kodlar Babylon.js (Apache-2.0) kullanir.
+
+
+=== DÜNYA KOMUTA MERKEZİ (yeni ana ekran) ===
+Ülkeni seç -> dünya ekranı açılır:
+- ÜLKELER: 195 ülke; her ülkede Genel / Ekonomi / Silahlar (hava-deniz-kara) / İlişkiler (en iyi-en kötü 10) / Borç sayfaları.
+- HABERLER: ülkeler arası anlaşma, ambargo, ultimatom, savaş haberleri (önemliler üstte sabit, ülkeye göre filtre).
+- SAVAŞLAR: "Savaşa katıl" ile çatışmanın ortasına girersin, ölünce yeniden doğarsın; süre sonunda düşürme/kayıp sayısı sonucu etkiler. Ateşkes teklif edebilirsin. Esc ile dünya ekranına dönersin, oyun durur.
+- ARENA: eski dalga tabanlı eğitim uçuşu.
+- +1 GÜN / +1 HAFTA / OTOMATİK: dünya yapay zekası ilerler (kayıt tarayıcıda otomatik).
+Veriler YAKLAŞIK/MODEL tahminidir (GSYH ve nüfus Dünya Bankası verisi; diğerleri tahmin). Gizli bilgi kullanılmaz.
+Haftalık haber güncellemesi: world_patch.js dosyası (GC_PATCH) oyun açılırken uygulanır.

@@ -187,6 +187,54 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
 @media (max-width:900px){.ccmain{flex-direction:column;overflow-y:auto}.ccl{width:auto;max-height:42vh}.dh{flex-direction:column}.dg{grid-template-columns:1fr}.cctop .tt{display:none}.radar{display:none}}
 .tb{position:fixed;bottom:22px;width:84px;height:84px;border-radius:50%;border:2px solid #7f7;background:rgba(0,30,0,.45);color:#7f7;font:inherit;font-size:14px;display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#wc{position:fixed;inset:0;display:none;flex-direction:column;background:radial-gradient(1200px 700px at 70% 20%,#0d2a44 0,#050d18 70%);font-family:'Rajdhani','Segoe UI',sans-serif;color:var(--tx);z-index:6}
+#wtop{display:flex;align-items:center;gap:22px;padding:10px 22px;border-bottom:1px solid var(--ln);background:linear-gradient(180deg,rgba(10,26,44,.95),rgba(6,16,28,.8))}
+.wpl{display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:.1em}
+.wpl b{font-weight:700}
+.fi{width:34px;height:25px;object-fit:cover;border:1px solid rgba(255,255,255,.3);box-shadow:0 2px 6px rgba(0,0,0,.5);flex:none}
+.wdate{font:15px 'Share Tech Mono',monospace;color:var(--am);letter-spacing:.1em}
+.wbtn,.wnav{display:flex;gap:6px}.wnav{margin-left:auto}
+#wtop button,.wtabs button,.wsub button{font:600 13px 'Rajdhani',sans-serif;letter-spacing:.14em;padding:6px 13px;background:rgba(63,224,240,.06);color:var(--tx);border:1px solid var(--ln2);cursor:pointer}
+#wtop button:hover,.wtabs button:hover,.wsub button:hover{background:rgba(63,224,240,.2)}
+#wtop button.on,.wtabs button.on,.wsub button.on{background:var(--cy);color:#001;border-color:var(--cy)}
+#wtop i{font-style:normal;background:var(--am);color:#210;padding:0 6px;margin-left:5px;font-size:12px}#wtop i.rd{background:var(--rd);color:#fff}
+.wbody2{flex:1;display:flex;gap:16px;padding:14px 22px;min-height:0}
+#wside{width:300px;flex:none;display:flex;flex-direction:column;background:var(--pan);border:1px solid var(--ln);min-height:0}
+#wq{margin:8px;padding:7px 10px;font:600 15px 'Rajdhani',sans-serif;background:rgba(0,0,0,.35);color:var(--tx);border:1px solid var(--ln);outline:none;user-select:text;-webkit-user-select:text}
+#wlist{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--ln2) transparent}
+.wr{display:flex;align-items:center;gap:9px;padding:5px 10px;cursor:pointer;border-left:3px solid transparent}
+.wr:hover{background:rgba(63,224,240,.08)}.wr.sel{background:rgba(255,178,61,.15);border-left-color:var(--am)}
+.wn{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wp{font:14px 'Share Tech Mono',monospace}
+#wmain{flex:1;min-width:0;overflow-y:auto;background:var(--pan);border:1px solid var(--ln);padding:18px 22px;scrollbar-width:thin;scrollbar-color:var(--ln2) transparent}
+.wh{display:flex;gap:20px;align-items:center}
+.wfl{width:150px;height:113px;object-fit:cover;border:1px solid rgba(255,255,255,.3);box-shadow:0 8px 20px rgba(0,0,0,.6)}
+.wh h2{margin:0;font-size:clamp(26px,3.4vw,44px);letter-spacing:.05em}
+.wmeta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.wrel{margin-left:auto;min-width:190px;text-align:right}.wrel small{display:block;font:11px 'Share Tech Mono',monospace;letter-spacing:.2em;color:var(--mu)}
+.wrel b{font:400 44px 'Share Tech Mono',monospace}
+.wtags{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}.wtags span{font:600 11px 'Rajdhani';letter-spacing:.14em;border:1px solid var(--gr);color:var(--gr);padding:1px 7px}.wtags span.rd{border-color:var(--rd);color:var(--rd)}
+.wtabs,.wsub{display:flex;gap:6px;margin:18px 0 12px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.wk{border:1px solid var(--ln);padding:10px 12px;background:rgba(0,0,0,.2)}.wk small{display:block;font:600 11px 'Rajdhani';letter-spacing:.2em;color:var(--mu)}.wk b{font:400 22px 'Share Tech Mono',monospace;color:#fff}
+.wbar{height:6px;background:rgba(255,255,255,.08);margin-top:6px;position:relative;flex:1}.wbar i{position:absolute;left:0;top:0;bottom:0}
+.wnote{font:12px 'Share Tech Mono',monospace;color:var(--mu);margin:10px 0}
+.wact{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.btn.rd{border-color:var(--rd);color:var(--rd)}.btn.rd:hover:not(:disabled){background:var(--rd);color:#fff}
+.wa{display:flex;align-items:center;gap:12px;margin:7px 0;font-weight:600;font-size:16px}.wa span{width:190px}.wa b{font:15px 'Share Tech Mono',monospace;width:70px;text-align:right}
+.w2{display:grid;grid-template-columns:1fr 1fr;gap:22px}.w2 h4,#wmain h4{margin:0 0 8px;font:600 12px 'Rajdhani';letter-spacing:.3em;color:var(--mu)}
+.wl{display:flex;align-items:center;gap:9px;padding:4px 6px;cursor:pointer;font-weight:600}.wl:hover{background:rgba(63,224,240,.08)}.wl span{flex:1}.wl b{font:14px 'Share Tech Mono',monospace}
+.wnh{display:flex;justify-content:space-between;align-items:center}.wnh h3{margin:0 0 10px;letter-spacing:.3em;font-size:18px}.wnh select{background:#06121f;color:var(--tx);border:1px solid var(--ln2);padding:5px;font:600 14px 'Rajdhani'}
+.wn2{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;padding:8px 10px;border-left:3px solid var(--ln2);margin:5px 0;background:rgba(0,0,0,.18)}
+.wn2 small{font:12px 'Share Tech Mono',monospace;color:var(--mu)}.wn2 span{font-size:16px;font-weight:500}.wf{display:flex;gap:4px}.wf .fi{width:26px;height:19px}
+.wn2.t-war,.wn2.t-ult{border-left-color:var(--rd)}.wn2.t-embargo{border-left-color:var(--am)}.wn2.t-agree,.wn2.t-ceasefire{border-left-color:var(--gr)}.wn2.t-patch{border-left-color:var(--cy)}
+.wpin{border:1px solid var(--am);padding:8px 10px;margin-bottom:14px;background:rgba(255,178,61,.06)}
+.ww{border:1px solid var(--ln2);padding:12px 14px;margin:10px 0;background:rgba(0,0,0,.2)}.wwh{display:flex;align-items:center;gap:10px;font-size:18px}.wwh b{letter-spacing:.06em}.wwh em{margin-left:auto;color:var(--am);font-style:normal;font:13px 'Share Tech Mono'}
+.wsc{display:grid;grid-template-columns:40px 1fr 1fr 40px;gap:8px;align-items:center;margin:10px 0;font:15px 'Share Tech Mono'}
+#wmod{position:absolute;inset:0;background:rgba(2,8,16,.8);display:none;align-items:center;justify-content:center;z-index:9}
+.wm{width:min(520px,90%);border:1px solid var(--am);background:#071524;padding:20px 24px;box-shadow:0 0 40px rgba(255,178,61,.25)}.wm h3{margin:0 0 8px;color:var(--am);letter-spacing:.3em}.wm p{font-size:17px;line-height:1.4}.wb{display:flex;gap:10px;margin-top:14px}
+
+#wst{position:fixed;top:46px;left:50%;transform:translateX(-50%);display:none;padding:6px 18px;font:600 15px 'Rajdhani',sans-serif;letter-spacing:.14em;background:rgba(40,8,6,.78);border:1px solid var(--rd);color:#ffd9d3;z-index:3;pointer-events:none;white-space:nowrap}
+#wst b{color:var(--am)}
+#wst.rs{background:rgba(60,40,0,.85);border-color:var(--am)}
 </style>
 </head>
 <body>
@@ -206,7 +254,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
 </div>
 <div id="ov">
  <div class="ovp">
-  <div class="ovh"><div class="ovc"><img id="ovfl" alt=""><div><small>KOMUTA EDEN BİRİM</small><b id="ovcn">—</b></div></div><button class="btn ghost" id="ccback">◂ Ülkeyi değiştir</button></div>
+  <div class="ovh"><div class="ovc"><img id="ovfl" alt=""><div><small>KOMUTA EDEN BİRİM</small><b id="ovcn">—</b></div></div><span><button class="btn ghost" id="ovw">◂ Dünya ekranı</button> <button class="btn ghost" id="ccback">Ülkeyi değiştir</button></span></div>
   <h1 id="ot">HAVA SAVAŞI</h1>
   <p id="od">Düşman dalgalarını düşür, sonra uçak gemisine dönüp in. Uçağını ve zorluğu seç. Savaş ortamı (düşman gücü, dalga sayısı, uçaksavar yoğunluğu) seçtiğin zorluğa göre ayarlanır.</p>
   <h3>UÇAK</h3>
@@ -218,6 +266,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
   <p id="cr">Modeller (Sketchfab, CC BY 4.0): F-15 Eagle - Muhamad Mirza Arrafi · F-15EX, J-15T, Christian II MBT - Jeyhun1985 · Yuzhao gemisi - 42manako · F-35 Meshy ile üretildi · Type 004 uçak gemisi modeli: yazar/lisans bilgisi doğrulanmalı · Bayraklar: flag-icons (MIT) · Yazı tipleri: Rajdhani, Orbitron, Share Tech Mono (SIL OFL)</p>
  </div>
 </div>
+<div id="wc"><div id="wtop"></div><div class="wbody2"><aside id="wside"><input id="wq" type="text" placeholder="Ülke ara…" autocomplete="off" spellcheck="false"><div id="wlist"></div></aside><main id="wmain"></main></div><div id="wmod"></div></div>
+<div id="wst"></div>
 <button id="bmn">MENÜ (Esc)</button>
 <script src="jet_data.js"></script>
 <script src="tex_data.js"></script>
@@ -225,6 +275,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
 <script src="f15_data.js"></script>
 <script src="planes_data.js"></script>
 <script src="cc_data.js"></script>
+<script src="world_data.js"></script>
+<script src="world.js"></script>
+<script src="world_patch.js"></script>
 <script src="babylon.js"></script>
 <script src="babylonjs.loaders.min.js"></script>
 <script>
@@ -1242,9 +1295,9 @@ function damage(j,a,kind){
   j.hp-=a;if(j.player)S.hit=0.4;
   if(j.hp<=0){
     j.hp=0;
-    if(kind==='m'&&!j.player){breakup(j);S.score+=100;return;}
+    if(kind==='m'&&!j.player){breakup(j);S.score+=100;if(S.war)S.war.kills++;return;}
     j.dying=true;j.dt=0;j.sl=3;boomAt(j.pos,false);setSmoke(j,6,50,true);
-    if(j.player)S.over=true;else S.score+=100;
+    if(j.player)S.over=true;else{S.score+=100;if(S.war)S.war.kills++;}
   }else if(j.hp<40&&(j.sl||0)<2){j.sl=2;setSmoke(j,4,30,true);}
   else if(j.hp<70&&(j.sl||0)<1){j.sl=1;setSmoke(j,2.6,12,false);}
 }
@@ -1428,10 +1481,11 @@ function update(dt){
   S.t+=dt;S.hit=Math.max(0,S.hit-dt);S.mcool-=dt;S.gearT=Math.max(0,Math.min(1,S.gearT+(S.gear?1:-1)*dt/2.4));if(S.msgT>0)S.msgT-=dt;
   const p=S.jets[0];
   for(let i=live.length-1;i>=0;i--){live[i].t-=dt;if(live[i].t<=0){live[i].fn();live.splice(i,1);}}
+  if(S.war)warStep(dt);
   if(!S.win){
     for(const j of S.jets){if(j.dead)continue;if(j.dying)stepDying(j,dt);else if(j.alive){if(j.player){if(j.landed)stepLanded(j,dt);else stepPlayer(j,dt);}else stepEnemy(j,dt);}}
     if(!S.over&&S.phase==='fight'){let left=0;for(let i=1;i<S.jets.length;i++)if(S.jets[i].alive)left++;
-      if(!left){S.wdelay+=dt;if(S.wdelay>3){S.wdelay=0;if(S.wave>=DF().waves){S.phase='return';say('ZAFER! Tüm düşmanlar düştü.  GÖREV: Uçak gemisine dön ve in.',7);beep(660,0.25,'triangle',0.15);}else nextWave();}}}
+      if(!left){S.wdelay+=dt;if(S.wdelay>3){S.wdelay=0;if(S.wave>=DF().waves&&!S.war){S.phase='return';say('ZAFER! Tüm düşmanlar düştü.  GÖREV: Uçak gemisine dön ve in.',7);beep(660,0.25,'triangle',0.15);}else nextWave();}}}
   }
   for(let i=S.bul.length-1;i>=0;i--){
     const b=S.bul[i],prev=b.pos.clone();b.pos.addScaledVector(b.vel,dt);b.life-=dt;
@@ -1720,10 +1774,10 @@ function ccConfirm(){
   const e=ENTM[S.country];if(!e||cc.classList.contains('busy'))return;cc.classList.add('busy');
   ccSnd(440,880);
   const x=document.getElementById('xfer'),cv=document.getElementById('xfl'),im=new Image();im.onload=()=>{const c=cv.getContext('2d');c.clearRect(0,0,240,180);c.drawImage(im,0,0,240,180);c.strokeStyle='rgba(255,255,255,.4)';c.strokeRect(.5,.5,239,179);};im.src=GF[S.country]?GF[S.country].h:'';
-  document.getElementById('xt').textContent='HAVA ARENASI HAZIRLANIYOR';
+  document.getElementById('xt').textContent='DÜNYA KOMUTA MERKEZİ AÇILIYOR';
   document.getElementById('xs').textContent=TRU(e.name)+' · '+e.code+' · KOMUTA HATTI AÇILIYOR';
   x.classList.remove('on');void x.offsetWidth;x.classList.add('on');
-  setTimeout(()=>{x.classList.remove('on');cc.style.display='none';cc.classList.remove('busy');openSetup();},1250);
+  setTimeout(()=>{x.classList.remove('on');cc.style.display='none';cc.classList.remove('busy');if(window.GCworld&&GCworld.has(S.country))GCworld.open(S.country);else openSetup();},1250);
 }
 ccgo.addEventListener('click',()=>{ensureAC();ccConfirm();});
 function openSetup(){
@@ -1743,14 +1797,58 @@ document.getElementById('cctick').textContent=['KOMUTA MERKEZİ ÇEVRİMİÇİ',
     const rows=[['HIZ',norm(P.ab,400,500)],['MANEVRA',norm(P.pr,0.85,1.15)],['SEYİR',norm(P.cr,0.94,1.1)]];
     b.querySelector('.st').innerHTML=rows.map(r=>'<div><span>'+r[0]+'</span><i style="--v:'+r[1]+'"></i></div>').join('');});
 })();
+
+/* ---------- SAVAŞ MODU (dünya ekranından katılım) ---------- */
+const wc=document.getElementById('wc'),wst=document.getElementById('wst');
+function warStep(dt){
+  const w=S.war;if(!w||w.done)return;
+  w.t+=dt;
+  if(S.over&&S.jets[0]&&S.jets[0].dead){
+    if(!S.warDT){w.deaths++;S.warDT=0.001;}
+    S.warDT+=dt;if(S.warDT>2.8)warRespawn();
+  }
+  if(w.t>=w.dur){w.done=true;GCworld.timeUp(w.id,w.kills-w.sk,w.deaths-w.sd);w.sk=w.kills;w.sd=w.deaths;}
+}
+function warRespawn(){
+  const old=S.jets[0];S.warDT=0;
+  const n=spawnJet(true,-1000,900,0,-Math.PI/2);S.jets.pop();S.jets[0]=n;
+  if(old&&!S.wrecks.some(x=>x.j===old)){try{old.node.dispose();old.shadow.dispose();if(old.trail)old.trail.stop();if(old.wtrails)old.wtrails.forEach(q=>q.dispose());}catch(e){}}
+  S.over=false;S.gear=false;S.gearT=0;S.ammo=900;S.mleft=8;S.mcool=0;S.thr=0.55;S.hit=0;S.lock=-1;S.crashMsg='';S.camYaw=-Math.PI/2;S.camPit=0;S.phase='fight';
+  say('Yeniden doğdun. Çatışma sürüyor!',3);
+}
+function warHud(){
+  const w=S.war;
+  if(!w||!S.started||wc.style.display==='flex'||ov.style.display!=='none'||cc.style.display!=='none'){wst.style.display='none';return;}
+  const left=Math.max(0,w.dur-w.t),m=Math.floor(left/60),sec=Math.floor(left%60);
+  wst.className=S.over?'rs':'';
+  wst.innerHTML=(S.over?'YENİDEN DOĞUYORSUN · ':'')+'SAVAŞ <b>'+w.a+'</b> vs <b>'+w.b+'</b> · '+m+':'+String(sec).padStart(2,'0')+' · DÜŞÜRME <b>'+w.kills+'</b> · KAYIP <b>'+w.deaths+'</b>';
+  wst.style.display='block';
+}
+window.GCgame={
+  warId:()=>S.war?S.war.id:0,
+  showCC:()=>{wc.style.display='none';showCC();},
+  openArena(){wc.style.display='none';S.menuResume=false;S.paused=false;ov.style.display='none';cc.style.display='none';openSetup();},
+  joinWar(o){
+    wc.style.display='none';ensureAC();
+    const same=S.war&&S.war.id===o.id&&S.started;
+    if(!same){S.war={id:o.id,side:o.side,a:o.a,b:o.b,t:0,dur:o.dur,kills:0,deaths:0,sk:0,sd:0,done:false};S.warDT=0;ov.style.display='none';cc.style.display='none';S.started=true;S.paused=false;S.menuResume=false;startRun();say('SAVAŞ: '+o.a+' vs '+o.b+' — çatışmaya girdin!',4);}
+    else{S.paused=false;S.menuResume=false;ov.style.display='none';}
+  },
+  endWar(how){
+    const w=S.war;if(!w)return;S.war=null;S.started=false;S.paused=false;S.menuResume=false;S.over=false;
+    wst.style.display='none';
+    setTimeout(()=>{GCworld.open(S.country);GCworld.msg('SAVAŞ BİTTİ ('+how+')','Çatışmadaki performansın: <b>'+w.kills+'</b> düşürme, <b>'+w.deaths+'</b> kayıp. Sonuç ülkeler arası savaş skoruna işlendi.');},50);
+  }
+};
+document.getElementById('ovw').addEventListener('click',()=>{ov.style.display='none';if(window.GCworld&&GCworld.has(S.country))GCworld.open(S.country);else showCC();});
 /*CC_END*/
-function begin(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}ov.style.display='none';cc.style.display='none';S.started=true;S.paused=false;S.menuResume=false;startRun();}
+function begin(){S.war=null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}ov.style.display='none';cc.style.display='none';S.started=true;S.paused=false;S.menuResume=false;startRun();}
 go.addEventListener('click',()=>{
   if(S.menuResume){S.menuResume=false;S.paused=false;if(S.diff!==S.pauseDiff||S.country!==S.pauseCountry){begin();}else{ov.style.display='none';}}
   else begin();
 });
 const bmn=document.getElementById('bmn');
-function openMenu(){if(!S.started||S.over||S.win||ov.style.display!=='none'||cc.style.display!=='none')return;S.paused=true;S.menuResume=true;S.pauseDiff=S.diff;S.pauseCountry=S.country;showOv('MENÜ','Oyun duraklatıldı. Zorluğu değiştirirsen oyun baştan başlar.','DEVAM ET');}
+function openMenu(){if(!S.started||(S.over&&!S.war)||S.win||ov.style.display!=='none'||cc.style.display!=='none'||wc.style.display==='flex')return;if(S.war){S.paused=true;S.menuResume=true;GCworld.open(S.country);return;}S.paused=true;S.menuResume=true;S.pauseDiff=S.diff;S.pauseCountry=S.country;showOv('MENÜ','Oyun duraklatıldı. Zorluğu değiştirirsen oyun baştan başlar.','DEVAM ET');}
 bmn.addEventListener('click',e=>{e.stopPropagation();openMenu();});
 const dcs=[...document.querySelectorAll('.dc')];
 function refreshDC(){dcs.forEach(b=>b.classList.toggle('sel',b.dataset.d===S.diff));if(S.menuResume)go.textContent=(S.diff!==S.pauseDiff||S.country!==S.pauseCountry)?'YENİ OYUN ('+DF().name+')':'DEVAM ET';}
@@ -1762,6 +1860,7 @@ function refreshPC(){pcs.forEach(b=>{b.classList.toggle('sel',b.dataset.p===S.pl
 try{const sp=localStorage.getItem('plane');if(PLANES[sp])S.plane=sp;}catch(e){}
 pcs.forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;S.plane=b.dataset.p;refreshPC();try{localStorage.setItem('plane',S.plane);}catch(e){}}));
 addEventListener('keydown',e=>{
+  if(wc.style.display==='flex')return;
   if(cc.style.display!=='none'){const kk=e.key;if(kk==='ArrowDown'){e.preventDefault();ccMove(1);}else if(kk==='ArrowUp'){e.preventDefault();ccMove(-1);}else if(kk==='Enter'){ccConfirm();}return;}
   const k=e.key.toLowerCase();S.keys[k]=true;
   if(k===' '||k.startsWith('arrow'))e.preventDefault();
@@ -1779,7 +1878,7 @@ function mouseStick(x,y){
   const dz=v=>Math.abs(v)<0.07?0:v-Math.sign(v)*0.07;
   S.sx=Math.max(-1,Math.min(1,dz((x-cx)/r)));S.sy=Math.max(-1,Math.min(1,dz((cy-y)/r)));
 }
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(!S.started||ov.style.display!=='none'||cc.style.display!=='none')return;if(e.button===0){if(S.weapon==='missile')S.missile=1;else S.fire=true;}});
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(!S.started||wc.style.display==='flex'||ov.style.display!=='none'||cc.style.display!=='none')return;if(e.button===0){if(S.weapon==='missile')S.missile=1;else S.fire=true;}});
 addEventListener('pointerup',e=>{if(e.button===0)S.fire=false;});addEventListener('blur',()=>{S.fire=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 let tid=null,t0=null;
@@ -1804,15 +1903,15 @@ let slow=0,scl=1;
   const d=q.get('diff');if(DIFFS[d]){S.diff=d;refreshDC();}
   S.urlPlane=q.get('plane');S.autostart=q.get('autostart')==='1';
   ccTabs();ccList();ccSelect(S.country,false);
-  if(ENTM[c]){cc.style.display='none';openSetup();}
+  if(ENTM[c]){cc.style.display='none';if(q.get('world')==='1'&&window.GCworld&&GCworld.has(c))GCworld.open(c);else openSetup();}
 })();
 Promise.all([loadJet(),loadF15(),loadExtra(),loadMap()]).then(()=>{spawnShips();buildWorld();return new Promise(r=>scene.executeWhenReady(r));}).then(()=>{go.disabled=false;go.textContent='BAŞLA';if(S.urlPlane&&PLANES[S.urlPlane]&&planeOK(S.urlPlane))S.plane=S.urlPlane;if(!planeOK(S.plane))S.plane='f35';refreshPC();if(S.autostart)begin();});
 engine.runRenderLoop(()=>{
   const dt=Math.min(0.05,engine.getDeltaTime()/1000||0.016);
   if(S.started){
-    bmn.style.display=(ov.style.display==='none'&&cc.style.display==='none')?'block':'none';
+    bmn.style.display=(ov.style.display==='none'&&cc.style.display==='none'&&wc.style.display!=='flex')?'block':'none';warHud();
     if(!S.paused)update(dt);
-    if(S.over&&!S.overTimer&&!S.paused)S.overTimer=setTimeout(()=>{S.overTimer=null;if(S.over)showOv(S.crashMsg?'İNİŞ BAŞARISIZ':'DÜŞÜRÜLDÜN',(S.crashMsg?S.crashMsg+' ':'')+'Skorun: '+S.score+'. '+(ENTM[S.country]?ENTM[S.country].name+' · ':'')+'Mod: '+DF().name+'. İstersen zorluğu değiştirip düğmeye bas (R: aynı modla hemen başla).','YENİDEN');},1400);
+    if(S.over&&!S.war&&!S.overTimer&&!S.paused)S.overTimer=setTimeout(()=>{S.overTimer=null;if(S.over)showOv(S.crashMsg?'İNİŞ BAŞARISIZ':'DÜŞÜRÜLDÜN',(S.crashMsg?S.crashMsg+' ':'')+'Skorun: '+S.score+'. '+(ENTM[S.country]?ENTM[S.country].name+' · ':'')+'Mod: '+DF().name+'. İstersen zorluğu değiştirip düğmeye bas (R: aynı modla hemen başla).','YENİDEN');},1400);
     if(S.win&&ov.style.display==='none')showOv('GÖREV TAMAM!','Tüm dalgaları temizledin ve uçak gemisine sağ salim indin. Mod: '+DF().name+'. Skorun: '+S.score+'. Mod değiştirip tekrar oynayabilirsin.','TEKRAR OYNA');
   }else{
     const a=performance.now()/7000;camera.rotationQuaternion=null;camera.position.set(Math.sin(a)*1500,950,Math.cos(a)*1500);camera.setTarget(new BJ.Vector3(0,350,0));
@@ -1824,7 +1923,7 @@ engine.runRenderLoop(()=>{
   const fps=engine.getFps();if(fps<26)slow+=dt;else slow=Math.max(0,slow-dt);
   if(slow>2.5&&scl<2){scl+=0.25;engine.setHardwareScalingLevel(scl);slow=0;}
 });
-window.__game={sunDir,ccSelect,ccConfirm,showCC,openSetup,ENTM,ccFiltered,DIFFS,DF,openMenu,go,ships,BASE,WAR,flak,findSea,hRaw,get CAR(){return CAR;},MODELS,trk,fromTrack,toDeck,fromDeck,carrierCheck,S,update,startRun,begin,spawnJet,terrainH,scene,engine,camera,fwd,V,damage,breakup,boomAt,crash,PLANES,F15};
+window.__game={warRespawn,warStep,GCgame:()=>window.GCgame,sunDir,ccSelect,ccConfirm,showCC,openSetup,ENTM,ccFiltered,DIFFS,DF,openMenu,go,ships,BASE,WAR,flak,findSea,hRaw,get CAR(){return CAR;},MODELS,trk,fromTrack,toDeck,fromDeck,carrierCheck,S,update,startRun,begin,spawnJet,terrainH,scene,engine,camera,fwd,V,damage,breakup,boomAt,crash,PLANES,F15};
 })();
 </script>
 </body>
