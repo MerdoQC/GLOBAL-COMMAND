@@ -2,7 +2,7 @@ name: Unreal source preflight
 on:
   workflow_dispatch:
   push:
-    branches: [develop/strategy-core]
+    branches: [develop/strategy-core, develop/unified, air-combat]
     paths:
       - 'Unreal/**'
       - '.github/workflows/unreal-preflight.yml'

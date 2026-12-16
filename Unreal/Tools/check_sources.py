@@ -17,12 +17,14 @@ def check(condition, message):
     if not condition:
         errors.append(message)
 
-for name in ("GArcadeFlight", "GArcadeSea", "GArcadeGround", "GCommandController", "GDisplayHangar"):
+for name in ("GArcadeFlight", "GArcadeSea", "GArcadeGround", "GCommandController", "GDisplayHangar", "GAirCombat", "GCombat", "GBattle"):
     header, impl = source / (name + ".h"), source / (name + ".cpp")
     check(header.is_file() and impl.is_file(), f"{name}: missing source pair")
     if not header.is_file() or not impl.is_file():
         continue
     h, c = header.read_text(encoding="utf-8-sig"), impl.read_text(encoding="utf-8-sig")
+    for text, label in ((h, "header"), (c, "source")):
+        check(text.count("{") == text.count("}") and text.count("(") == text.count(")"), f"{name}: unbalanced brackets in {label}")
     methods = re.findall(r"\bA" + name + r"::(\w+)\s*\(", c)
     for method in set(methods):
         check(bool(re.search(r"\b" + method + r"\s*\(", h)), f"{name}: no declaration for {method}")
