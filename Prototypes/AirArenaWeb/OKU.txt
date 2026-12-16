@@ -1,0 +1,45 @@
+HAVA SAVASI (Babylon.js) - NASIL CALISTIRILIR
+==============================================
+1) Oyna.bat dosyasina CIFT TIKLA (internet gerekmez, yerel sunucu acar).
+   Tarayici otomatik acilir. Chrome/Edge onerilir.
+
+KONTROLLER
+  W/S      : burun asagi / yukari
+  A/D      : yatis (sola / saga)
+  Q/E      : yaw (dümen)
+  Z / X    : yavasla / hizlan
+  SPACE    : afterburner (mavi alev) - birakinca normal hiza doner
+  Sol tus  : ates     G : silah degistir (top / fuze)
+  F        : inis takimi ac / kapat
+  Esc / M  : menu (duraklatir)
+  V        : kokpit gorunumu (3D ic mekan + HUD)
+  1 / 2    : top / fuze     I : W/S yonunu ters cevir     R : yeniden basla
+
+KOMUTA MERKEZI: acilista ulkeni sec (bayrakli liste, ulke dosyasi), sonra ucak ve zorluk.
+
+ZORLUK (menuden sec; Esc ile oyun icinde de degistirilir)
+  KOLAY : 3 dalga, az ve yavas dusman, gec/iskalayarak nisan alir, bol can ve fuze
+  ORTA  : 4 dalga, dengeli dusman, arada saldiriyi birakip acilir
+  ZOR   : 5 dalga, keskin takip, araliksiz saldiri, cok ve hizli dusman
+  Secilen mod; dusman gucunu, dalga sayisini ve ucaksavar yogunlugunu belirler.
+
+GOREV
+  Tum dusman dalgalarini temizle -> "ZAFER" -> ucak gemisine don ve in.
+  Inis: iniş takimi ACIK, gemiyi arkadan yaklas, acili pistteki "INIS NOKTASI"na
+  3-4 derece alcalarak in, tel (arrestor) tutar. Savasin ortasinda inersen
+  yeniden silah/can yuklenir ve katapultla firlarsin.
+
+UCAKLAR (menuden sec): F-35, F-15, F-15EX, J-15T
+  (diger uclarda ic mekan olarak F-15 kokpiti kullanilir)
+
+KULLANILAN 3B MODELLER VE LISANSLARI (CC-BY 4.0 - isim belirtmek zorunlu)
+  - F-15 Eagle        : Muhamad Mirza Arrafi (CC-BY-4.0)
+  - F-15EX Eagle II   : Jeyhun1985 (CC-BY-4.0)
+  - J-15T             : Jeyhun1985 (CC-BY-4.0)
+  - Christian II MBT  : Jeyhun1985 (CC-BY-4.0)
+  - Yuzhao class ship : 42manako (CC-BY-4.0)
+  - F-35 (Meshy uretimi): kullanicinin kendi ciktisi
+  - Bayraklar: flag-icons (MIT). Yazi tipleri: Rajdhani, Orbitron, Share Tech Mono (SIL OFL).
+  - Type 004 ucak gemisi (.obj): YAZAR/LISANS BILGISI DOGRULANMALI.
+    Urun yayinlanmadan once indirdigin sayfadan lisansi kontrol et.
+  Kodlar Babylon.js (Apache-2.0) kullanir.
