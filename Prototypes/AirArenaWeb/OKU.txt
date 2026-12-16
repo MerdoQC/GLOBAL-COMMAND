@@ -58,3 +58,5 @@ Haftalık haber güncellemesi: world_patch.js dosyası (GC_PATCH) oyun açılır
 === ARENA TAKIM MODLARI ===
 Arena kurulum ekranında "ARENA MODU": Klasik (tek başına, gemiye iniş), 1 vs 2, 1 vs 4 (3 dalga), 2 vs 6, 3 vs 8, 4 vs 10.
 Kanat uçakları (mavi, "DOST") yapay zekayla senin yanında savaşır. Takım skoru sağ üstte (TAKIM düşürme:kayıp). Tüm düşmanlar düşünce takım zaferi.
+
+Savaş modu artık kalabalık: taraflara göre 2-5 dost uçak, 5-10 düşman uçağı; her dalgada eksik dost uçaklar takviye gelir, düşman sayısı dalga dalga artar.

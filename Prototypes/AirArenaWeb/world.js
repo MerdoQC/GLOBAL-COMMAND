@@ -204,7 +204,7 @@ function render(){
   const m=$('wmain');
   if(scr==='news'){m.innerHTML=newsScr();const f=$('wnf');if(f)f.onchange=()=>{newsFilter=f.value;render();};}
   else if(scr==='war'){m.innerHTML=warScr();
-    m.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const [id,s]=b.dataset.j.split('|');const w=W.wars.find(x=>x.id==+id);if(!side(w,W.player)){(s==='a'?w.sa:w.sb).push(W.player);news(nm(W.player)+', '+nm(s==='a'?w.a:w.b)+' yanında savaşa katıldı.',8,[W.player,w.a,w.b],'war');}GCgame.joinWar({id:w.id,side:side(w,W.player),a:w.a,b:w.b,dur:w.dur*12});$('wc').style.display='none';});
+    m.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const [id,s]=b.dataset.j.split('|');const w=W.wars.find(x=>x.id==+id);if(!side(w,W.player)){(s==='a'?w.sa:w.sb).push(W.player);news(nm(W.player)+', '+nm(s==='a'?w.a:w.b)+' yanında savaşa katıldı.',8,[W.player,w.a,w.b],'war');}{const sd=side(w,W.player),mine=sd==='a'?w.sa:w.sb,opp=sd==='a'?w.sb:w.sa;const pr=warPow(w,sd)/Math.max(1,warPow(w,sd==='a'?'b':'a'));GCgame.joinWar({id:w.id,side:sd,a:w.a,b:w.b,dur:w.dur*12,na:clamp(2+mine.length-1+(pr<0.8?1:0),2,5),ne:clamp(5+opp.length-1+(pr<0.8?1:0),5,10)});}$('wc').style.display='none';});
     m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const w=W.wars.find(x=>x.id==+b.dataset.c);if(!offerCeasefire(w,true)){}render();});
     m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const w=W.wars.find(x=>x.id==+b.dataset.k);endWar(w,'ateşkes');render();});
   }else{

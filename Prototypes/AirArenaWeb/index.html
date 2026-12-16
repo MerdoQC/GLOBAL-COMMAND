@@ -1172,7 +1172,7 @@ const MODES={
 };
 S.mode='classic';S.tk={b:0,r:0};
 try{const sm=localStorage.getItem('amode');if(MODES[sm])S.mode=sm;}catch(e){}
-const MD=()=>S.war?MODES.classic:(MODES[S.mode]||MODES.classic);
+const MD=()=>S.war?{name:'SAVAŞ',ally:S.war.na||2,en:null,ret:true}:(MODES[S.mode]||MODES.classic);
 function spawnJet(player,x,y,z,yaw){
   const node=jetNode(player,S.jets.length%2,S.plane);
   const j={player,node,pos:new V(x,y,z),yaw,pit:0,bank:0,spd:player?220:DF().spd0+S.wave*DF().spdW,hp:player?100:DF().hp,cool:0,burst:0,alive:true,dying:false,dt:0,
@@ -1204,8 +1204,9 @@ function startRun(){
 function nextWave(){
   const D=DF();S.wave++;const p=S.jets[0];p.hp=Math.min(100,p.hp+D.regen);S.mleft=Math.min(12,S.mleft+D.mis);S.ammo=900;
   const M=MD(),arr=M.en||D.en;
-  const n=arr[Math.min(S.wave-1,arr.length-1)];
-  if(S.wave===1)for(let i=0;i<M.ally;i++){const sg=i%2?1:-1,off=160+70*i;const j=spawnJet(false,p.pos.x+sg*off*Math.cos(p.yaw+1.57)-60*Math.sin(p.yaw),p.pos.y+20*i,p.pos.z+sg*off*Math.sin(p.yaw+1.57)+60*Math.cos(p.yaw),p.yaw);j.ally=true;j.spd=220;j.hp=100;j.dis=0;j.chT=99;try{const m=j.node.metadata.mats;m[0].albedoColor=new BJ.Color3(0.30,0.46,0.66);if(m[1])m[1].albedoColor=new BJ.Color3(0.12,0.30,0.55);}catch(e){}}
+  const n=S.war?(S.war.ne||6)+Math.min(S.wave-1,3):arr[Math.min(S.wave-1,arr.length-1)];
+  {let have=0;for(let i=1;i<S.jets.length;i++)if(S.jets[i].ally&&S.jets[i].alive)have++;
+  for(let i=have;i<M.ally;i++){const sg=i%2?1:-1,off=160+70*i;const j=spawnJet(false,p.pos.x+sg*off*Math.cos(p.yaw+1.57)-60*Math.sin(p.yaw),p.pos.y+20*i,p.pos.z+sg*off*Math.sin(p.yaw+1.57)+60*Math.cos(p.yaw),p.yaw);j.ally=true;j.spd=220;j.hp=100;j.dis=0;j.chT=99;try{const m=j.node.metadata.mats;m[0].albedoColor=new BJ.Color3(0.30,0.46,0.66);if(m[1])m[1].albedoColor=new BJ.Color3(0.12,0.30,0.55);}catch(e){}}}
   for(let i=0;i<n;i++){
     const a=p.yaw+rnd(-0.7,0.7),d=rnd(1400,2300),x=p.pos.x+Math.sin(a)*d,z=p.pos.z-Math.cos(a)*d;
     spawnJet(false,x,Math.max(terrainH(x,z)+250,p.pos.y+rnd(-200,250)),z,a+Math.PI+rnd(-0.6,0.6));
@@ -1312,7 +1313,7 @@ function damage(j,a,kind,by){
     j.hp=0;
     if(kind==='m'&&!j.player){breakup(j);S.score+=100;if(S.war)S.war.kills++;S.tk.b++;return;}
     j.dying=true;j.dt=0;j.sl=3;boomAt(j.pos,false);setSmoke(j,6,50,true);
-    if(j.player)S.over=true;else if(j.ally)S.tk.r++;else{if(!by)S.score+=100;if(S.war)S.war.kills++;S.tk.b++;}
+    if(j.player)S.over=true;else if(j.ally){S.tk.r++;if(S.war)S.war.deaths++;}else{if(!by)S.score+=100;if(S.war)S.war.kills++;S.tk.b++;}
   }else if(j.hp<40&&(j.sl||0)<2){j.sl=2;setSmoke(j,4,30,true);}
   else if(j.hp<70&&(j.sl||0)<1){j.sl=1;setSmoke(j,2.6,12,false);}
 }
@@ -1852,7 +1853,7 @@ window.GCgame={
   joinWar(o){
     wc.style.display='none';ensureAC();
     const same=S.war&&S.war.id===o.id&&S.started;
-    if(!same){S.war={id:o.id,side:o.side,a:o.a,b:o.b,t:0,dur:o.dur,kills:0,deaths:0,sk:0,sd:0,done:false};S.warDT=0;ov.style.display='none';cc.style.display='none';S.started=true;S.paused=false;S.menuResume=false;startRun();say('SAVAŞ: '+o.a+' vs '+o.b+' — çatışmaya girdin!',4);}
+    if(!same){S.war={id:o.id,side:o.side,a:o.a,b:o.b,t:0,dur:o.dur,na:o.na||2,ne:o.ne||6,kills:0,deaths:0,sk:0,sd:0,done:false};S.warDT=0;ov.style.display='none';cc.style.display='none';S.started=true;S.paused=false;S.menuResume=false;startRun();say('SAVAŞ: '+o.a+' vs '+o.b+' — çatışmaya girdin!',4);}
     else{S.paused=false;S.menuResume=false;ov.style.display='none';}
   },
   endWar(how){
