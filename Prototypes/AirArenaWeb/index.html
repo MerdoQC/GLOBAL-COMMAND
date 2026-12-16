@@ -2,7 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050b14"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <title>Hava Savaşı - Babylon</title>
 <meta name="claude:search" content="Tarayıcıda oynanan gerçekçi görünümlü hava savaşı oyunu. Atmosfer gökyüzü, parlayan deniz, ağaçlı kıyı manzarası, metalik savaş uçakları, duman ve ateş efektleriyle dört dalga düşman uçağını top ve güdümlü füzeyle düşürürsün. Babylon.js ile yapıldı, fare veya dokunmatikle oynanır.">
 <style>
@@ -184,7 +185,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
 #bmn{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 18px;font:600 13px 'Rajdhani',sans-serif;letter-spacing:.2em;background:rgba(7,17,30,.7);color:var(--cy);border:1px solid var(--ln2);cursor:pointer;display:none;opacity:.75}
 #bmn:hover{opacity:1;background:var(--cy);color:#001}
 #ld{position:fixed;left:0;right:0;bottom:14px;text-align:center;color:#9d9;font-size:13px}
-@media (max-width:900px){.ccmain{flex-direction:column;overflow-y:auto}.ccl{width:auto;max-height:42vh}.dh{flex-direction:column}.dg{grid-template-columns:1fr}.cctop .tt{display:none}.radar{display:none}}
+@media (max-width:900px) and (orientation:portrait){.ccmain{flex-direction:column;overflow-y:auto}.ccl{width:auto;max-height:42vh}.dh{flex-direction:column}.dg{grid-template-columns:1fr}.cctop .tt{display:none}.radar{display:none}}
 .tb{position:fixed;bottom:22px;width:84px;height:84px;border-radius:50%;border:2px solid #7f7;background:rgba(0,30,0,.45);color:#7f7;font:inherit;font-size:14px;display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #wc{position:fixed;inset:0;display:none;flex-direction:column;background:radial-gradient(1200px 700px at 70% 20%,#0d2a44 0,#050d18 70%);font-family:'Rajdhani','Segoe UI',sans-serif;color:var(--tx);z-index:6}
@@ -235,12 +236,32 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
 #wst{position:fixed;top:46px;left:50%;transform:translateX(-50%);display:none;padding:6px 18px;font:600 15px 'Rajdhani',sans-serif;letter-spacing:.14em;background:rgba(40,8,6,.78);border:1px solid var(--rd);color:#ffd9d3;z-index:3;pointer-events:none;white-space:nowrap}
 #wst b{color:var(--am)}
 #wst.rs{background:rgba(60,40,0,.85);border-color:var(--am)}
-#ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}#ov .mc{margin:0;text-align:left;font-family:'Rajdhani',sans-serif;color:var(--tx);background:var(--pan);border:1px solid var(--ln);padding:10px 12px;cursor:pointer;opacity:.78}#ov .mc b{display:block;font-size:20px;letter-spacing:.08em}#ov .mc span{font-size:13px;color:var(--mu)}#ov .mc:hover{opacity:1}#ov .mc.sel{opacity:1;border-color:var(--am);box-shadow:0 0 14px rgba(255,178,61,.3)}</style>
+#ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}#ov .mc{margin:0;text-align:left;font-family:'Rajdhani',sans-serif;color:var(--tx);background:var(--pan);border:1px solid var(--ln);padding:10px 12px;cursor:pointer;opacity:.78}#ov .mc b{display:block;font-size:20px;letter-spacing:.08em}#ov .mc span{font-size:13px;color:var(--mu)}#ov .mc:hover{opacity:1}#ov .mc.sel{opacity:1;border-color:var(--am);box-shadow:0 0 14px rgba(255,178,61,.3)}
+.tx{position:fixed;width:58px;height:58px;border-radius:50%;border:2px solid #7f7;background:rgba(0,30,0,.5);color:#7f7;font:600 12px 'Rajdhani',sans-serif;letter-spacing:.04em;display:none;z-index:4;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;line-height:1.05}
+.tx.on{background:rgba(63,224,240,.35);color:#fff;border-color:#3fe0f0}
+@media (max-height:540px){
+ #wtop{padding:5px 10px;gap:8px;flex-wrap:wrap}.wpl{font-size:15px}.fi{width:26px;height:19px}.wdate{font-size:12px}
+ #wtop button{padding:4px 8px;font-size:11px;letter-spacing:.06em}
+ .wbody2{padding:6px 8px;gap:8px}#wside{width:170px}.wr{padding:3px 6px}.wn{font-size:13px}
+ #wmain{padding:10px 12px}.wfl{width:80px;height:60px}.wh h2{font-size:22px}.wrel b{font-size:26px}.wk b{font-size:16px}.wgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+ .wn2{grid-template-columns:90px 1fr auto}.wn2 span{font-size:13px}
+ #ov .ovp{transform-origin:top center}
+ #wst{top:30px;font-size:12px}
+}
+@media (max-height:540px) and (orientation:landscape){
+ .ccmain{padding:6px 10px;gap:8px}.ccl{width:230px}.ccr{padding:8px 12px}.cctop{padding:4px 12px}.cctop .lg{font-size:18px}.cctop .tt{display:none}.radar{display:none}
+ .fw{width:110px!important}.dh{gap:10px}.dossier h2{font-size:24px!important}.dg{grid-template-columns:1fr 1fr;gap:8px}.cmp{height:60px!important}
+ .ccfoot{padding:4px 12px}.ccfoot .btn{padding:8px 16px;font-size:14px}.ccfoot .tick,.ccfoot .hint{display:none}
+ #ps{grid-template-columns:repeat(4,1fr)!important;gap:6px}#ps .st{display:none}#ps .pc span{font-size:11px}#ds{grid-template-columns:repeat(3,1fr)!important;gap:6px}#ds .dc span{display:none}#ms{grid-template-columns:repeat(6,1fr);gap:6px}#ov .mc span{display:none}#ov{overflow-y:auto}
+ #ov .ovp{padding:6px 12px}#ov h1{font-size:24px;margin:2px 0}#ov h3{margin:6px 0 4px}#ov #od{display:none}#ov .keys,#ov #cr{display:none}
+}
+</style>
 </head>
 <body>
 <canvas id="g"></canvas>
 <canvas id="h"></canvas>
 <button class="tb" id="bf" style="right:22px">ATEŞ</button>
+<div id="tbx"></div>
 <button class="tb" id="bm" style="right:120px;bottom:60px">FÜZE</button>
 <div id="cc">
   <div class="grid"></div><div class="radar"></div><div class="scan"></div><div class="vig"></div>
@@ -1890,6 +1911,34 @@ window.GCgame={
   }
 };
 document.getElementById('ovw').addEventListener('click',()=>{ov.style.display='none';if(window.GCworld&&GCworld.has(S.country))GCworld.open(S.country);else showCC();});
+
+/* ---------- telefon / dokunmatik kontroller ---------- */
+(function(){
+  const holder=document.getElementById('tbx');
+  const kd=(k)=>dispatchEvent(new KeyboardEvent('keydown',{key:k})),ku=(k)=>dispatchEvent(new KeyboardEvent('keyup',{key:k}));
+  const defs=[ // etiket, tuş, tür, konum
+    ['İNİŞ\nTAKIMI','f','tap',{right:'22px',bottom:'122px'}],['FLAP','t','tap',{right:'88px',bottom:'122px'}],
+    ['TAKLA','Shift','hold',{right:'154px',bottom:'122px'}],['ARKA\nYAKICI',' ','hold',{right:'22px',bottom:'188px'}],
+    ['SİLAH','g','tap',{right:'88px',bottom:'188px'}],['KOKPİT','v','tap',{right:'154px',bottom:'188px'}],
+    ['GAZ +','x','hold',{left:'150px',bottom:'92px'}],['GAZ −','z','hold',{left:'150px',bottom:'24px'}]];
+  for(const [lb,key,kind,pos] of defs){
+    const b=document.createElement('button');b.className='tx';b.textContent=lb.replace('\n',' ');b.innerHTML=lb.replace('\n','<br>');
+    for(const k in pos)b.style[k]=pos[k];
+    const down=e=>{e.preventDefault();e.stopPropagation();b.classList.add('on');if(kind==='hold')kd(key);else{kd(key);ku(key);setTimeout(()=>b.classList.remove('on'),180);}};
+    const up=e=>{e.preventDefault();if(kind==='hold'){ku(key);b.classList.remove('on');}};
+    b.addEventListener('touchstart',down,{passive:false});b.addEventListener('touchend',up,{passive:false});b.addEventListener('touchcancel',up,{passive:false});
+    holder.appendChild(b);
+  }
+  window.__showTouch=()=>{S.touch=true;document.getElementById('bf').style.display='block';document.getElementById('bm').style.display='block';holder.querySelectorAll('.tx').forEach(x=>x.style.display='block');};
+  function hideInMenus(){const hide=!S.started||ov.style.display!=='none'||cc.style.display!=='none'||wc.style.display==='flex';holder.style.display=hide?'none':'block';
+    ['bf','bm'].forEach(id=>{const el=document.getElementById(id);if(hide)el.style.visibility='hidden';else el.style.visibility='visible';});}
+  setInterval(hideInMenus,300);
+  /* ilk dokunuşta tam ekran + yatay kilit */
+  let fs=false;addEventListener('touchend',()=>{if(fs)return;fs=true;try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);}catch(e){}try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}},{once:true,passive:true});
+  if(matchMedia('(pointer:coarse)').matches)window.__showTouch();
+  /* çevrimdışı çalışma (PWA): yalnızca http/https üzerinde */
+  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!/claudeusercontent|claude\.ai/.test(location.host)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+})();
 /*CC_END*/
 function begin(){S.war=null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}ov.style.display='none';cc.style.display='none';S.started=true;S.paused=false;S.menuResume=false;startRun();}
 go.addEventListener('click',()=>{
@@ -1936,7 +1985,7 @@ addEventListener('pointerup',e=>{if(e.button===0)S.fire=false;});addEventListene
 addEventListener('contextmenu',e=>e.preventDefault());
 let tid=null,t0=null;
 addEventListener('touchstart',e=>{
-  S.touch=true;document.getElementById('bf').style.display='block';document.getElementById('bm').style.display='block';
+  window.__showTouch&&window.__showTouch();
   if(e.target.closest&&e.target.closest('button'))return;
   const t=e.changedTouches[0];tid=t.identifier;t0={x:t.clientX,y:t.clientY};S.thr=0.6;
 },{passive:true});

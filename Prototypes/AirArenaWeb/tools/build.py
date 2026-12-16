@@ -17,4 +17,7 @@ if len(sys.argv)>1 and sys.argv[1]=='pkg':
 for f in ['world_data.js','world.js','world_patch.js']:
     shutil.copy('/home/claude/world/'+f,'/home/claude/pkg/'+f);shutil.copy('/home/claude/world/'+f,'/tmp/pkgtest/'+f)
     if len(sys.argv)>1 and sys.argv[1]=='pkg':shutil.copy('/home/claude/world/'+f,'/home/claude/pkg/HavaSavasi/'+f)
+for f in ['manifest.json','sw.js','icon-192.png','icon-512.png']:
+    shutil.copy('/home/claude/pkg/'+f,'/tmp/pkgtest/'+f)
+    if len(sys.argv)>1 and sys.argv[1]=='pkg':shutil.copy('/home/claude/pkg/'+f,'/home/claude/pkg/HavaSavasi/'+f)
 print('built')
