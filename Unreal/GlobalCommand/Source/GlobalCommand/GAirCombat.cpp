@@ -329,7 +329,7 @@ void AGAirCombat::BeginPlay()
     FireMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/GlobalCommand/Materials/M_GCFire.M_GCFire"),nullptr,LOAD_NoWarn|LOAD_Quiet);
     SandMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/GlobalCommand/Materials/M_GCSand.M_GCSand"),nullptr,LOAD_NoWarn|LOAD_Quiet);
     UE_LOG(LogTemp,Display,TEXT("GC: air fire material %s, sand material %s"),FireMat?TEXT("ok"):TEXT("MISSING"),SandMat?TEXT("ok"):TEXT("MISSING"));
-    if(!FParse::Param(FCommandLine::Get(),TEXT("GCFlat")))bMap=LoadCoast();
+    if(FParse::Param(FCommandLine::Get(),TEXT("GCCoast")))bMap=LoadCoast();   // heavy Fab map is opt-in; default is the light built-in desert
     BuildWorld();
     CreateHud();
     StartRun();
