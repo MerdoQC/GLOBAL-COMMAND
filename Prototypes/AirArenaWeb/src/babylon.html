@@ -226,7 +226,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
 #wst{position:fixed;top:46px;left:50%;transform:translateX(-50%);display:none;padding:6px 18px;font:600 15px 'Rajdhani',sans-serif;letter-spacing:.14em;background:rgba(40,8,6,.78);border:1px solid var(--rd);color:#ffd9d3;z-index:3;pointer-events:none;white-space:nowrap}
 #wst b{color:var(--am)}
 #wst.rs{background:rgba(60,40,0,.85);border-color:var(--am)}
-</style>
+#ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}#ov .mc{margin:0;text-align:left;font-family:'Rajdhani',sans-serif;color:var(--tx);background:var(--pan);border:1px solid var(--ln);padding:10px 12px;cursor:pointer;opacity:.78}#ov .mc b{display:block;font-size:20px;letter-spacing:.08em}#ov .mc span{font-size:13px;color:var(--mu)}#ov .mc:hover{opacity:1}#ov .mc.sel{opacity:1;border-color:var(--am);box-shadow:0 0 14px rgba(255,178,61,.3)}</style>
 </head>
 <body>
 <canvas id="g"></canvas>
@@ -250,6 +250,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Rajd
   <p id="od">Düşman dalgalarını düşür, sonra uçak gemisine dönüp in. Uçağını ve zorluğu seç. Savaş ortamı (düşman gücü, dalga sayısı, uçaksavar yoğunluğu) seçtiğin zorluğa göre ayarlanır.</p>
   <h3>UÇAK</h3>
   <div id="ps"><button class="pc" data-p="f35"><b>F-35</b><span>Çevik · tek motor</span><div class="st"></div></button><button class="pc" data-p="f15"><b>F-15 EAGLE</b><span>Dengeli · çift motor</span><div class="st"></div></button><button class="pc" data-p="f15ex"><b>F-15EX</b><span>En hızlı · çift motor</span><div class="st"></div></button><button class="pc" data-p="j15t"><b>J-15T</b><span>Çevik · gemi uçağı</span><div class="st"></div></button></div>
+  <h3>ARENA MODU</h3>
+  <div id="ms"></div>
   <h3>ZORLUK</h3>
   <div id="ds"><button class="dc" data-d="easy"><b>KOLAY</b><span>3 dalga · az ve yavaş düşman · geç ve ıskalayarak nişan alır · bol can ve füze</span><div class="thr"><em>TEHDİT</em><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></button><button class="dc" data-d="normal"><b>ORTA</b><span>4 dalga · dengeli düşman · arada saldırıyı bırakıp açılır</span><div class="thr"><em>TEHDİT</em><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div></button><button class="dc" data-d="hard"><b>ZOR</b><span>5 dalga · keskin takip · aralıksız saldırı · çok ve hızlı düşman</span><div class="thr"><em>TEHDİT</em><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></button></div>
   <button class="btn" id="go" disabled>YÜKLENİYOR...</button>
@@ -1142,6 +1144,17 @@ function getBullet(player){
   const m=BJ.MeshBuilder.CreateBox('bt',{width:0.5,height:0.5,depth:20},scene);m.material=tracerMat[player?'p':'e'];m.isPickable=false;m.setEnabled(false);
   const b={m,active:false};pool.push(b);return b;
 }
+const MODES={
+  classic:{name:'KLASİK',sub:'Tek başına · zorluğa göre dalgalar · uçak gemisine iniş',ally:0,en:null,ret:true},
+  v12:{name:'1 vs 2',sub:'Tek dalga · hızlı çatışma',ally:0,en:[2]},
+  v14:{name:'1 vs 4',sub:'3 dalga · her dalgada 4 düşman',ally:0,en:[4,4,4]},
+  v26:{name:'2 vs 6',sub:'Bir yapay zeka kanat uçağıyla · 2 dalga · her dalgada 6 düşman',ally:1,en:[6,6]},
+  v38:{name:'3 vs 8',sub:'İki kanat uçağı · 2 dalga · her dalgada 8 düşman',ally:2,en:[8,8]},
+  v410:{name:'4 vs 10',sub:'Üç kanat uçağı · tek büyük dalga · 10 düşman',ally:3,en:[10]}
+};
+S.mode='classic';S.tk={b:0,r:0};
+try{const sm=localStorage.getItem('amode');if(MODES[sm])S.mode=sm;}catch(e){}
+const MD=()=>S.war?MODES.classic:(MODES[S.mode]||MODES.classic);
 function spawnJet(player,x,y,z,yaw){
   const node=jetNode(player,S.jets.length%2,S.plane);
   const j={player,node,pos:new V(x,y,z),yaw,pit:0,bank:0,spd:player?220:DF().spd0+S.wave*DF().spdW,hp:player?100:DF().hp,cool:0,burst:0,alive:true,dying:false,dt:0,
@@ -1167,12 +1180,14 @@ function clearRun(){
 function startRun(){
   if(S.overTimer){clearTimeout(S.overTimer);S.overTimer=null;}
   clearRun();
-  S.wave=0;S.score=0;S.ammo=900;S.shake=0;S.over=false;S.win=false;S.gear=false;S.gearT=0;S.phase='fight';S.msg='';S.msgT=0;S.crashMsg='';S.thr=0.55;S.mleft=8;S.mcool=0;S.hit=0;S.wdelay=0;S.lock=-1;S.sx=S.sy=0;
+  S.tk={b:0,r:0};S.wave=0;S.score=0;S.ammo=900;S.shake=0;S.over=false;S.win=false;S.winMsg='';S.gear=false;S.gearT=0;S.phase='fight';S.msg='';S.msgT=0;S.crashMsg='';S.thr=0.55;S.mleft=8;S.mcool=0;S.hit=0;S.wdelay=0;S.lock=-1;S.sx=S.sy=0;
   spawnJet(true,-1000,900,0,-Math.PI/2);S.camYaw=-Math.PI/2;S.camPit=0;nextWave();
 }
 function nextWave(){
   const D=DF();S.wave++;const p=S.jets[0];p.hp=Math.min(100,p.hp+D.regen);S.mleft=Math.min(12,S.mleft+D.mis);S.ammo=900;
-  const n=D.en[Math.min(S.wave-1,D.en.length-1)];
+  const M=MD(),arr=M.en||D.en;
+  const n=arr[Math.min(S.wave-1,arr.length-1)];
+  if(S.wave===1)for(let i=0;i<M.ally;i++){const sg=i%2?1:-1,off=160+70*i;const j=spawnJet(false,p.pos.x+sg*off*Math.cos(p.yaw+1.57)-60*Math.sin(p.yaw),p.pos.y+20*i,p.pos.z+sg*off*Math.sin(p.yaw+1.57)+60*Math.cos(p.yaw),p.yaw);j.ally=true;j.spd=220;j.hp=100;j.dis=0;j.chT=99;try{const m=j.node.metadata.mats;m[0].albedoColor=new BJ.Color3(0.30,0.46,0.66);if(m[1])m[1].albedoColor=new BJ.Color3(0.12,0.30,0.55);}catch(e){}}
   for(let i=0;i<n;i++){
     const a=p.yaw+rnd(-0.7,0.7),d=rnd(1400,2300),x=p.pos.x+Math.sin(a)*d,z=p.pos.z-Math.cos(a)*d;
     spawnJet(false,x,Math.max(terrainH(x,z)+250,p.pos.y+rnd(-200,250)),z,a+Math.PI+rnd(-0.6,0.6));
@@ -1181,18 +1196,18 @@ function nextWave(){
 
 /* ---------- silahlar ---------- */
 function shoot(j,spread,player){
-  const f=fwd(j),side=new V(Math.cos(j.yaw),0,Math.sin(j.yaw));
-  const sides=player?[-1.7,1.7]:[(S.t*37|0)%2?1.4:-1.4];
+  const f=fwd(j),side=new V(Math.cos(j.yaw),0,Math.sin(j.yaw));const isP=player&&!j.ally;
+  const sides=isP?[-1.7,1.7]:[(S.t*37|0)%2?1.4:-1.4];
   for(const sd of sides){
     const b=getBullet(player);if(!b)continue;
     const o=j.pos.clone().addScaledVector(f,11).addScaledVector(side,sd);
-    const d=player?j.pos.clone().addScaledVector(f,650).sub(o).normalize():f.clone();
+    const d=isP?j.pos.clone().addScaledVector(f,650).sub(o).normalize():f.clone();
     d.x+=rnd(-spread,spread);d.y+=rnd(-spread,spread);d.z+=rnd(-spread,spread);d.normalize();
-    b.active=true;b.pos=o;b.vel=d.clone().multiplyScalar(950).addScaledVector(f,j.spd*0.5);b.life=1.5;b.player=player;b.m.setEnabled(true);
+    b.active=true;b.pos=o;b.vel=d.clone().multiplyScalar(950).addScaledVector(f,j.spd*0.5);b.life=1.5;b.player=player;b.ally=!!j.ally;b.m.setEnabled(true);
     S.bul.push(b);
-    if(player)muzzleFlash(o);
+    if(isP)muzzleFlash(o);
   }
-  if(player&&((S.t*20|0)%2===0))beep(480+Math.random()*80,0.05,'square',0.12);
+  if(isP&&((S.t*20|0)%2===0))beep(480+Math.random()*80,0.05,'square',0.12);
 }
 /* şerit (ribbon) duman izi: mesafeye göre örneklenir, eğri (Catmull-Rom) ile yumuşatılır; sürekli ve genişleyerek sönen */
 const trails=[];
@@ -1272,14 +1287,14 @@ function fireMissile(){
   beep(220,0.4,'sawtooth',0.2,true);
 }
 function setSmoke(j,size,rate,fire){if(j.trail)j.trail.stop();j.trail=attachSmoke(j.node,size,rate,fire);}
-function damage(j,a,kind){
+function damage(j,a,kind,by){
   if(!j.alive||j.dying)return;
   j.hp-=a;if(j.player)S.hit=0.4;
   if(j.hp<=0){
     j.hp=0;
-    if(kind==='m'&&!j.player){breakup(j);S.score+=100;if(S.war)S.war.kills++;return;}
+    if(kind==='m'&&!j.player){breakup(j);S.score+=100;if(S.war)S.war.kills++;S.tk.b++;return;}
     j.dying=true;j.dt=0;j.sl=3;boomAt(j.pos,false);setSmoke(j,6,50,true);
-    if(j.player)S.over=true;else{S.score+=100;if(S.war)S.war.kills++;}
+    if(j.player)S.over=true;else if(j.ally)S.tk.r++;else{if(!by)S.score+=100;if(S.war)S.war.kills++;S.tk.b++;}
   }else if(j.hp<40&&(j.sl||0)<2){j.sl=2;setSmoke(j,4,30,true);}
   else if(j.hp<70&&(j.sl||0)<1){j.sl=1;setSmoke(j,2.6,12,false);}
 }
@@ -1320,7 +1335,7 @@ function turnToward(dir,want,max){
 function findLock(p){
   let best=-1,bd=Math.cos(0.33);const f=fwd(p);
   for(let i=1;i<S.jets.length;i++){
-    const e=S.jets[i];if(!e.alive||e.dying)continue;
+    const e=S.jets[i];if(!e.alive||e.dying||e.ally)continue;
     const v=e.pos.clone().sub(p.pos),d=v.length();if(d>3500||d<1)continue;
     const dot=f.dot(v.multiplyScalar(1/d));if(dot>bd){bd=dot;best=i;}
   }
@@ -1414,10 +1429,13 @@ function stepLanded(j,dt){
   }
 }
 function stepEnemy(j,dt){
-  const p=S.jets[0],tgtOk=p.alive&&!p.dying&&!p.landed;
-  const D=DF();
+  let p=S.jets[0];const D=DF();
+  if(j.ally){let bd=1e18,bt=null;for(let i=1;i<S.jets.length;i++){const e=S.jets[i];if(e.ally||!e.alive||e.dying)continue;const dd=e.pos.distanceTo(j.pos);if(dd<bd){bd=dd;bt=e;}}p=bt;}
+  else{let bd=1e18,bt=null;for(let i=0;i<S.jets.length;i++){const e=S.jets[i];if(!(i===0||e.ally)||!e.alive||e.dying||e.landed)continue;const dd=e.pos.distanceTo(j.pos);if(dd<bd){bd=dd;bt=e;}}p=bt||S.jets[0];}
+  const tgtOk=!!p&&p.alive&&!p.dying&&!p.landed;
   if(D.dis&&tgtOk){j.chT-=dt;if(j.dis>0){j.dis-=dt;if(j.dis<=0){j.dis=0;j.chT=rnd(D.dis[0],D.dis[1]);j.dside=Math.random()<0.5?-1:1;}}else if(j.chT<=0){j.dis=D.disFor;}}
   let aim=tgtOk?p.pos.clone().addScaledVector(fwd(p),p.spd*D.lead):j.pos.clone().addScaledVector(fwd(j),800);
+  if(j.ally&&!tgtOk){const pl=S.jets[0];if(pl){aim=pl.pos.clone().addScaledVector(fwd(pl),450);aim.x+=Math.cos(pl.yaw)*(S.jets.indexOf(j)%2?260:-260);}}
   if(j.dis>0){const a=j.yaw+j.dside*1.2;aim=new V(j.pos.x+Math.sin(a)*800,j.pos.y+60,j.pos.z-Math.cos(a)*800);}
   if(Math.hypot(j.pos.x,j.pos.z)>ARENA*1.1)aim=new V(0,j.pos.y,0);
   const to=aim.clone().sub(j.pos),dist=to.length(),d=to.divideScalar(Math.max(dist,1));
@@ -1434,7 +1452,7 @@ function stepEnemy(j,dt){
   if(j.pos.y<terrainH(j.pos.x,j.pos.z)+4){crash(j);return;}
   j.cool-=dt;j.burst-=dt;if(j.burst<=-1.6)j.burst=D.burstOn;
   const al=tgtOk?fwd(j).dot(p.pos.clone().sub(j.pos).normalize()):0;
-  if(tgtOk&&j.dis<=0&&j.burst>0&&dist<D.rng&&al>D.al&&j.cool<=0){shoot(j,D.spread,false);j.cool=D.cool;}
+  if(tgtOk&&j.dis<=0&&j.burst>0&&dist<D.rng&&al>D.al&&j.cool<=0){shoot(j,D.spread*(j.ally?0.8:1),!!j.ally);j.cool=D.cool*(j.ally?1.2:1);}
 }
 function stepDying(j,dt){
   j.dt+=dt;
@@ -1466,17 +1484,18 @@ function update(dt){
   if(S.war)warStep(dt);
   if(!S.win){
     for(const j of S.jets){if(j.dead)continue;if(j.dying)stepDying(j,dt);else if(j.alive){if(j.player){if(j.landed)stepLanded(j,dt);else stepPlayer(j,dt);}else stepEnemy(j,dt);}}
-    if(!S.over&&S.phase==='fight'){let left=0;for(let i=1;i<S.jets.length;i++)if(S.jets[i].alive)left++;
-      if(!left){S.wdelay+=dt;if(S.wdelay>3){S.wdelay=0;if(S.wave>=DF().waves&&!S.war){S.phase='return';say('ZAFER! Tüm düşmanlar düştü.  GÖREV: Uçak gemisine dön ve in.',7);beep(660,0.25,'triangle',0.15);}else nextWave();}}}
+    if(!S.over&&S.phase==='fight'){let left=0;for(let i=1;i<S.jets.length;i++)if(S.jets[i].alive&&!S.jets[i].ally)left++;
+      if(!left){S.wdelay+=dt;if(S.wdelay>3){S.wdelay=0;if(S.wave>=(MD().en?MD().en.length:DF().waves)&&!S.war&&!MD().ret){S.win=true;S.winMsg='TAKIM ZAFERİ';say('ZAFER! Tüm düşmanlar düştü.',6);beep(660,0.25,'triangle',0.15);}else if(S.wave>=DF().waves&&!S.war){S.phase='return';say('ZAFER! Tüm düşmanlar düştü.  GÖREV: Uçak gemisine dön ve in.',7);beep(660,0.25,'triangle',0.15);}else nextWave();}}}
   }
   for(let i=S.bul.length-1;i>=0;i--){
     const b=S.bul[i],prev=b.pos.clone();b.pos.addScaledVector(b.vel,dt);b.life-=dt;
     const gh0=terrainH(b.pos.x,b.pos.z);let done=b.life<=0||b.pos.y<gh0;
     if(b.pos.y<gh0&&b.life>0&&b.pos.distanceTo(S.jets[0]?S.jets[0].pos:b.pos)<4000){if(gh0<1)spray(b.pos,5);else sparks(b.pos,4);}
     if(!done){
-      if(b.player){for(let k=1;k<S.jets.length;k++){const e=S.jets[k];if(!e.alive||e.dying)continue;
-        if(closest(e.pos,prev,b.pos)<14){damage(e,5,'g');sparks(b.pos,9);S.hm=0.3;beep(1100,0.03,'square',0.07);done=true;break;}}}
-      else if(p&&p.alive&&!p.dying&&!p.landed&&closest(p.pos,prev,b.pos)<11){damage(p,DF().dmg);done=true;}
+      if(b.player){for(let k=1;k<S.jets.length;k++){const e=S.jets[k];if(!e.alive||e.dying||e.ally)continue;
+        if(closest(e.pos,prev,b.pos)<14){damage(e,b.ally?DF().dmg*0.8:5,'g',b.ally);sparks(b.pos,9);S.hm=0.3;beep(1100,0.03,'square',0.07);done=true;break;}}}
+      else{if(p&&p.alive&&!p.dying&&!p.landed&&closest(p.pos,prev,b.pos)<11){damage(p,DF().dmg);done=true;}
+        if(!done)for(let k=1;k<S.jets.length;k++){const e=S.jets[k];if(!e.ally||!e.alive||e.dying)continue;if(closest(e.pos,prev,b.pos)<13){damage(e,DF().dmg,'g');done=true;break;}}}
     }
     if(done){b.active=false;b.m.setEnabled(false);S.bul.splice(i,1);}
     else{b.m.position=B3(b.pos);b.m.lookAt(B3(b.pos.clone().addScaledVector(b.vel,1)));}
@@ -1489,7 +1508,7 @@ function update(dt){
     }
     m.spd=Math.min(m.spd+90*dt,420);m.pos.addScaledVector(m.dir,m.spd*dt);m.life-=dt;if(m.rib)trailAdd(m.rib,m.pos.clone().addScaledVector(m.dir,-3.0),S.t);if(m.flr)trailAdd(m.flr,m.pos.clone().addScaledVector(m.dir,-2.7),S.t);if(m.glow){m.glow.position=B3(m.pos.clone().addScaledVector(m.dir,-3.4));const fk=0.85+0.3*Math.random();m.glow.scaling.setAll(9*fk);}
     let hit=false;
-    for(let k=1;k<S.jets.length&&!hit;k++){const e=S.jets[k];if(!e.alive||e.dying)continue;
+    for(let k=1;k<S.jets.length&&!hit;k++){const e=S.jets[k];if(!e.alive||e.dying||e.ally)continue;
       if(closest(e.pos,prev,m.pos)<26){damage(e,100,'m');if(e.alive)boomAt(m.pos,false);S.hm=0.4;hit=true;}}
     if(!hit&&m.pos.y<terrainH(m.pos.x,m.pos.z)){boomAt(m.pos,false);hit=true;}
     if(!hit&&m.life<=0){boomAt(m.pos,false);hit=true;}
@@ -1580,7 +1599,7 @@ function drawCockpit(w,h,sc,p){
   /* MFD ekranları */
   const mfd=(x,y,ww,hh,kind)=>{hx.fillStyle='#02120a';hx.fillRect(x,y,ww,hh);hx.strokeStyle='#333c44';hx.lineWidth=3;hx.strokeRect(x,y,ww,hh);hx.strokeStyle='rgba(90,255,120,.85)';hx.lineWidth=1.4;
     if(kind==='radar'){hx.beginPath();hx.arc(x+ww/2,y+hh*0.92,hh*0.8,Math.PI*1.2,Math.PI*1.8);hx.stroke();hx.beginPath();hx.arc(x+ww/2,y+hh*0.92,hh*0.5,Math.PI*1.2,Math.PI*1.8);hx.stroke();
-      for(let i=1;i<S.jets.length;i++){const e=S.jets[i];if(!e.alive)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,c=Math.cos(p.yaw),sn=Math.sin(p.yaw);const a=dx*c+dz*sn,b=dx*sn-dz*c;const k=Math.min(1,3500/Math.max(Math.hypot(a,b),1));hx.fillStyle='#f55';hx.fillRect(x+ww/2+a*k/3500*hh*0.9-2,y+hh*0.9-b*k/3500*hh*0.9-2,5,5);}}
+      for(let i=1;i<S.jets.length;i++){const e=S.jets[i];if(!e.alive)continue;const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,c=Math.cos(p.yaw),sn=Math.sin(p.yaw);const a=dx*c+dz*sn,b=dx*sn-dz*c;const k=Math.min(1,3500/Math.max(Math.hypot(a,b),1));hx.fillStyle=e.ally?'#5ef':'#f55';hx.fillRect(x+ww/2+a*k/3500*hh*0.9-2,y+hh*0.9-b*k/3500*hh*0.9-2,5,5);}}
     else{const cy=y+hh/2,ccx=x+ww/2;hx.save();hx.beginPath();hx.rect(x,y,ww,hh);hx.clip();hx.translate(ccx,cy);hx.rotate(-p.bank);hx.fillStyle='rgba(30,120,60,.45)';hx.fillRect(-ww,0+p.pit*hh*0.6,ww*2,hh);hx.strokeStyle='rgba(90,255,120,.9)';hx.beginPath();hx.moveTo(-ww,p.pit*hh*0.6);hx.lineTo(ww,p.pit*hh*0.6);hx.stroke();hx.restore();hx.beginPath();hx.moveTo(ccx-ww*0.25,cy);hx.lineTo(ccx-ww*0.08,cy);hx.moveTo(ccx+ww*0.08,cy);hx.lineTo(ccx+ww*0.25,cy);hx.stroke();}};
   mfd(w*0.16,py+h*0.04,w*0.17,h*0.2,'radar');mfd(w*0.41,py+h*0.03,w*0.18,h*0.22,'adi');mfd(w*0.67,py+h*0.04,w*0.17,h*0.2,'radar');
   hx.fillStyle='#1a1e22';for(let i=0;i<14;i++)hx.fillRect(w*0.2+i*w*0.042,py+h*0.255,w*0.03,h*0.02);
@@ -1604,7 +1623,9 @@ function drawHud(){
   }
   let left=0;
   for(let i=1;i<S.jets.length;i++){
-    const e=S.jets[i];if(!e.alive||e.dying)continue;left++;
+    const e=S.jets[i];if(!e.alive||e.dying)continue;
+    if(e.ally){const qa=proj(e.pos);if(!qa.behind&&qa.x>0&&qa.x<w&&qa.y>0&&qa.y<h){hx.strokeStyle='#5ef';hx.fillStyle='#5ef';hx.strokeRect(qa.x-8*sc,qa.y-8*sc,16*sc,16*sc);hx.textAlign='center';hx.fillText('DOST',qa.x,qa.y+8*sc+fs+2);}continue;}
+    left++;
     const q=proj(e.pos),d=Math.round(e.pos.distanceTo(p.pos)),lk=i===S.lock;
     hx.strokeStyle=lk?RD:YL;hx.fillStyle=lk?RD:YL;
     const mx=w*0.06,my=h*0.08;let x=q.x,y=q.y;const off=q.behind||x<mx||x>w-mx||y<my||y>h-my;
@@ -1621,7 +1642,7 @@ function drawHud(){
   hx.fillText('İRTİFA',w-16*sc,h/2-fs);hx.fillText(Math.round(p.pos.y)+' m',w-16*sc,h/2+4);hx.fillText('YERDEN '+agl+' m',w-16*sc,h/2+fs+8);
   hx.textAlign='left';hx.fillText('CAN',16*sc,fs+10);hx.fillText('MOD: '+DF().name,16*sc,fs*2.3+12);{const fe=ENTM[S.country];if(fe){if(!S.fimg||S.fimgC!==S.country){S.fimg=new Image();S.fimg.src=GF[S.country]?GF[S.country].t:'';S.fimgC=S.country;}if(S.fimg.complete&&S.fimg.naturalWidth){const fw=Math.round(fs*2.1),fh=Math.round(fw*0.75);hx.drawImage(S.fimg,16*sc,fs*3.1+10,fw,fh);hx.strokeStyle='rgba(255,255,255,.55)';hx.lineWidth=1;hx.strokeRect(16*sc,fs*3.1+10,fw,fh);hx.fillText(fe.code+' · '+TRU(fe.name.length>16?fe.code:fe.name),16*sc+fw+8,fs*3.1+10+fh*0.78);}}}
   hx.strokeStyle=p.hp<35?RD:G;hx.strokeRect(16*sc+fs*2.6,10,100*sc,fs);hx.fillStyle=p.hp<35?RD:G;hx.fillRect(16*sc+fs*2.6,10,100*sc*Math.max(0,p.hp)/100,fs);
-  hx.fillStyle=G;hx.textAlign='right';hx.fillText('SİLAH '+(S.weapon==='gun'?'TOP':'FÜZE')+'   MERMİ '+S.ammo+'   FÜZE '+S.mleft+'   DÜŞMAN '+left+'   DALGA '+Math.min(S.wave,DF().waves)+'/'+DF().waves+'   SKOR '+S.score,w-16*sc,fs+10);
+  hx.fillStyle=G;hx.textAlign='right';hx.fillText('SİLAH '+(S.weapon==='gun'?'TOP':'FÜZE')+'   MERMİ '+S.ammo+'   FÜZE '+S.mleft+'   DÜŞMAN '+left+'   DALGA '+Math.min(S.wave,MD().en?MD().en.length:DF().waves)+'/'+(MD().en?MD().en.length:DF().waves)+'   '+(MD().ally?'TAKIM '+S.tk.b+':'+S.tk.r+'   ':'')+'SKOR '+S.score,w-16*sc,fs+10);
   const rr=44*sc,rx=16*sc+rr,ry=h-16*sc-rr;
   hx.strokeStyle=G;hx.beginPath();hx.arc(rx,ry,rr,0,6.283);hx.moveTo(rx-rr,ry);hx.lineTo(rx+rr,ry);hx.moveTo(rx,ry-rr);hx.lineTo(rx,ry+rr);hx.stroke();
   hx.fillStyle=G;hx.beginPath();hx.moveTo(rx,ry-6);hx.lineTo(rx-4,ry+4);hx.lineTo(rx+4,ry+4);hx.fill();
@@ -1629,7 +1650,7 @@ function drawHud(){
     const e=S.jets[i];if(!e.alive)continue;
     const dx=e.pos.x-p.pos.x,dz=e.pos.z-p.pos.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
     let a=dx*c+dz*s,b=dx*s-dz*c;const dd=Math.hypot(a,b),k=Math.min(1,3500/Math.max(dd,1));
-    a*=k/3500*rr;b*=k/3500*rr;hx.fillStyle=e.dying?'#888':RD;hx.fillRect(rx+a-2.5,ry-b-2.5,5,5);
+    a*=k/3500*rr;b*=k/3500*rr;hx.fillStyle=e.dying?'#888':e.ally?'#5ef':RD;hx.fillRect(rx+a-2.5,ry-b-2.5,5,5);
   }
   /* gemi görevi ve iniş göstergeleri */
   const cc=CAR?cPose():{cx:0,cz:0},cpos=new V(cc.cx,DECK_Y+10,cc.cz),cd=CAR?Math.round(p.pos.distanceTo(cpos)):99999;
@@ -1826,14 +1847,17 @@ document.getElementById('ovw').addEventListener('click',()=>{ov.style.display='n
 /*CC_END*/
 function begin(){S.war=null;if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}ov.style.display='none';cc.style.display='none';S.started=true;S.paused=false;S.menuResume=false;startRun();}
 go.addEventListener('click',()=>{
-  if(S.menuResume){S.menuResume=false;S.paused=false;if(S.diff!==S.pauseDiff||S.country!==S.pauseCountry){begin();}else{ov.style.display='none';}}
+  if(S.menuResume){S.menuResume=false;S.paused=false;if(S.diff!==S.pauseDiff||S.country!==S.pauseCountry||S.mode!==S.pauseMode){begin();}else{ov.style.display='none';}}
   else begin();
 });
 const bmn=document.getElementById('bmn');
-function openMenu(){if(!S.started||(S.over&&!S.war)||S.win||ov.style.display!=='none'||cc.style.display!=='none'||wc.style.display==='flex')return;if(S.war){S.paused=true;S.menuResume=true;GCworld.open(S.country);return;}S.paused=true;S.menuResume=true;S.pauseDiff=S.diff;S.pauseCountry=S.country;showOv('MENÜ','Oyun duraklatıldı. Zorluğu değiştirirsen oyun baştan başlar.','DEVAM ET');}
+function openMenu(){if(!S.started||(S.over&&!S.war)||S.win||ov.style.display!=='none'||cc.style.display!=='none'||wc.style.display==='flex')return;if(S.war){S.paused=true;S.menuResume=true;GCworld.open(S.country);return;}S.paused=true;S.menuResume=true;S.pauseDiff=S.diff;S.pauseMode=S.mode;S.pauseCountry=S.country;showOv('MENÜ','Oyun duraklatıldı. Zorluğu değiştirirsen oyun baştan başlar.','DEVAM ET');}
 bmn.addEventListener('click',e=>{e.stopPropagation();openMenu();});
+const msEl=document.getElementById('ms');
+for(const k in MODES){const b=document.createElement('button');b.className='mc';b.dataset.m=k;b.innerHTML='<b>'+MODES[k].name+'</b><span>'+MODES[k].sub+'</span>';b.onclick=()=>{S.mode=k;refreshMC();try{localStorage.setItem('amode',k);}catch(e){}if(S.menuResume)refreshDC();};msEl.appendChild(b);}
+function refreshMC(){msEl.querySelectorAll('.mc').forEach(b=>b.classList.toggle('sel',b.dataset.m===S.mode));}refreshMC();
 const dcs=[...document.querySelectorAll('.dc')];
-function refreshDC(){dcs.forEach(b=>b.classList.toggle('sel',b.dataset.d===S.diff));if(S.menuResume)go.textContent=(S.diff!==S.pauseDiff||S.country!==S.pauseCountry)?'YENİ OYUN ('+DF().name+')':'DEVAM ET';}
+function refreshDC(){dcs.forEach(b=>b.classList.toggle('sel',b.dataset.d===S.diff));if(S.menuResume)go.textContent=(S.diff!==S.pauseDiff||S.country!==S.pauseCountry||S.mode!==S.pauseMode)?'YENİ OYUN ('+DF().name+')':'DEVAM ET';}
 try{const sd=localStorage.getItem('diff');if(DIFFS[sd])S.diff=sd;}catch(e){}
 dcs.forEach(b=>b.addEventListener('click',()=>{S.diff=b.dataset.d;refreshDC();try{localStorage.setItem('diff',S.diff);}catch(e){}}));
 refreshDC();
@@ -1882,6 +1906,7 @@ bm.addEventListener('touchstart',e=>{S.missile=1;e.stopPropagation();},{passive:
 let slow=0,scl=1;
 (function(){document.fonts&&document.fonts.load&&['700 20px Rajdhani','600 20px Rajdhani','400 20px "Share Tech Mono"','900 20px Orbitron'].forEach(f=>document.fonts.load(f).catch(()=>{}));
   const q=new URLSearchParams(location.search);const c=(q.get('country')||'').toUpperCase();if(ENTM[c]){S.country=c;}
+  if(MODES[q.get('mode')]){S.mode=q.get('mode');refreshMC();}
   const d=q.get('diff');if(DIFFS[d]){S.diff=d;refreshDC();}
   S.urlPlane=q.get('plane');S.autostart=q.get('autostart')==='1';
   ccTabs();ccList();ccSelect(S.country,false);
@@ -1894,7 +1919,7 @@ engine.runRenderLoop(()=>{
     bmn.style.display=(ov.style.display==='none'&&cc.style.display==='none'&&wc.style.display!=='flex')?'block':'none';warHud();
     if(!S.paused)update(dt);
     if(S.over&&!S.war&&!S.overTimer&&!S.paused)S.overTimer=setTimeout(()=>{S.overTimer=null;if(S.over)showOv(S.crashMsg?'İNİŞ BAŞARISIZ':'DÜŞÜRÜLDÜN',(S.crashMsg?S.crashMsg+' ':'')+'Skorun: '+S.score+'. '+(ENTM[S.country]?ENTM[S.country].name+' · ':'')+'Mod: '+DF().name+'. İstersen zorluğu değiştirip düğmeye bas (R: aynı modla hemen başla).','YENİDEN');},1400);
-    if(S.win&&ov.style.display==='none')showOv('GÖREV TAMAM!','Tüm dalgaları temizledin ve uçak gemisine sağ salim indin. Mod: '+DF().name+'. Skorun: '+S.score+'. Mod değiştirip tekrar oynayabilirsin.','TEKRAR OYNA');
+    if(S.win&&ov.style.display==='none'){if(S.winMsg)showOv(S.winMsg,'Mod: '+MD().name+' · zorluk: '+DF().name+'. Takım: '+S.tk.b+' düşürme / '+S.tk.r+' kayıp. Skorun: '+S.score+'.','TEKRAR OYNA');else showOv('GÖREV TAMAM!','Tüm dalgaları temizledin ve uçak gemisine sağ salim indin. Mod: '+DF().name+'. Skorun: '+S.score+'. Mod değiştirip tekrar oynayabilirsin.','TEKRAR OYNA');}
   }else{
     const a=performance.now()/7000;camera.rotationQuaternion=null;camera.position.set(Math.sin(a)*1500,950,Math.cos(a)*1500);camera.setTarget(new BJ.Vector3(0,350,0));
     for(const c of clouds)c.position.x+=dt*18;
@@ -1905,7 +1930,7 @@ engine.runRenderLoop(()=>{
   const fps=engine.getFps();if(fps<26)slow+=dt;else slow=Math.max(0,slow-dt);
   if(slow>2.5&&scl<2){scl+=0.25;engine.setHardwareScalingLevel(scl);slow=0;}
 });
-window.__game={warRespawn,warStep,GCgame:()=>window.GCgame,sunDir,ccSelect,ccConfirm,showCC,openSetup,ENTM,ccFiltered,DIFFS,DF,openMenu,go,ships,BASE,WAR,flak,findSea,hRaw,get CAR(){return CAR;},MODELS,trk,fromTrack,toDeck,fromDeck,carrierCheck,S,update,startRun,begin,spawnJet,terrainH,scene,engine,camera,fwd,V,damage,breakup,boomAt,crash,PLANES,F15};
+window.__game={MODES,MD,warRespawn,warStep,GCgame:()=>window.GCgame,sunDir,ccSelect,ccConfirm,showCC,openSetup,ENTM,ccFiltered,DIFFS,DF,openMenu,go,ships,BASE,WAR,flak,findSea,hRaw,get CAR(){return CAR;},MODELS,trk,fromTrack,toDeck,fromDeck,carrierCheck,S,update,startRun,begin,spawnJet,terrainH,scene,engine,camera,fwd,V,damage,breakup,boomAt,crash,PLANES,F15};
 })();
 </script>
 </body>

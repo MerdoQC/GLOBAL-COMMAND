@@ -54,3 +54,7 @@ KULLANILAN 3B MODELLER VE LISANSLARI (CC-BY 4.0 - isim belirtmek zorunlu)
 - +1 GÜN / +1 HAFTA / OTOMATİK: dünya yapay zekası ilerler (kayıt tarayıcıda otomatik).
 Veriler YAKLAŞIK/MODEL tahminidir (GSYH ve nüfus Dünya Bankası verisi; diğerleri tahmin). Gizli bilgi kullanılmaz.
 Haftalık haber güncellemesi: world_patch.js dosyası (GC_PATCH) oyun açılırken uygulanır.
+
+=== ARENA TAKIM MODLARI ===
+Arena kurulum ekranında "ARENA MODU": Klasik (tek başına, gemiye iniş), 1 vs 2, 1 vs 4 (3 dalga), 2 vs 6, 3 vs 8, 4 vs 10.
+Kanat uçakları (mavi, "DOST") yapay zekayla senin yanında savaşır. Takım skoru sağ üstte (TAKIM düşürme:kayıp). Tüm düşmanlar düşünce takım zaferi.
