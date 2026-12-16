@@ -1,5 +1,12 @@
 #include "GAirCombat.h"
 #include "GDisplayHangar.h"
+#include "GReadyScene.h"
+#include "Engine/LevelStreamingDynamic.h"
+#include "Engine/Level.h"
+#include "EngineUtils.h"
+#include "Misc/PackageName.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -19,7 +26,6 @@
 
 namespace
 {
-    constexpr float Arena=550000.f;        // playable radius (cm)
     constexpr int32 PlayerModel=6;         // F-16
     constexpr float JetHalf=800.f;         // model half length (cm)
     constexpr float BulletSpeed=95000.f;
@@ -138,7 +144,7 @@ void AGAirCombat::Crash(FJet& J)
 {
     if(J.bWreck)return;
     J.bAlive=false; J.bDying=false; J.bWreck=true;
-    J.Pos.Z=60.f; J.Pitch=0.f;
+    J.Pos.Z=GroundZ(J.Pos.X,J.Pos.Y)+60.f; J.Pitch=0.f;
     Boom(J.Pos,true);
     MakeWreck(J);
     if(J.bPlayer)bGameOver=true;
@@ -205,8 +211,61 @@ void AGAirCombat::UpdateJetVisual(FJet& J)
     }
 }
 
+float AGAirCombat::GroundZ(float X,float Y) const
+{
+    if(!bMap||!GetWorld())return 0.f;
+    const FVector O=GetActorLocation();
+    FHitResult Hit;
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(GCAirGround),false);
+    if(GetWorld()->LineTraceSingleByChannel(Hit,O+FVector(X,Y,400000),O+FVector(X,Y,-400000),ECC_Visibility,Q))return float(Hit.ImpactPoint.Z-O.Z);
+    return -100000.f;
+}
+
+bool AGAirCombat::LoadCoast()
+{
+    const FString Path=TEXT("/Game/FC_Coastal_Landscape/Maps/Map_CoastalLandscape");
+    UWorld* World=GetWorld();
+    if(!World||!FPackageName::DoesPackageExist(Path)){UE_LOG(LogTemp,Warning,TEXT("GC: air coast map package not found"));return false;}
+    bool bLoaded=false;
+    ULevelStreamingDynamic* Stream=ULevelStreamingDynamic::LoadLevelInstance(World,Path,FVector(0,0,300000),FRotator::ZeroRotator,bLoaded);
+    if(!bLoaded||!Stream){UE_LOG(LogTemp,Warning,TEXT("GC: air coast map could not be streamed in"));return false;}
+    World->FlushLevelStreaming(EFlushLevelStreamingType::Full);
+    ULevel* Level=Stream->GetLoadedLevel();
+    if(!Level||!Stream->IsLevelVisible()){UE_LOG(LogTemp,Warning,TEXT("GC: air coast level not visible after flush"));return false;}
+    FVector Center=FVector::ZeroVector;
+    if(!GCReadyScene::Find(World,0,Center).IsEmpty())
+    {
+        UE_LOG(LogTemp,Display,TEXT("GC: air coast: authored marker at %s"),*Center.ToString());
+    }
+    else
+    {
+        // no marker: centre on the biggest flat mesh (the sea surface) of the streamed level
+        double Best=0.0; FVector Mid=FVector::ZeroVector;
+        for(AActor* A:Level->Actors)
+        {
+            if(!A)continue;
+            TInlineComponentArray<UStaticMeshComponent*> Meshes; A->GetComponents(Meshes);
+            for(auto* C:Meshes)
+            {
+                if(!C||!C->GetStaticMesh())continue;
+                const FVector E=C->Bounds.BoxExtent;
+                if(E.Z>FMath::Min(E.X,E.Y)*0.05)continue;
+                if(E.X*E.Y>Best){Best=E.X*E.Y;Mid=C->Bounds.Origin;}
+            }
+        }
+        if(Best<=0.0){UE_LOG(LogTemp,Warning,TEXT("GC: air coast: no surface found"));return false;}
+        Center=Mid+FVector(0,0,6000);
+        UE_LOG(LogTemp,Display,TEXT("GC: air coast: centred on surface at %s"),*Center.ToString());
+    }
+    SetActorLocation(Center);
+    ArenaR=170000.f;
+    UE_LOG(LogTemp,Display,TEXT("GC: air coast map loaded, arena at %s"),*Center.ToString());
+    return true;
+}
+
 void AGAirCombat::BuildWorld()
 {
+    if(bMap)return;   // the streamed map is the world
     const TCHAR* CubePath=TEXT("/Engine/BasicShapes/Cube.Cube");
     auto MakeIsm=[this](UStaticMesh* Mesh,UMaterialInterface* Mat)->UInstancedStaticMeshComponent*
     {
@@ -270,6 +329,7 @@ void AGAirCombat::BeginPlay()
     FireMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/GlobalCommand/Materials/M_GCFire.M_GCFire"),nullptr,LOAD_NoWarn|LOAD_Quiet);
     SandMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/GlobalCommand/Materials/M_GCSand.M_GCSand"),nullptr,LOAD_NoWarn|LOAD_Quiet);
     UE_LOG(LogTemp,Display,TEXT("GC: air fire material %s, sand material %s"),FireMat?TEXT("ok"):TEXT("MISSING"),SandMat?TEXT("ok"):TEXT("MISSING"));
+    if(!FParse::Param(FCommandLine::Get(),TEXT("GCFlat")))bMap=LoadCoast();
     BuildWorld();
     CreateHud();
     StartRun();
@@ -379,7 +439,8 @@ void AGAirCombat::StepBullets(float Dt)
         const FVector Prev=B.Pos;
         B.Pos+=B.Vel*Dt; B.Life-=Dt;
         bool bDone=B.Life<=0.f;
-        if(B.Pos.Z<0.f){SpawnFx(TEXT("/Engine/BasicShapes/Sphere.Sphere"),FVector(B.Pos.X,B.Pos.Y,20),FLinearColor(0.5f,0.4f,0.28f),1.f,4.f,0.6f,200.f,0.5f);bDone=true;}
+        const float BGround=(bMap&&B.Pos.Z>40000.f)?-1e9f:GroundZ(B.Pos.X,B.Pos.Y);
+        if(B.Pos.Z<BGround){SpawnFx(TEXT("/Engine/BasicShapes/Sphere.Sphere"),FVector(B.Pos.X,B.Pos.Y,BGround+20),FLinearColor(0.5f,0.4f,0.28f),1.f,4.f,0.6f,200.f,0.5f);bDone=true;}
         if(!bDone)
         {
             if(B.bPlayer)
@@ -428,7 +489,7 @@ void AGAirCombat::StepMissiles(float Dt)
             FJet& E=Jets[K]; if(!E.bAlive||E.bDying)continue;
             if(SegDist(E.Pos,Prev,M.Pos)<1000.f){Boom(M.Pos,false);Damage(E,60.f);bHit=true;}
         }
-        if(!bHit&&M.Pos.Z<0.f){Boom(FVector(M.Pos.X,M.Pos.Y,20.f),false);bHit=true;}
+        if(!bHit&&M.Pos.Z<GroundZ(M.Pos.X,M.Pos.Y)){Boom(M.Pos,false);bHit=true;}
         if(!bHit&&M.Life<=0.f){Boom(M.Pos,false);bHit=true;}
         if(bHit){if(M.Vis.IsValid())M.Vis->DestroyComponent();Missiles.RemoveAtSwap(I);}
         else if(M.Vis.IsValid()){M.Vis->SetRelativeLocation(M.Pos);M.Vis->SetRelativeRotation(FRotationMatrix::MakeFromZ(M.Dir).Rotator());}
@@ -464,17 +525,18 @@ void AGAirCombat::StepPlayer(float Dt)
 
     // leave the area: the autopilot turns the jet back
     const float Dist2D=FVector2D(J.Pos.X,J.Pos.Y).Size();
-    bOutside=Dist2D>Arena;
+    bOutside=Dist2D>ArenaR;
     if(bOutside)
     {
         const float Want=FMath::RadiansToDegrees(FMath::Atan2(-J.Pos.Y,-J.Pos.X));
         J.Yaw=Wrap(J.Yaw+FMath::Clamp(FMath::FindDeltaAngleDegrees(J.Yaw,Want),-50.f*Dt,50.f*Dt));
     }
     // ground assist: below 600 m with the nose down the jet is pulled up
-    if(J.Pos.Z<60000.f&&J.Pitch<0.f)J.Pitch+=FMath::GetMappedRangeValueClamped(FVector2D(60000.f,8000.f),FVector2D(0.f,90.f),J.Pos.Z)*Dt;
+    const float AboveGround=J.Pos.Z-GroundZ(J.Pos.X,J.Pos.Y);
+    if(AboveGround<60000.f&&J.Pitch<0.f)J.Pitch+=FMath::GetMappedRangeValueClamped(FVector2D(60000.f,8000.f),FVector2D(0.f,90.f),AboveGround)*Dt;
     J.Pos+=J.Forward()*J.Speed*Dt;
     if(J.Pos.Z>500000.f)J.Pos.Z=500000.f;
-    if(J.Pos.Z<150.f){Crash(J);return;}
+    if(J.Pos.Z<GroundZ(J.Pos.X,J.Pos.Y)+150.f){Crash(J);return;}
 
     J.GunCool-=Dt; MissileCool-=Dt;
     Lock=FindLock();
@@ -490,10 +552,11 @@ void AGAirCombat::StepEnemy(FJet& J,float Dt)
     const FJet& P=Jets[0];
     const bool bTarget=P.bAlive&&!P.bDying;
     FVector Aim=bTarget?P.Pos+P.Forward()*P.Speed*0.6f:J.Pos+J.Forward()*50000.f;
-    if(FVector2D(J.Pos.X,J.Pos.Y).Size()>Arena*1.1f)Aim=FVector(0,0,J.Pos.Z);
+    if(FVector2D(J.Pos.X,J.Pos.Y).Size()>ArenaR*1.1f)Aim=FVector(0,0,J.Pos.Z);
     const FVector To=Aim-J.Pos; const float Dist=To.Size();
     FVector D=To/FMath::Max(Dist,1.f);
-    if(J.Pos.Z<30000.f&&D.Z<0.2f)D.Z=0.2f+(30000.f-J.Pos.Z)/60000.f;
+    const float EnemyAbove=J.Pos.Z-GroundZ(J.Pos.X,J.Pos.Y);
+    if(EnemyAbove<30000.f&&D.Z<0.2f)D.Z=0.2f+(30000.f-EnemyAbove)/60000.f;
     if(J.Pos.Z>420000.f&&D.Z>-0.2f)D.Z=-0.2f;
     D=D.GetSafeNormal();
     const float DesYaw=FMath::RadiansToDegrees(FMath::Atan2(D.Y,D.X));
@@ -504,7 +567,7 @@ void AGAirCombat::StepEnemy(FJet& J,float Dt)
     const float DesPitch=FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(D.Z,-1.f,1.f))),-45.f,50.f);
     J.Pitch+=FMath::Clamp(DesPitch-J.Pitch,-40.f*Dt,40.f*Dt);
     J.Pos+=J.Forward()*J.Speed*Dt;
-    if(J.Pos.Z<150.f){Crash(J);return;}
+    if(J.Pos.Z<GroundZ(J.Pos.X,J.Pos.Y)+150.f){Crash(J);return;}
 
     J.GunCool-=Dt; J.BurstT-=Dt;
     if(J.BurstT<=-1.6f)J.BurstT=0.9f;
@@ -531,7 +594,7 @@ void AGAirCombat::StepDying(FJet& J,float Dt)
         Smoke(J.Pos-J.Forward()*500.f,3.5f);
         SpawnFx(TEXT("/Engine/BasicShapes/Sphere.Sphere"),J.Pos-J.Forward()*300.f,FLinearColor(1.f,0.4f,0.05f),2.f,0.5f,0.3f,0.f,18.f);
     }
-    if(J.Pos.Z<150.f)Crash(J);
+    if(J.Pos.Z<GroundZ(J.Pos.X,J.Pos.Y)+150.f)Crash(J);
 }
 
 void AGAirCombat::UpdateCamera(float Dt)
@@ -700,7 +763,7 @@ void AGAirCombat::Tick(float DeltaSeconds)
         AltText=FString::Printf(TEXT("IRTIFA\n%d m"),int32(P.Pos.Z/100.f));
         if(bGameOver||bVictory)WarnText=TEXT("");
         else if(bOutside)WarnText=TEXT("ALANA DON");
-        else if(P.Pos.Z<30000.f&&P.Pitch<-5.f)WarnText=TEXT("YUKSEL!");
+        else if(P.Pos.Z-GroundZ(P.Pos.X,P.Pos.Y)<30000.f&&P.Pitch<-5.f)WarnText=TEXT("YUKSEL!");
         else if(HitFlash>0.f)WarnText=TEXT("HASAR!");
         else WarnText=TEXT("");
     }

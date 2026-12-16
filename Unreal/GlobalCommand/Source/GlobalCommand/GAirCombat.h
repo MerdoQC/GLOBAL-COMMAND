@@ -40,6 +40,8 @@ private:
     struct FFx { TWeakObjectPtr<UStaticMeshComponent> C; TWeakObjectPtr<UMaterialInstanceDynamic> M; FVector P; float Age,Life,S0,S1,Rise; FVector Vel; bool bGravity; };
 
     void BuildWorld();
+    bool LoadCoast();
+    float GroundZ(float X,float Y) const;
     void StartRun();
     void ClearRun();
     void SpawnWave();
@@ -84,6 +86,8 @@ private:
 
     FRotator CamRot=FRotator::ZeroRotator;
     float HitFlash=0.f;
+    float ArenaR=550000.f;
+    bool bMap=false;
     float StickX=0.f, StickY=0.f, Throttle=0.5f, MissileCool=0.f, SwitchCool=0.f;
     int32 MissilesLeft=8, Lock=-1, Wave=0, Score=0;
     float WaveDelay=0.f;
