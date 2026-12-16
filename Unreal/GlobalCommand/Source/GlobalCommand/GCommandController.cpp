@@ -1,4 +1,9 @@
 #include "GCommandController.h"
+#include "Misc/CommandLine.h"
+#include "GBattle.h"
+#include "GCombat.h"
+#include "GAirCombat.h"
+#include "Misc/Parse.h"
 #include "GArenaLandscape.h"
 #include "GReadyScene.h"
 #include "Engine/LevelStreamingDynamic.h"
@@ -274,6 +279,135 @@ void AGCommandController::BeginPlay()
         Shortcut->Open=[this](){return OpenSandboxConsole();};
         SandboxInput=Shortcut;
         FSlateApplication::Get().RegisterInputPreProcessor(SandboxInput);
+    }
+    // Unattended diagnostics (Tools/Run-Diagnostics.ps1):
+    //   -GCAutoArena=Air|Ground|Sea   enters that arena a few seconds after start-up
+    //   -GCAutoVehicle=<catalog id>   picks the vehicle (17 = Type23, 18 = Nimitz, 14 = T72 ...)
+    //   -GCAutoTests                  toggles render features one by one and logs the fps of each
+    // Does nothing unless -GCAutoArena is on the command line.
+    // -GCAutoCombat opens the tank combat arena (first / third person) straight away.
+    if(FParse::Param(FCommandLine::Get(),TEXT("GCAutoCombat"))&&GetWorld())
+    {
+        FTimerHandle CombatHandle;
+        GetWorld()->GetTimerManager().SetTimer(CombatHandle,FTimerDelegate::CreateWeakLambda(this,[this]()
+        {
+            if(GEngine&&GEngine->GameViewport&&CommandWidget.IsValid())GEngine->GameViewport->RemoveViewportWidgetContent(CommandWidget.ToSharedRef());
+            if(auto* Arena=GetWorld()->SpawnActor<AGCombatArena>(FVector::ZeroVector,FRotator::ZeroRotator))SetViewTargetWithBlend(Arena,0.f);
+            SetInputMode(FInputModeGameOnly());
+            bShowMouseCursor=false;
+            UE_LOG(LogTemp,Display,TEXT("GC: combat arena opened"));
+        }),3.f,false);
+        for(float At:{10.f,40.f})
+        {
+            FTimerHandle ShotHandle;
+            GetWorld()->GetTimerManager().SetTimer(ShotHandle,FTimerDelegate::CreateWeakLambda(this,[this]()
+            {
+                ConsoleCommand(TEXT("HighResShot 1280x720"),false);
+            }),At,false);
+        }
+    }
+    // -GCAutoAir opens the air combat arena (cockpit / chase camera) straight away.
+    if(FParse::Param(FCommandLine::Get(),TEXT("GCAutoAir"))&&GetWorld())
+    {
+        FTimerHandle AirHandle;
+        GetWorld()->GetTimerManager().SetTimer(AirHandle,FTimerDelegate::CreateWeakLambda(this,[this]()
+        {
+            if(GEngine&&GEngine->GameViewport&&CommandWidget.IsValid())GEngine->GameViewport->RemoveViewportWidgetContent(CommandWidget.ToSharedRef());
+            if(auto* Arena=GetWorld()->SpawnActor<AGAirCombat>(FVector::ZeroVector,FRotator::ZeroRotator))SetViewTargetWithBlend(Arena,0.f);
+            SetInputMode(FInputModeGameOnly());
+            bShowMouseCursor=false;
+            UE_LOG(LogTemp,Display,TEXT("GC: air arena opened"));
+        }),3.f,false);
+        for(float At:{10.f,30.f})
+        {
+            FTimerHandle ShotHandle;
+            GetWorld()->GetTimerManager().SetTimer(ShotHandle,FTimerDelegate::CreateWeakLambda(this,[this]()
+            {
+                ConsoleCommand(TEXT("HighResShot 1280x720"),false);
+            }),At,false);
+        }
+    }
+    // -GCAutoBattle opens the tactical battle (tanks / helicopters / ships) straight away.
+    if(FParse::Param(FCommandLine::Get(),TEXT("GCAutoBattle"))&&GetWorld())
+    {
+        FTimerHandle BattleHandle;
+        GetWorld()->GetTimerManager().SetTimer(BattleHandle,FTimerDelegate::CreateWeakLambda(this,[this]()
+        {
+            if(GEngine&&GEngine->GameViewport&&CommandWidget.IsValid())GEngine->GameViewport->RemoveViewportWidgetContent(CommandWidget.ToSharedRef());
+            if(auto* Battle=GetWorld()->SpawnActor<AGBattle>(FVector::ZeroVector,FRotator::ZeroRotator))SetViewTargetWithBlend(Battle,0.f);
+            SetInputMode(FInputModeGameOnly());
+            bShowMouseCursor=false;
+            UE_LOG(LogTemp,Display,TEXT("GC: battle opened"));
+        }),3.f,false);
+        for(float At:{8.f,30.f,60.f})
+        {
+            FTimerHandle ShotHandle;
+            GetWorld()->GetTimerManager().SetTimer(ShotHandle,FTimerDelegate::CreateWeakLambda(this,[this]()
+            {
+                ConsoleCommand(TEXT("HighResShot 1280x720"),false);
+            }),At,false);
+        }
+    }
+    FString AutoArena;
+    if(FParse::Value(FCommandLine::Get(),TEXT("GCAutoArena="),AutoArena)&&GetWorld())
+    {
+        int32 AutoVehicle=INDEX_NONE;
+        FParse::Value(FCommandLine::Get(),TEXT("GCAutoVehicle="),AutoVehicle);
+        const bool bAutoTests=FParse::Param(FCommandLine::Get(),TEXT("GCAutoTests"));
+        FTimerHandle AutoHandle;
+        GetWorld()->GetTimerManager().SetTimer(AutoHandle,FTimerDelegate::CreateWeakLambda(this,[this,AutoArena,AutoVehicle,bAutoTests]()
+        {
+            EGMatchMode Mode=EGMatchMode::Air;
+            if(AutoArena.Equals(TEXT("Ground"),ESearchCase::IgnoreCase))Mode=EGMatchMode::Ground;
+            else if(AutoArena.Equals(TEXT("Sea"),ESearchCase::IgnoreCase))Mode=EGMatchMode::Sea;
+            if(SelectedCode.IsEmpty())
+            {
+                for(const auto& Pair:Campaign){SelectedCode=Pair.Key;break;}
+                if(Campaign.Contains(TEXT("TR")))SelectedCode=TEXT("TR");
+            }
+            UE_LOG(LogTemp,Display,TEXT("GC: auto arena %s as %s"),*AutoArena,*SelectedCode);
+            OpenArenaVehicleSelection(Mode);
+            if(AutoVehicle!=INDEX_NONE)
+            {
+                if(AvailableModels.Contains(AutoVehicle))PendingArenaVehicle=AutoVehicle;
+                else UE_LOG(LogTemp,Warning,TEXT("GC: vehicle %d not available in this arena"),AutoVehicle);
+            }
+            UE_LOG(LogTemp,Display,TEXT("GC: vehicle id %d"),PendingArenaVehicle);
+            LaunchArena(Mode);
+            ConsoleCommand(TEXT("HighResShot 1280x720"),false);
+            if(!bAutoTests)return;
+            struct FStep{const TCHAR* Name;const TCHAR* On;const TCHAR* Off;};
+            static const FStep Steps[]={
+                {TEXT("baseline"),TEXT(""),TEXT("")},
+                {TEXT("screenpercent25"),TEXT("r.ScreenPercentage 25"),TEXT("r.ScreenPercentage 75")},
+                {TEXT("landscape"),TEXT("show Landscape"),TEXT("show Landscape")},
+                {TEXT("translucency"),TEXT("show Translucency"),TEXT("show Translucency")},
+                {TEXT("staticmeshes"),TEXT("show StaticMeshes"),TEXT("show StaticMeshes")},
+                {TEXT("dynamicshadows"),TEXT("show DynamicShadows"),TEXT("show DynamicShadows")},
+                {TEXT("lighting"),TEXT("show Lighting"),TEXT("show Lighting")},
+                {TEXT("atmosphere"),TEXT("show Atmosphere"),TEXT("show Atmosphere")},
+                {TEXT("postprocess"),TEXT("show PostProcessing"),TEXT("show PostProcessing")},
+                {TEXT("fog"),TEXT("show Fog"),TEXT("show Fog")},
+                {TEXT("nanite_off"),TEXT("r.Nanite 0"),TEXT("r.Nanite 1")},
+                {TEXT("vt_off"),TEXT("r.VT.Enable 0"),TEXT("r.VT.Enable 1")},
+            };
+            for(int32 I=0;I<UE_ARRAY_COUNT(Steps);++I)
+            {
+                const float T0=15.f+I*9.f;
+                FTimerHandle H1,H2;
+                TSharedRef<uint64> Start=MakeShared<uint64>(0);
+                GetWorld()->GetTimerManager().SetTimer(H1,FTimerDelegate::CreateWeakLambda(this,[this,I,Start]()
+                {
+                    if(Steps[I].On[0])ConsoleCommand(Steps[I].On,false);
+                    *Start=GFrameCounter;
+                }),T0,false);
+                GetWorld()->GetTimerManager().SetTimer(H2,FTimerDelegate::CreateWeakLambda(this,[this,I,Start]()
+                {
+                    UE_LOG(LogTemp,Display,TEXT("GC: TEST %s fps=%.1f"),Steps[I].Name,(GFrameCounter-*Start)/6.0);
+                    if(Steps[I].Off[0])ConsoleCommand(Steps[I].Off,false);
+                }),T0+6.f,false);
+            }
+        }),4.f,false);
     }
 }
 
@@ -1063,6 +1197,9 @@ void AGCommandController::ReleaseCoast()
     CoastStream=nullptr;
 }
 
+// gc.CoastalMap 1 = stream the heavy Fab coastal landscape for the sea arena; 0 (default) = built-in light sea arena.
+static TAutoConsoleVariable<int32> CVarCoastalMap(TEXT("gc.CoastalMap"),0,TEXT("Use the Fab coastal landscape for the sea arena (heavy on integrated GPUs)."),ECVF_Default);
+
 bool AGCommandController::PrepareCoast(FVector& Origin)
 {
     UWorld* World=GetWorld();
@@ -1124,8 +1261,8 @@ FReply AGCommandController::StartSea()
     FVector Center(0,0,300000);
     FString Site=GCReadyScene::Find(GetWorld(),1,Center);
     if(!Site.IsEmpty())Center.Z+=30.;
-    else if(PrepareCoast(Center))Site=TEXT("Map_CoastalLandscape");
-    else {Notice=TEXT("Kıyı yüklenemedi veya açık su bulunamadı. Kıyı haritasında GC.Coastal.Sea işareti gerekli.");return FReply::Handled();}
+    else if(CVarCoastalMap.GetValueOnGameThread()!=0&&PrepareCoast(Center))Site=TEXT("Map_CoastalLandscape");
+    else if(CVarCoastalMap.GetValueOnGameThread()!=0){Notice=TEXT("Kıyı yüklenemedi veya açık su bulunamadı. Kıyı haritasında GC.Coastal.Sea işareti gerekli.");return FReply::Handled();}
     Sea=GetWorld()->SpawnActor<AGArcadeSea>(AGArcadeSea::StaticClass(),Center,FRotator::ZeroRotator);
     if(!IsValid(Sea.Get())) {ReleaseCoast();Notice=TEXT("Deniz arenası başlatılamadı.");return FReply::Handled();}
     if(IsValid(Hangar.Get())) Hangar->SetPreviewVisible(false);
