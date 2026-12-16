@@ -1123,10 +1123,21 @@ function scorch(pos){
   scorches.push(dsc);if(scorches.length>8)scorches.shift().dispose();
 }
 function attachSmoke(node,size,rate,fire){
-  const p=ps('sm',160,node,{tex:smokeTex,c1:new BJ.Color4(0.14,0.13,0.12,0.8),c2:new BJ.Color4(0.28,0.27,0.26,0.7),cd:new BJ.Color4(0.3,0.3,0.3,0),s0:size,s1:size*3.2,l0:1.8,l1:3.2,rate,d1:new BJ.Vector3(-0.3,0.6,-0.3),d2:new BJ.Vector3(0.3,1.4,0.3),p0:2,p1:6});
-  p.start();let f=null;
-  if(fire){f=ps('fr',80,node,{tex:fireTex,c1:new BJ.Color4(1,0.65,0.2,1),c2:new BJ.Color4(1,0.3,0.05,1),cd:new BJ.Color4(0.4,0.05,0,0),s0:size*0.7,s1:size*1.6,l0:0.25,l1:0.5,rate:rate*0.9,add:true,d1:new BJ.Vector3(-0.2,0.4,-0.2),d2:new BJ.Vector3(0.2,1,0.2),p0:2,p1:5});f.start();}
-  return {smoke:p,fire:f,stop(){p.stop();if(f)f.stop();setTimeout(()=>{p.dispose();if(f)f.dispose();},6000);}};
+  const k=size/6,V3=BJ.Vector3,C4=BJ.Color4;
+  const box0=new V3(-1.3*k-0.3,-0.1,-1.2*k),box1=new V3(1.3*k+0.3,0.6*k,1.8*k);
+  const p=ps('sm',260,node,{tex:smokeTex,c1:new C4(0.12,0.11,0.1,0.6),c2:new C4(0.22,0.21,0.2,0.5),cd:new C4(0.3,0.3,0.3,0),s0:size*0.22,s1:size*0.42,l0:1.8,l1:3.4,rate:rate*1.0,d1:new V3(-0.25,0.5,-0.25),d2:new V3(0.25,1.1,0.25),p0:1.5,p1:4,box0,box1});
+  p.addColorGradient(0,new C4(0.08,0.07,0.07,0));p.addColorGradient(0.12,new C4(0.1,0.095,0.09,0.42));p.addColorGradient(0.55,new C4(0.2,0.19,0.18,0.32));p.addColorGradient(1,new C4(0.32,0.32,0.32,0));
+  p.addSizeGradient(0,0.7);p.addSizeGradient(0.5,2.0);p.addSizeGradient(1,3.6);
+  p.start();let f=null,f2=null;
+  if(fire){
+    f=ps('fr',140,node,{tex:fireTex,c1:new C4(1,0.8,0.35,1),c2:new C4(1,0.4,0.08,1),cd:new C4(0.4,0.05,0,0),s0:size*0.06,s1:size*0.14,l0:0.14,l1:0.34,rate:rate*1.0,add:true,d1:new V3(-0.15,0.1,-0.15),d2:new V3(0.15,0.5,0.15),p0:0.5,p1:2,box0,box1});
+    f.addColorGradient(0,new C4(0,0,0,0));f.addColorGradient(0.12,new C4(0.95,0.4,0.08,1));f.addColorGradient(0.5,new C4(0.6,0.16,0.02,1));f.addColorGradient(1,new C4(0,0,0,0));
+    f.addSizeGradient(0,0.9);f.addSizeGradient(1,0.25);f.start();
+    /* ince uzun alev dili (arkaya doğru, hızlı sönen kor) */
+    f2=ps('fr2',90,node,{tex:fireTex,c1:new C4(1,0.55,0.12,0.8),c2:new C4(1,0.3,0.05,0.7),cd:new C4(0.3,0.03,0,0),s0:size*0.06,s1:size*0.12,l0:0.35,l1:0.8,rate:rate*0.6,add:true,d1:new V3(-0.2,-0.1,-0.2),d2:new V3(0.2,0.3,0.2),p0:1,p1:3,box0,box1,grav:new V3(0,-2,0)});
+    f2.addColorGradient(0,new C4(0,0,0,0));f2.addColorGradient(0.2,new C4(0.7,0.28,0.05,1));f2.addColorGradient(1,new C4(0,0,0,0));f2.start();
+  }
+  return {smoke:p,fire:f,stop(){p.stop();if(f)f.stop();if(f2)f2.stop();setTimeout(()=>{p.dispose();if(f)f.dispose();if(f2)f2.dispose();},6000);}};
 }
 
 /* ---------- ses ---------- */
