@@ -66,3 +66,12 @@ Shift + A/D: tam takla (ters uçuş). Bırakınca yarıdan fazla dönmüşsen te
 S'yi sürekli basılı tutarsan burun tepeden aşar: loop (kamera takip eder).
 T: flap aç/kapa. Flap hızı düşürür ve iniş sert temasını azaltır. Gemiye yaklaşırken "FLARE!" uyarısı çıkınca burnu hafifçe kaldır (S).
 İniş toleransı artırıldı (sert iniş, hız, hizalama, yatış, pist dışı payı); iniş takımı açıkken pitch sınırlı, ters inilemez.
+
+=== TANK SAVAŞI (yeni) ===
+Arena kurulum ekranında "OYUN TÜRÜ" bölümünden HAVA SAVAŞI / TANK SAVAŞI seç. Tank savaşı adanın iç kesimindeki bir kara sahasında geçer (savaş alanı sınırı uyarı verir).
+Tank modları: Klasik (zorluğa göre dalgalar), 1 vs 2, 1 vs 4, 2 vs 6, 3 vs 8, 4 vs 10. Yapay zeka dost tanklar (mavi, "DOST") yanında savaşır; zorluk Kolay/Orta/Zor düşman zırhını, isabetini, atış hızını ve menzilini değiştirir.
+Kontroller: W/S ileri-geri, A/D gövde dönüşü, fare (ekrana bir kez tıkla, imleç kilitlenir) ya da Q/E ile taret, ok yukarı/aşağı namlu yüksekliği, sol tık veya Boşluk ateş (dolum süresi var).
+Mermi yerçekiminden etkilenir: yeşil nişan halkası namlunun mermisinin düşeceği yeri gösterir (hedefin üstüne gelince kırmızı olur). Uzak hedeflerde namluyu biraz kaldır.
+Telefonda: sol altta sürüş okları, ekranı parmakla sürükleyerek taret, ATEŞ düğmesi. Sağ üstte radar.
+Dünya ekranında savaş kartında "Katılım: HAVA / TANK" seçip "Savaşa katıl" dersen savaşa tankla girersin: tankın imha olunca 2-3 sn sonra yenisi gelir, süre bitince sonuç savaş skoruna işlenir.
+Not: Tank modeli (Christian II) CC BY 4.0, Jeyhun1985. Denge ayarları (hasar, isabet) test amaçlı ilk sürümdür.
