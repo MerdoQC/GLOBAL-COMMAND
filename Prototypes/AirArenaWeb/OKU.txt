@@ -75,3 +75,16 @@ Mermi yerçekiminden etkilenir: yeşil nişan halkası namlunun mermisinin düş
 Telefonda: sol altta sürüş okları, ekranı parmakla sürükleyerek taret, ATEŞ düğmesi. Sağ üstte radar.
 Dünya ekranında savaş kartında "Katılım: HAVA / TANK" seçip "Savaşa katıl" dersen savaşa tankla girersin: tankın imha olunca 2-3 sn sonra yenisi gelir, süre bitince sonuç savaş skoruna işlenir.
 Not: Tank modeli (Christian II) CC BY 4.0, Jeyhun1985. Denge ayarları (hasar, isabet) test amaçlı ilk sürümdür.
+
+=== TEKNOLOJİ VE TARIM (dünya ekranı, yeni) ===
+Dünya ekranında kendi ülkende yeni sekmeler: TEKNOLOJİ, TARIM, GÖREVLER. Başka ülkeleri seçince onların tahmini sanayi/tarım profilini görürsün.
+Seviye sistemi YOK: herkes aynı kurallarla başlar. Fark ülkenin gerçek başlangıç durumundan (kimin neyi ürettiği) ve senin kararlarından gelir.
+Teknoloji zinciri: kuvars → silisyum arıtma → wafer → mikroçip (litografi makinesi gerekir), demir → çelik, lityum → batarya, çip+batarya+çelik → elektronik cihaz.
+- KUR: tesis inşa et (ilk tesis daha pahalı/yavaş; verim %40'tan başlar, tesis çalıştıkça deneyimle artar).
+- ORTAKLA: ilişkisi %60+ olan, o alanda tecrübeli ülkeyle ortaklık (ucuz/hızlı, ama bağımlılık doğurur).
+- AL: dışarıdan satın al (ör. litografi makinesi). SAT/İTHAL anahtarları: fazlayı sat / eksik girdiyi otomatik ithal et.
+- KISIT: o üründe rakip ülkelere ihracatı kes (gerilim yaratır). Diğer ülkeler de sana çip/wafer/litografi ihracat yasağı koyabilir.
+Fiyatlar dünya arz-talebine göre oynar; üretim maliyetini çıkarmayabilir, zarar edebilirsin. Kasa eksiye düşerse faiz işler, halk memnuniyeti düşer.
+Tarım: buğday, mısır, pirinç, pamuk, meyve-sebze, büyükbaş/küçükbaş hayvancılık (et, süt). Sulama, arazi, tohum, damızlık, aşı yatırımları; kesim oranı politikası; kuraklık ve hayvan hastalığı olayları; gıda kıtlığı halk memnuniyetini düşürür.
+Görevler yol gösterir (ör. Mikroçip Yolu), zorunlu değildir.
+VERİ NOTU: başlangıç üretim/ihracat bilgileri herkese açık genel bilgilere dayalı YAKLAŞIK model tahminidir (büyük üreticiler elle girildi, kalanı modelle dolduruldu); resmi istatistik değildir.

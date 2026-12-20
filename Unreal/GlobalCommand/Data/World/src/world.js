@@ -107,7 +107,7 @@ function stepDay(){
     if(W.day-w.start>=3&&!side(w,W.player)&&Math.abs(w.pa-w.pb)>12&&rnd()<0.2){endWar(w,'ateşkes');}
     else if(side(w,W.player)&&W.day-w.start>=3&&rnd()<0.12&&!w.off){w.off=W.day;news(nm(behind===w.a?w.a:w.b)+' ateşkes teklif etti. Savaşlar ekranından cevap verebilirsin.',8,[w.a,w.b],'ceasefire');}
   }
-  // saldırı/ultimatom oyuncuya
+  if(window.GCecon){try{GCecon.step();}catch(e){console.error(e);}}
   autoSave();
 }
 const aiWars=()=>W.wars.filter(w=>!w.end&&!side(w,W.player)).length;
@@ -158,7 +158,7 @@ function pg(){
   const at=side2war(me,sel);const em1=W.emb[me+'>'+sel],em2=W.emb[sel+'>'+me],ag=W.agr[key(me,sel)];
   let h='<div class="wh">'+'<img class="wfl" alt="" src="'+(GF[sel]?GF[sel].h:'')+'"><div><h2>'+TRU(c.name)+'</h2><div class="wmeta"><span class="chip"><b>KOD</b>'+c.code+'</span><span class="chip"><b>BAŞKENT</b>'+c.cap+'</span><span class="chip am">'+TRU(c.region)+'</span></div></div>';
   h+='<div class="wrel"><small>'+(sel===me?'SENİN ÜLKEN':'SENİNLE İLİŞKİ')+'</small><b style="color:'+relCol(r)+'">'+(sel===me?'—':'%'+r)+'</b>'+(sel===me?'':bar(r,100,relCol(r)))+'<div class="wtags">'+(ag?'<span>ANLAŞMA</span>':'')+(em1?'<span class="rd">SEN → AMBARGO</span>':'')+(em2?'<span class="rd">ONDAN AMBARGO</span>':'')+(at?'<span class="rd">SAVAŞTA</span>':'')+'</div></div></div>';
-  h+='<div class="wtabs">'+[['genel','GENEL'],['eko','EKONOMİ'],['silah','SİLAHLAR'],['iliski','İLİŞKİLER'],['borc','BORÇ']].map(t=>'<button class="'+(tab===t[0]?'on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div><div class="wbody">';
+  h+='<div class="wtabs">'+[['genel','GENEL'],['eko','EKONOMİ'],['tek','TEKNOLOJİ'],['tarim','TARIM'],['gorev','GÖREVLER'],['silah','SİLAHLAR'],['iliski','İLİŞKİLER'],['borc','BORÇ']].map(t=>'<button class="'+(tab===t[0]?'on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div><div class="wbody">';
   if(tab==='genel'){
     h+='<div class="wgrid"><div class="wk"><small>GSYH</small><b>'+usd(c.gdp)+'</b></div><div class="wk"><small>NÜFUS</small><b>'+c.pop.toLocaleString('tr-TR')+' mn</b></div><div class="wk"><small>KİŞİ BAŞI GELİR</small><b>'+fmtN(c.gdp*1e3/c.pop)+' $</b></div><div class="wk"><small>HALK MUTLULUĞU</small><b>'+c.hap.toFixed(1)+' / 10</b></div><div class="wk"><small>EĞİTİM ENDEKSİ</small><b>'+c.edu.toFixed(2)+'</b></div><div class="wk"><small>ASKERÎ GÜÇ ENDEKSİ</small><b>'+Math.round(power(sel))+'</b></div></div>'+est(c);
     if(sel!==me){h+='<div class="wact"><button class="btn ghost" data-a="agree">Anlaşma öner</button><button class="btn ghost" data-a="emb">Ambargo koy</button><button class="btn ghost" data-a="ult">Ultimatom ver</button><button class="btn ghost rd" data-a="war">Savaş ilan et</button></div>';}
@@ -175,6 +175,7 @@ function pg(){
     const L=C.filter(x=>x.code!==sel).map(x=>[x.code,rel(sel,x.code)]).sort((a,b)=>b[1]-a[1]);
     const col=(arr,t)=>'<div><h4>'+t+'</h4>'+arr.map(([x,v])=>'<div class="wl" data-c="'+x+'">'+fl(x)+'<span>'+nm(x)+'</span><b style="color:'+relCol(v)+'">%'+v+'</b></div>').join('')+'</div>';
     h+='<div class="w2">'+col(L.slice(0,10),'EN İYİ 10')+col(L.slice(-10).reverse(),'EN KÖTÜ 10')+'</div>';
+  }else if(tab==='tek'||tab==='tarim'||tab==='gorev'){h+=window.GCecon?GCecon.html(tab,sel):'';
   }else if(tab==='borc'){
     const mine=creditors(me).find(x=>x[0]===sel),his=creditors(sel).find(x=>x[0]===me);
     h+='<div class="wgrid"><div class="wk"><small>BENİM ONA BORCUM</small><b>'+(mine?usd(mine[1]):'—')+'</b></div><div class="wk"><small>ONDAN ALACAĞIM</small><b>'+(his?usd(his[1]):'—')+'</b></div></div>';
@@ -214,6 +215,7 @@ function render(){
     m.querySelectorAll('.wsub button').forEach(b=>b.onclick=()=>{sub=b.dataset.s;render();});
     m.querySelectorAll('.wl').forEach(b=>b.onclick=()=>{sel=b.dataset.c;render();});
     m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+    if(window.GCecon)GCecon.bind(m);
   }
 }
 function act(a){
@@ -233,6 +235,7 @@ window.GCworld={
   has(c){return IDX[c]!=null;},
   timeUp(id,k,d){const w=W&&W.wars.find(x=>x.id===id&&!x.end);if(!w)return;const s=side(w,W.player);if(s){w.kills[s]+=k;w.kills[s==='a'?'b':'a']+=d;w.pa+=w.kills.a*2;w.pb+=w.kills.b*2;w.kills={a:0,b:0};}endWar(w,'süre doldu');},
   state(){return W;},reset(){try{localStorage.removeItem('gcworld');}catch(e){}W=null;},
+  _i:{C,IDX,W:()=>W,rel,dRel,news,nm,fl,usd,fmtN,TRU,clamp,bar,side2war,render:()=>render(),alertBox},
   _debug:{stepDay,declareWar,embargo,rel,ultimatum,offerCeasefire,endWar,C,IDX,power,creditors,owedBy,agree}
 };
 setInterval(()=>{if(W&&W.auto&&$('wc').style.display!=='none'){stepDay();render();}},6000);
