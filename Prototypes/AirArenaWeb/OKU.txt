@@ -88,3 +88,8 @@ Fiyatlar dünya arz-talebine göre oynar; üretim maliyetini çıkarmayabilir, z
 Tarım: buğday, mısır, pirinç, pamuk, meyve-sebze, büyükbaş/küçükbaş hayvancılık (et, süt). Sulama, arazi, tohum, damızlık, aşı yatırımları; kesim oranı politikası; kuraklık ve hayvan hastalığı olayları; gıda kıtlığı halk memnuniyetini düşürür.
 Görevler yol gösterir (ör. Mikroçip Yolu), zorunlu değildir.
 VERİ NOTU: başlangıç üretim/ihracat bilgileri herkese açık genel bilgilere dayalı YAKLAŞIK model tahminidir (büyük üreticiler elle girildi, kalanı modelle dolduruldu); resmi istatistik değildir.
+
+=== SANAYİ KATALOĞU GENİŞLEDİ ===
+Teknoloji sekmesi artık 41 sektör: madencilik (kömür, bakır, boksit, bor, krom, mermer, petrol...), rafineri/petrokimya/gübre/plastik, çelik/alüminyum/kablo, çimento/cam/seramik, iplik/hazır giyim/gıda işleme, otomotiv yan sanayi/otomobil/ticari araç/beyaz eşya/makine, elektronik (çip zinciri), savunma/havacılık/tersane/raylı sistem, güneş paneli/rüzgâr türbini, ilaç.
+Türkiye'nin başlangıç tesisleri gerçek şirket/tesis adlarıyla listelenir (Tüpraş, Erdemir, Ford Otosan, Tofaş, Arçelik, Aselsan, TUSAŞ, Şişecam, Eti Maden vb.). Sayılar kabaca büyüklüğü gösteren yaklaşık tahminlerdir. Diğer ülkeler için büyük üreticiler elle, kalanlar modelle dolduruldu.
+Yeni görevler: Yerli Otomobil, Savunma ve Havacılık Atılımı, Enerji Bağımsızlığı, Yeşil Dönüşüm.
