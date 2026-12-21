@@ -104,3 +104,11 @@ SİLAHLAR: Üretilen tüfek, mühimmat, füze, zırhlı araç, İHA, uçak, heli
 EKONOMİ: Borç öde, ödeme talep et (kabul ihtimali ilişkiye bağlı), faiz arttır.
 BİLDİRİMLER: Ülkelerin seninle ilgili hareketleri HABERLER > BİLDİRİMLER altında tarihli kalır; sağ altta 3 sn'lik baloncuk açılıp kapatılabilir. Haber bayraklarına tıklayınca o ülkenin sayfası açılır; sol üstteki bayrak seni kendi ülkene döndürür.
 Veriler: sektör büyüklükleri, rezervler ve sahip olunan stoklar herkese açık genel bilgilere dayalı YAKLAŞIK model tahminleridir; resmi rakam değildir.
+
+=== DİPLOMASİ GÜNCELLEMESİ ===
+Yatırım düğmeleri (sulama, arazi, tohum, damızlık, aşı) düzeltildi.
+SİLAHLAR: Başka ülkenin listesinde ALIM TALEBİ (ülke kabul etmeyebilir, azını verebilir), "Silah satış teklifi gönder" vardır. Silah fiyatları yaklaşık model tahminidir.
+YARDIM: Ülke sayfasında "Yardım gönder" (para, hammadde, silah). Kendi sayfanda "Yardım talep et": tek ülkeden ya da tüm ülkelerden; veren ülkelerle ilişki güçlenir.
+BİRLİK: Üst menüde BİRLİK sayfası. Birlik oluştur, ülke davet et, yıllık aidat ve ek yardım belirle; birlik kasasında para ve silah birikir. NATO, AB, ASEAN vb. hazır birlikler vardır; zaman zaman seni davet edebilirler.
+EKONOMİ: Borç iste (ülke seç, miktar; kabul edilirse faiz teklifi gelir ve pazarlık yapılır), her alacaklının yanında Borç öde, bana borçlu olanların yanında Ödeme talep et.
+GENEL sayfasında askeri güç %, ekonomik güç % (en güçlü ülkeye göre) ve bağlı olunan birlik üstte görünür.

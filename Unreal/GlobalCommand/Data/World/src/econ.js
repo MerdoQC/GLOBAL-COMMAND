@@ -786,6 +786,7 @@ function bind(root){
     else if(a[0]==='asell')m.sellAg[+a[1]]^=1;
     else if(a[0]==='aimp')m.impAg[+a[1]]^=1;
     else if(a[0]==='sl'){const k=+a[1];m.sl[k]=clamp(m.sl[k]+0.05*+a[2],0.08,0.5);}
+    else if(a[0]==='proj')return projModal(a[1],+a[2]);
     else if(a[0]==='newf')return newfModal(+a[1]);
     else if(a[0]==='insp')return inspModal(+a[1]);
     else if(a[0]==='priv')return privModal(+a[1]);
@@ -802,5 +803,11 @@ function bind(root){
   });
 }
 G.eco={ensure,step,html,bind,NODES,state:()=>W()&&W().eco,quote,build,importUnits,suppliers,price,supplyOf,yieldOf,agStep,demand,produce,genAg,genTech,depShares,COMS,econ,privatize,nationalize,buyStake,stakeQuote,sendAgent,explore,LINES,isRaw,isMine};
-window.GCecon={html,bind,step,ensure,armsHtml,cash:()=>{const E=ensure();return E?E.me.cash:0;},addCash:d=>{const E=ensure();if(E)E.me.cash+=d;}};
+const LNAME=(k)=>LINEN[k]||k;
+window.GCecon={html,bind,step,ensure,armsHtml,LINEN,
+  armsList:()=>{const m=ensure().me,o=[];for(const k in m.ln)if(m.ln[k]>=1)o.push({k,name:LINEN[k],n:Math.floor(m.ln[k])});for(const k in (m.xa||{}))if(m.xa[k]>=1)o.push({k:'x:'+k,name:k,n:Math.floor(m.xa[k])});return o;},
+  armsAdd:(k,d)=>{const m=ensure().me;if(k.indexOf('x:')===0){m.xa=m.xa||{};const n=k.slice(2);m.xa[n]=Math.max(0,(m.xa[n]||0)+d);}else m.ln[k]=Math.max(0,(m.ln[k]||0)+d);},
+  xa:()=>ensure().me.xa||{},
+  goods:()=>{const m=ensure().me,o=[];NODES.forEach((N,i)=>{if(isRaw(i)&&m.st[i]*N.fq>=0.01)o.push({i,name:N.n,have:m.st[i]*N.fq,du:N.du,unit:N.val?0.001:price(i)/N.fq});});return o;},
+  goodTake:(i,disp)=>{const m=ensure().me,N=NODES[i],q=disp/N.fq;if(m.st[i]<q)return false;m.st[i]-=q;return true;},cash:()=>{const E=ensure();return E?E.me.cash:0;},addCash:d=>{const E=ensure();if(E)E.me.cash+=d;}};
 })();
