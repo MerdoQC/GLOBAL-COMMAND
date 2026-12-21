@@ -93,3 +93,14 @@ VERİ NOTU: başlangıç üretim/ihracat bilgileri herkese açık genel bilgiler
 Teknoloji sekmesi artık 41 sektör: madencilik (kömür, bakır, boksit, bor, krom, mermer, petrol...), rafineri/petrokimya/gübre/plastik, çelik/alüminyum/kablo, çimento/cam/seramik, iplik/hazır giyim/gıda işleme, otomotiv yan sanayi/otomobil/ticari araç/beyaz eşya/makine, elektronik (çip zinciri), savunma/havacılık/tersane/raylı sistem, güneş paneli/rüzgâr türbini, ilaç.
 Türkiye'nin başlangıç tesisleri gerçek şirket/tesis adlarıyla listelenir (Tüpraş, Erdemir, Ford Otosan, Tofaş, Arçelik, Aselsan, TUSAŞ, Şişecam, Eti Maden vb.). Sayılar kabaca büyüklüğü gösteren yaklaşık tahminlerdir. Diğer ülkeler için büyük üreticiler elle, kalanlar modelle dolduruldu.
 Yeni görevler: Yerli Otomobil, Savunma ve Havacılık Atılımı, Enerji Bağımsızlığı, Yeşil Dönüşüm.
+
+=== GÜNCELLEME: FABRİKA / MADEN / HAYVANCILIK DÜZENİ (bu bölüm üsttekilerin yerine geçer) ===
+Sekmeler: GENEL, EKONOMİ (borçlar burada), FABRİKALAR, MADEN, TARIM, HAYVANCILIK, SİLAHLAR, İLİŞKİLER. GÖREVLER sekmesi kaldırıldı.
+FABRİKALAR: Sadece yıllık üretim, kâr ve devlet payı görürsün. Satırın üstüne gelince ÜRETİMİ DENETLE (kapasite kullanımı, ordu payı, kapasite artırma maliyeti) ve ÖZELLEŞTİR (yüzde seç, kasaya girecek parayı gör; KAMULAŞTIR ile geri al) çıkar. Fabrika alınıp satılmaz.
+YENİ FABRİKA KUR: ülkende olmayan sektörleri de kurabilirsin; ön şart fabrikalar (ör. mikroçip için wafer + elektronik cihaz), inşaat malzemesi (çimento, çelik, litografi) ve para gerekir. Eksik malzemeyi pazardan alıp kurmak mümkündür.
+MADEN: Rezervlerin (kalan miktar, tahmini tükenme süresi), hammadde ve ara mallar; ithalat/ihracat (AL, SAT, "Fazlayı sat", "Eksiği ithal et") buradadır. Rezerv yoksa MADEN ARA. Başka ülkelerin rezervleri için AJAN GÖNDER (25 mn $, 14 gün, yakalanma riski ilişkiye bağlı; yakalanırsan ilişki -12).
+YABANCI ORTAKLIK: Başka ülkenin FABRİKALAR sekmesinde ORTAK OL (en fazla %49, ilişki %45+). Payın oranında hammadde stoğu, silah stoğu ya da kâr payı + teknoloji deneyimi gelir; ambargo/savaşta durur.
+SİLAHLAR: Üretilen tüfek, mühimmat, füze, zırhlı araç, İHA, uçak, helikopter, gemi stokları en üstte; yıllık artış gösterilir. Başlangıç stokları model tahminidir.
+EKONOMİ: Borç öde, ödeme talep et (kabul ihtimali ilişkiye bağlı), faiz arttır.
+BİLDİRİMLER: Ülkelerin seninle ilgili hareketleri HABERLER > BİLDİRİMLER altında tarihli kalır; sağ altta 3 sn'lik baloncuk açılıp kapatılabilir. Haber bayraklarına tıklayınca o ülkenin sayfası açılır; sol üstteki bayrak seni kendi ülkene döndürür.
+Veriler: sektör büyüklükleri, rezervler ve sahip olunan stoklar herkese açık genel bilgilere dayalı YAKLAŞIK model tahminleridir; resmi rakam değildir.
