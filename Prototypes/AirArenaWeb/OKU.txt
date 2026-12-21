@@ -112,3 +112,10 @@ YARDIM: Ülke sayfasında "Yardım gönder" (para, hammadde, silah). Kendi sayfa
 BİRLİK: Üst menüde BİRLİK sayfası. Birlik oluştur, ülke davet et, yıllık aidat ve ek yardım belirle; birlik kasasında para ve silah birikir. NATO, AB, ASEAN vb. hazır birlikler vardır; zaman zaman seni davet edebilirler.
 EKONOMİ: Borç iste (ülke seç, miktar; kabul edilirse faiz teklifi gelir ve pazarlık yapılır), her alacaklının yanında Borç öde, bana borçlu olanların yanında Ödeme talep et.
 GENEL sayfasında askeri güç %, ekonomik güç % (en güçlü ülkeye göre) ve bağlı olunan birlik üstte görünür.
+
+TANK MODU GUNCELLEMESI
+- Tank artik gorunen zemine oturur (arazi agi yuksekligi ve 4 iz noktasi); egimde gomulmez.
+- Agaclar yeni model (govde + 3 kat yaprak), calilar kume seklinde; agaclar tank icin engeldir (yan kayma, carpinca durur), mermiler agaca carpar. Calilar gecilebilir.
+- Nisan: ekran ortasi = bakilan nokta. Namlu, atis egimini otomatik hesaplayip oraya cevrilir. "NAMLU" dairesi merminin gercekte dusecegi yeri gosterir.
+- V tusu: dis gorunum / komutan icerisi / nisanci durbunu (x3). Telefonda sag taraftaki goz dugmesi.
+- Fare imleci kilitli olmasa da taret doner.
