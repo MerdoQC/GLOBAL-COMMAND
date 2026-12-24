@@ -1492,9 +1492,9 @@ function stepPlayer(j,dt){
   }
   j.bank=wrap(j.bank);
   j.yaw=wrap(j.yaw+1.05*Math.sin(j.bank)*dt+(((K.e?1:0)-(K.q?1:0))*0.6*dt));
-  {const inv=Math.cos(j.bank)<-0.2;   // ters uçarken ters çevirme: S yine burnu 'kabine doğru' çeker
+  {const inv=Math.cos(j.bank)<-0.2;   // ters uçuş
    const gearLim=S.gearT>0.12?0.45:99;
-   j.pit+=sy*(inv?1:1)*1.05*PLANES[j.plane].pr*dt;
+   j.pit+=sy*Math.max(-1,Math.min(1,Math.cos(j.bank)*3))*1.05*PLANES[j.plane].pr*dt;   // ters uçuşta (sırtüstü) pitch tersine döner
    if(S.gearT>0.12)j.pit=Math.max(-0.45,Math.min(0.45,j.pit));
    if(j.pit>Math.PI){j.pit-=2*Math.PI;S.camPit-=2*Math.PI;}else if(j.pit<-Math.PI){j.pit+=2*Math.PI;S.camPit+=2*Math.PI;}
    if(Math.abs(sy)<0.02&&S.gearT<0.12&&Math.abs(j.pit)<1.2&&Math.cos(j.bank)>0)j.pit*=Math.max(0,1-0.35*dt);}
