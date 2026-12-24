@@ -119,3 +119,7 @@ TANK MODU GUNCELLEMESI
 - Nisan: ekran ortasi = bakilan nokta. Namlu, atis egimini otomatik hesaplayip oraya cevrilir. "NAMLU" dairesi merminin gercekte dusecegi yeri gosterir.
 - V tusu: dis gorunum / komutan icerisi / nisanci durbunu (x3). Telefonda sag taraftaki goz dugmesi.
 - Fare imleci kilitli olmasa da taret doner.
+
+GRAFIK + HUD GUNCELLEMESI
+- Tank modu: arazide ince doku ve kabartma, tank icin gercek golgeler (telefonda hafif ayar), tank cevresinde cimen tutamlari.
+- Hava modu: pusula halkali radar (N/E/S/W ucagin yonune gore doner, gorus kamasi, dusman yonu), dusman isim etiketleri, sol altta ucak silueti (hasar yuzdesi, renk degisir).
