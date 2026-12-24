@@ -347,6 +347,18 @@ camera.minZ=1.5;camera.maxZ=26000;camera.fov=1.0;camera.inputs.clear();
 const sunDir=new BJ.Vector3(0.55,0.42,-0.35).normalize();   // Babylon uzayında güneşe doğru
 const sunLight=new BJ.DirectionalLight('sun',sunDir.scale(-1),scene);sunLight.intensity=2.6;sunLight.diffuse=new BJ.Color3(1,0.95,0.84);sunLight.specular=new BJ.Color3(1,0.95,0.85);
 const hemi=new BJ.HemisphericLight('hemi',new BJ.Vector3(0,1,0),scene);hemi.intensity=0.75;hemi.diffuse=new BJ.Color3(0.6,0.75,1);hemi.groundColor=new BJ.Color3(0.38,0.34,0.26);hemi.specular=BJ.Color3.Black();
+/* yapay ortam yansıması: gökyüzü + ufuk + zemin (PBR uçak/tank gövdeleri için) */
+try{
+  const SZ=32,faces=[];
+  const px=(f,x,y)=>{const u=x/(SZ-1)*2-1,v=y/(SZ-1)*2-1;let dx,dy,dz;
+    switch(f){case 0:dx=1;dy=-v;dz=-u;break;case 1:dx=-1;dy=-v;dz=u;break;case 2:dx=u;dy=1;dz=v;break;case 3:dx=u;dy=-1;dz=-v;break;case 4:dx=u;dy=-v;dz=1;break;default:dx=-u;dy=-v;dz=-1;}
+    const l=Math.hypot(dx,dy,dz);dy/=l;
+    if(dy>0){const t=Math.pow(dy,0.55);return [0.62-0.30*t+0.0,0.74-0.18*t,0.92-0.02*t];}
+    const t=Math.min(1,-dy*2.2);return [0.62-0.22*t,0.60-0.24*t,0.52-0.28*t];};
+  for(let f=0;f<6;f++){const a=new Float32Array(SZ*SZ*4);for(let y=0;y<SZ;y++)for(let x=0;x<SZ;x++){const c=px(f,x,y),i=(y*SZ+x)*4;a[i]=c[0]*1.4;a[i+1]=c[1]*1.4;a[i+2]=c[2]*1.4;a[i+3]=1;}faces.push(a);}
+  const et=new BJ.RawCubeTexture(scene,faces,SZ,BJ.Constants.TEXTUREFORMAT_RGBA,BJ.Constants.TEXTURETYPE_FLOAT,false,false,BJ.Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
+  scene.environmentTexture=et;scene.environmentIntensity=0.9;
+}catch(e){console.warn('env',e);}
 const sky=BJ.MeshBuilder.CreateSphere('sky',{diameter:21000,segments:32,sideOrientation:BJ.Mesh.BACKSIDE},scene);
 const skyTex=new BJ.DynamicTexture('skyT',{width:4,height:512},scene,false);
 (function(){const c=skyTex.getContext(),g=c.createLinearGradient(0,0,0,512);
@@ -528,6 +540,8 @@ function buildTerrain(){
   mat.diffuseTexture=detTex;mat.emissiveColor=new BJ.Color3(0.07,0.065,0.05);mat.specularColor=BJ.Color3.Black();mat.backFaceCulling=false;mat.twoSidedLighting=true;
   const bump=dynTex(512,(c,sz)=>{const im=c.createImageData(sz,sz),hf=(x,y)=>0.55*vnoise(x/9,y/9)+0.3*vnoise(x/3.5,y/3.5)+0.15*vnoise(x/1.7,y/1.7);
     for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const dx=(hf(x+1,y)-hf(x-1,y))*5,dy=(hf(x,y+1)-hf(x,y-1))*5,l=Math.hypot(dx,dy,1),i=(y*sz+x)*4;im.data[i]=(0.5-dx/l*0.5)*255;im.data[i+1]=(0.5-dy/l*0.5)*255;im.data[i+2]=(0.5+0.5/l)*255;im.data[i+3]=255;}c.putImageData(im,0,0);});
+  {const fine=dynTex(256,(c,sz)=>{const im=c.createImageData(sz,sz);for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const v=0.5+0.32*(vnoise(x/6,y/6)-0.5)+0.22*(vnoise(x/2.2,y/2.2)-0.5)+(R()-0.5)*0.22,g=Math.max(0,Math.min(255,v*255))|0,i=(y*sz+x)*4;im.data[i]=g;im.data[i+1]=g;im.data[i+2]=g;im.data[i+3]=255;}c.putImageData(im,0,0);});
+    try{const dm=mat.detailMap;dm.texture=fine;dm.isEnabled=true;dm.diffuseBlendLevel=0.4;dm.bumpLevel=0.25;dm.roughnessBlendLevel=0;fine.uScale=60;fine.vScale=60;}catch(e){}}
   bump.uScale=bump.vScale=1;mat.bumpTexture=bump;mat.bumpTexture.level=0.9;mat.invertNormalMapX=false;
   m.material=mat;m.receiveShadows=true;m.freezeWorldMatrix();T_MESH=m;
 }
@@ -544,15 +558,15 @@ function ensureCSM(){
   }catch(e){CSM=false;}
   return CSM;
 }
-function tankShadow(t){const g=ensureCSM();if(!g)return;t.root.getChildMeshes().forEach(m=>{g.addShadowCaster(m,false);m.receiveShadows=true;});}
+function tankShadow(t){t.root.getChildMeshes().forEach(m=>{try{glow.addExcludedMesh(m);const sm=m.sourceMesh||m,mt=sm.material;if(mt&&mt.getClassName()==='PBRMaterial'&&!mt._gcFix){mt._gcFix=1;mt.emissiveColor=new BJ.Color3(0,0,0);mt.emissiveTexture=null;mt.environmentIntensity=0.8;}}catch(e){}});const g=ensureCSM();if(!g)return;t.root.getChildMeshes().forEach(m=>{g.addShadowCaster(m,false);m.receiveShadows=true;});}
 /* tank çevresi çimen */
 let GR=null;
 function grassUpdate(cx,cz,force){
   if(!GR){
     const q=BJ.MeshBuilder.CreatePlane('grs',{size:1},scene);const q2=q.clone('grs2');q2.rotation.y=Math.PI/2;q.bakeCurrentTransformIntoVertices();q2.bakeCurrentTransformIntoVertices();
     const m=BJ.Mesh.MergeMeshes([q,q2],true,true);m.name='grass';
-    const tx=dynTex(128,(c,sz)=>{c.clearRect(0,0,sz,sz);for(let i=0;i<46;i++){const x=6+Math.random()*(sz-12),h=sz*(0.35+Math.random()*0.6),lean=(Math.random()-0.5)*26,gg=110+Math.random()*100;c.strokeStyle=`rgb(${gg*0.55|0},${gg|0},${gg*0.32|0})`;c.lineWidth=2+Math.random()*2.2;c.beginPath();c.moveTo(x,sz);c.quadraticCurveTo(x+lean*0.3,sz-h*0.55,x+lean,sz-h);c.stroke();}},{alpha:true});
-    const mt=new BJ.StandardMaterial('grm',scene);mt.diffuseTexture=tx;mt.diffuseTexture.hasAlpha=true;mt.useAlphaFromDiffuseTexture=true;mt.alphaCutOff=0.45;mt.transparencyMode=BJ.Material.MATERIAL_ALPHATEST;mt.backFaceCulling=false;mt.specularColor=BJ.Color3.Black();mt.emissiveColor=new BJ.Color3(0.07,0.09,0.035);
+    const tx=dynTex(128,(c,sz)=>{c.clearRect(0,0,sz,sz);for(let i=0;i<46;i++){const x=6+Math.random()*(sz-12),h=sz*(0.35+Math.random()*0.6),lean=(Math.random()-0.5)*26,gg=110+Math.random()*100;c.strokeStyle=`rgb(${gg*0.42|0},${gg*0.7|0},${gg*0.2|0})`;c.lineWidth=2+Math.random()*2.2;c.beginPath();c.moveTo(x,sz);c.quadraticCurveTo(x+lean*0.3,sz-h*0.55,x+lean,sz-h);c.stroke();}},{alpha:true});
+    const mt=new BJ.StandardMaterial('grm',scene);mt.diffuseTexture=tx;mt.diffuseTexture.hasAlpha=true;mt.useAlphaFromDiffuseTexture=true;mt.alphaCutOff=0.45;mt.transparencyMode=BJ.Material.MATERIAL_ALPHATEST;mt.backFaceCulling=false;mt.specularColor=BJ.Color3.Black();mt.emissiveColor=new BJ.Color3(0.03,0.04,0.015);
     m.material=mt;m.isPickable=false;m.alwaysSelectAsActiveMesh=true;m.receiveShadows=false;GR={m,cx:1e9,cz:1e9};
   }
   if(!force&&Math.hypot(cx-GR.cx,cz-GR.cz)<18)return;
@@ -643,11 +657,11 @@ function buildScatter(){
   const tiers=[];
   [[13,10.5,10],[11,8.2,16.5],[9,5.6,22.5]].forEach(([h,d,y],i)=>{const c=mkc('tier'+i,{height:h,diameterTop:0,diameterBottom:d,tessellation:7});c.position.y=y;c.bakeCurrentTransformIntoVertices();tiers.push(c);});
   const cone=BJ.Mesh.MergeMeshes(tiers,true,true);cone.name='tree';
-  const tm=new BJ.StandardMaterial('trm',scene);tm.diffuseColor=new BJ.Color3(0.15,0.33,0.13);tm.specularColor=BJ.Color3.Black();tm.emissiveColor=new BJ.Color3(0.03,0.06,0.025);tm.backFaceCulling=false;tm.twoSidedLighting=true;cone.material=tm;cone.isPickable=false;
+  const tm=new BJ.StandardMaterial('trm',scene);tm.diffuseColor=new BJ.Color3(0.11,0.25,0.10);tm.specularColor=BJ.Color3.Black();tm.emissiveColor=new BJ.Color3(0.008,0.02,0.007);tm.backFaceCulling=false;tm.twoSidedLighting=true;cone.material=tm;cone.isPickable=false;
   const bs=[];
   [[0,0,0,1.0],[0.75,0.1,0.3,0.75],[-0.6,0.05,-0.4,0.8]].forEach(([x,y,z,r],i)=>{const b=BJ.MeshBuilder.CreateSphere('bs'+i,{diameter:2*r,segments:5},scene);b.scaling.y=0.8;b.position.set(x,y+r*0.7,z);b.bakeCurrentTransformIntoVertices();bs.push(b);});
   const ball=BJ.Mesh.MergeMeshes(bs,true,true);ball.name='bush';
-  const tm2=new BJ.StandardMaterial('olm',scene);tm2.diffuseColor=new BJ.Color3(1,1,1);tm2.emissiveColor=new BJ.Color3(0.04,0.06,0.02);tm2.specularColor=BJ.Color3.Black();ball.material=tm2;ball.isPickable=false;
+  const tm2=new BJ.StandardMaterial('olm',scene);tm2.diffuseColor=new BJ.Color3(1,1,1);tm2.emissiveColor=new BJ.Color3(0.012,0.02,0.006);tm2.specularColor=BJ.Color3.Black();ball.material=tm2;ball.isPickable=false;
   const mats=[],cols=[],mats2=[],cols2=[];
   for(let tries=0;tries<300000&&(mats.length<16000||mats2.length<9000);tries++){
     const x=-15000+rr()*24000,z=-12500+rr()*24900,h=hRaw(x,z);
@@ -921,13 +935,14 @@ function spawnShips(){
 
 /* ---------- işlem hattı ---------- */
 const pipe=new BJ.DefaultRenderingPipeline('pipe',true,scene,[camera]);
+try{pipe.samples=(/Mobi|Android|iPhone|iPad/.test(navigator.userAgent))?1:4;}catch(e){}
 pipe.fxaaEnabled=true;pipe.bloomEnabled=true;pipe.bloomThreshold=0.82;pipe.bloomWeight=0.18;pipe.bloomKernel=48;pipe.bloomScale=0.5;
 pipe.imageProcessingEnabled=true;pipe.imageProcessing.toneMappingEnabled=true;pipe.imageProcessing.toneMappingType=BJ.ImageProcessingConfiguration.TONEMAPPING_ACES;
-pipe.imageProcessing.exposure=1.0;pipe.imageProcessing.contrast=1.1;
+pipe.imageProcessing.exposure=1.0;pipe.imageProcessing.contrast=1.18;
 pipe.imageProcessing.vignetteEnabled=true;pipe.imageProcessing.vignetteWeight=1.6;pipe.imageProcessing.vignetteColor=new BJ.Color4(0,0,0,0);
-pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=0.25;
+pipe.sharpenEnabled=true;pipe.sharpen.edgeAmount=0.4;
 pipe.grainEnabled=true;pipe.grain.intensity=3;pipe.grain.animated=true;
-pipe.chromaticAberrationEnabled=true;pipe.chromaticAberration.aberrationAmount=5;pipe.chromaticAberration.radialIntensity=1.4;
+pipe.chromaticAberrationEnabled=true;pipe.chromaticAberration.aberrationAmount=2;pipe.chromaticAberration.radialIntensity=1.4;
 pipe.imageProcessing.colorCurvesEnabled=true;{const cc=new BJ.ColorCurves();cc.globalSaturation=14;pipe.imageProcessing.colorCurves=cc;}
 const glow=new BJ.GlowLayer('glow',scene,{mainTextureRatio:0.4});glow.intensity=0.6;
 
@@ -1996,7 +2011,7 @@ const TURSET=new Set([3,5,7,10,11,13,15,16,17,18,19,20,30,31]),GUNSET=new Set([7
 const shellMat={b:null,r:null};
 (function(){for(const k of ['b','r']){const m=new BJ.StandardMaterial('shm'+k,scene);m.emissiveColor=k==='b'?new BJ.Color3(1,0.85,0.35):new BJ.Color3(1,0.3,0.12);m.disableLighting=true;shellMat[k]=m;}})();
 const dustHolder=new BJ.TransformNode('dst',scene);
-const dustPS=ps('dust',500,dustHolder,{c1:new BJ.Color4(0.62,0.55,0.43,0.38),c2:new BJ.Color4(0.5,0.45,0.36,0.3),cd:new BJ.Color4(0.5,0.45,0.38,0),s0:2.4,s1:6.5,l0:0.9,l1:2.0,d1:new BJ.Vector3(-0.7,0.4,-0.7),d2:new BJ.Vector3(0.7,1.3,0.7),p0:1.5,p1:5,grav:new BJ.Vector3(0,0.6,0)});
+const dustPS=ps('dust',500,dustHolder,{c1:new BJ.Color4(0.55,0.5,0.4,0.22),c2:new BJ.Color4(0.46,0.42,0.34,0.16),cd:new BJ.Color4(0.5,0.45,0.38,0),s0:1.0,s1:3.2,l0:0.9,l1:2.0,d1:new BJ.Vector3(-0.7,0.4,-0.7),d2:new BJ.Vector3(0.7,1.3,0.7),p0:1.5,p1:5,grav:new BJ.Vector3(0,0.6,0)});
 dustPS.start();
 function dust(pos,n){dustHolder.position=new BJ.Vector3(pos.x,pos.y+0.5,-pos.z);dustPS.manualEmitCount=n;}
 
@@ -2267,7 +2282,7 @@ function tankUpdate(dt){
     const view=P.alive?(S.view||0):0;
     P.root.setEnabled(view===0);
     let cp3;
-    if(view===0){const base=P.pos.clone().add(new V(0,3.4,0));cp3=base.clone().addScaledVector(d,-24).add(new V(0,6.5,0));}
+    if(view===0){const base=P.pos.clone().add(new V(0,3.4,0));cp3=base.clone().addScaledVector(d,-14).add(new V(0,2.6,0));}
     else if(view===1){const hx2=Math.sin(cy),hz2=-Math.cos(cy);cp3=new V(P.pos.x-hx2*0.8,P.pos.y+3.7,P.pos.z-hz2*0.8);}
     else{cp3=new V(P.pos.x+Math.sin(cy)*1.2,P.pos.y+3.2,P.pos.z-Math.cos(cy)*1.2);}
     const gy=tmh(cp3.x,cp3.z)+(view===0?3:1.5);if(cp3.y<gy)cp3.y=gy;

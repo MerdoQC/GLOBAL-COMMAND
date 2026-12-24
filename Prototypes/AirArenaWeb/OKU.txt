@@ -123,3 +123,7 @@ TANK MODU GUNCELLEMESI
 GRAFIK + HUD GUNCELLEMESI
 - Tank modu: arazide ince doku ve kabartma, tank icin gercek golgeler (telefonda hafif ayar), tank cevresinde cimen tutamlari.
 - Hava modu: pusula halkali radar (N/E/S/W ucagin yonune gore doner, gorus kamasi, dusman yonu), dusman isim etiketleri, sol altta ucak silueti (hasar yuzdesi, renk degisir).
+
+GRAFIK 2
+- Tank artik saydam/puslu gorunmez (parlama katmani tanki dislar), kamera tanka daha yakin.
+- Arazi: ince detay dokusu, yumusatilmis agac/cali renkleri, MSAA (telefonda kapali), daha keskin goruntu, yapay ortam yansimasi.
