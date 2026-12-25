@@ -127,3 +127,9 @@ GRAFIK + HUD GUNCELLEMESI
 GRAFIK 2
 - Tank artik saydam/puslu gorunmez (parlama katmani tanki dislar), kamera tanka daha yakin.
 - Arazi: ince detay dokusu, yumusatilmis agac/cali renkleri, MSAA (telefonda kapali), daha keskin goruntu, yapay ortam yansimasi.
+
+PERFORMANS + UCUS MODELI
+- G tusu: grafik kalitesi Dusuk / Orta / Yuksek. Kare hizi dusunce oyun kaliteyi kendisi dusurur. Telefonda varsayilan Dusuk, bilgisayarda Orta.
+- Agaclar yalnizca kameraya yakin olanlar cizilir; yeni cam, genis yapraklı agac ve cali modelleri; parlama katmani agaclari ikinci kez cizmez.
+- Hava: ters ucusta W burnu dunyaya gore yukari, S asagi cevirir. STALL: hiz kritik hizin (temiz 80 m/s, takimli 58 m/s) altina inerse burun duser, kumanda zayiflar, uyari. Tirmanista ve agir manevrada surtunme hizi dusurur.
+- Ruzgar: yon ve siddet her gorevde rastgele, esinti dalgalanir. Ucagi surukler, burnunu ruzgara cevirir ve yatirir; Q/E (dümen) ve A/D ile duzeltmen gerekir. Sol altta ruzgar oku.
