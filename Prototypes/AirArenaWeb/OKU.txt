@@ -140,3 +140,10 @@ GRAFIK AYARLARI (Esc menusunde "GRAFIK AYARLARI" dugmesi, veya Alt+O)
 - On ayarlar: Dusuk / Orta / Yuksek (Alt+P ile doner). Kare hizi dusunce otomatik bir kademe iner.
 - Su yansimasi ve hacimli bulutlar agirdir; yalnizca Yuksek on ayarda varsayilan olarak acik.
 - Not: Havada G tusu silah degistirir; kalite kisayolu artik Alt+P.
+
+=== DENIZ SAVASI + AYARLAR SAYFASI ===
+- Yeni oyun turu: DENIZ SAVASI (menude 3. secenek). Aksam atmosferi, gizli hatli yeni nesil muhrip,
+  dusman firkateyn/muhripler (dalgalar), top (onleme isaretli), gemisavar fuze, CIWS, karsi tedbir (chaff), radar, pusula seridi.
+  Kontroller: W/S gaz kademesi, A/D dumen, fare nisan, sol tik top, F veya sag tik fuze, C karsi tedbir, X dur, V gorunum.
+- AYARLAR (menude sag ustte, oyunda Esc ile menu): KONTROLLER (hava/tank/deniz icin ayri, tuslar degistirilebilir), GRAFIK, SES (ac/kapa, seviye, kisayol Alt+M).
+- Test edilemeyenler: gercek ekran karti performansi, telefon, uzun sureli oyun dengesi.
