@@ -3189,7 +3189,7 @@ const GDEF=[
 ];
 const GFX={on:{},hk:{},q:MOBILE?0:2};
 const QL={tree:2600,treeAir:9000};
-const QNAMES=['TELEFON / ESKİ PC','DÜŞÜK','ORTA','YÜKSEK'];
+const QNAMES=['VERY LOW','DÜŞÜK','ORTA','YÜKSEK'];
 let QUAL=GFX.q;
 (function(){GDEF.forEach(d=>{GFX.on[d.id]=!!d.p[GFX.q];GFX.hk[d.id]=d.hk;});
   try{const sv=JSON.parse(localStorage.getItem('gcgfx')||'null');if(sv){if(sv.v===2){if(typeof sv.q==='number')GFX.q=sv.q;Object.assign(GFX.on,sv.on||{});}else if(typeof sv.q==='number'){GFX.q=Math.min(3,sv.q+1);GDEF.forEach(d=>{GFX.on[d.id]=!!d.p[GFX.q];});}Object.assign(GFX.hk,sv.hk||{});}}catch(e){}

@@ -149,5 +149,5 @@ GRAFIK AYARLARI (Esc menusunde "GRAFIK AYARLARI" dugmesi, veya Alt+O)
 - Test edilemeyenler: gercek ekran karti performansi, telefon, uzun sureli oyun dengesi.
 
 === TELEFON / ESKI PC KALITESI ===
-Ayarlar > Grafik > On ayar: TELEFON / ESKI PC (yeni, en dusuk). Golge, cim, agac, bloom, yansima, bulut, dalga kapali, goruntu cozunurlugu %60'a duser.
-Kalite sirasi: TELEFON/ESKI PC, DUSUK, ORTA, YUKSEK (Alt+P ile doner). Telefonda varsayilan en dusuk ayardir.
+Ayarlar > Grafik > On ayar: VERY LOW (yeni, en dusuk). Golge, cim, agac, bloom, yansima, bulut, dalga kapali, goruntu cozunurlugu %60'a duser.
+Kalite sirasi: VERY LOW, DUSUK, ORTA, YUKSEK (Alt+P ile doner). Telefonda varsayilan en dusuk ayardir.
