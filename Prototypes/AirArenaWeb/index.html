@@ -3173,28 +3173,29 @@ Promise.all([loadJet(),loadF15(),loadExtra(),loadMap()]).then(()=>{spawnShips();
 /* ---------- GRAFİK AYARLARI: açma/kapama + kısayol tuşları + ön ayarlar ---------- */
 const MOBILE=/Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
 const GDEF=[
- {id:'shadow',n:'Gölgeler',d:'Tank modunda gerçek gölgeler',hk:'Alt+Digit1',p:[0,1,1]},
- {id:'grass',n:'Çim',d:'Tank çevresinde çim tutamları',hk:'Alt+Digit2',p:[0,1,1]},
- {id:'trees',n:'Ağaç ve çalılar',d:'Ormanlar ve çalılar',hk:'Alt+Digit3',p:[1,1,1]},
- {id:'bloom',n:'Parlama (bloom)',d:'Parlak yerlerin çevresine ışıltı',hk:'Alt+Digit4',p:[0,1,1]},
- {id:'glow',n:'Ateş ve motor parlaması',d:'Art yakıcı, patlama ve ateş ışıması',hk:'Alt+Digit5',p:[0,1,1]},
- {id:'msaa',n:'Kenar yumuşatma (MSAA)',d:'Tırtıklı kenarları düzeltir, ağırdır',hk:'Alt+Digit6',p:[0,0,1]},
- {id:'env',n:'Çevre yansıması',d:'Uçak ve tank gövdelerinde gökyüzü yansıması',hk:'Alt+Digit7',p:[0,1,1]},
- {id:'detail',n:'Arazi detayı',d:'Zeminde ince doku ve kabartma',hk:'Alt+Digit8',p:[0,0,1]},
- {id:'waves',n:'Dalgalı deniz',d:'Normal haritası dalgaları (kapalıysa düz deniz)',hk:'Alt+Digit9',p:[1,1,1]},
- {id:'planar',n:'Su yansıması',d:'Gemi, uçak ve kıyı suya yansır (ağır)',hk:'Alt+Digit0',p:[0,0,1]},
- {id:'vcloud',n:'Hacimli bulutlar',d:'Gökyüzünde 3B bulut katmanı (ağır)',hk:'Alt+KeyJ',p:[0,0,1]},
- {id:'clouds',n:'Bulut kümeleri',d:'Sprite bulutlar',hk:'Alt+KeyK',p:[1,1,1]},
- {id:'fx',n:'Film efektleri',d:'Tane, renk kayması, keskinleştirme',hk:'Alt+KeyL',p:[0,0,1]}
+ {id:'shadow',n:'Gölgeler',d:'Tank modunda gerçek gölgeler',hk:'Alt+Digit1',p:[0,0,1,1]},
+ {id:'grass',n:'Çim',d:'Tank çevresinde çim tutamları',hk:'Alt+Digit2',p:[0,0,1,1]},
+ {id:'trees',n:'Ağaç ve çalılar',d:'Ormanlar ve çalılar',hk:'Alt+Digit3',p:[0,1,1,1]},
+ {id:'bloom',n:'Parlama (bloom)',d:'Parlak yerlerin çevresine ışıltı',hk:'Alt+Digit4',p:[0,0,1,1]},
+ {id:'glow',n:'Ateş ve motor parlaması',d:'Art yakıcı, patlama ve ateş ışıması',hk:'Alt+Digit5',p:[0,0,1,1]},
+ {id:'msaa',n:'Kenar yumuşatma (MSAA)',d:'Tırtıklı kenarları düzeltir, ağırdır',hk:'Alt+Digit6',p:[0,0,0,1]},
+ {id:'env',n:'Çevre yansıması',d:'Uçak ve tank gövdelerinde gökyüzü yansıması',hk:'Alt+Digit7',p:[0,0,1,1]},
+ {id:'detail',n:'Arazi detayı',d:'Zeminde ince doku ve kabartma',hk:'Alt+Digit8',p:[0,0,0,1]},
+ {id:'waves',n:'Dalgalı deniz',d:'Normal haritası dalgaları (kapalıysa düz deniz)',hk:'Alt+Digit9',p:[0,1,1,1]},
+ {id:'planar',n:'Su yansıması',d:'Gemi, uçak ve kıyı suya yansır (ağır)',hk:'Alt+Digit0',p:[0,0,0,1]},
+ {id:'vcloud',n:'Hacimli bulutlar',d:'Gökyüzünde 3B bulut katmanı (ağır)',hk:'Alt+KeyJ',p:[0,0,0,1]},
+ {id:'clouds',n:'Bulut kümeleri',d:'Sprite bulutlar',hk:'Alt+KeyK',p:[0,1,1,1]},
+ {id:'fx',n:'Film efektleri',d:'Tane, renk kayması, keskinleştirme',hk:'Alt+KeyL',p:[0,0,0,1]}
 ];
-const GFX={on:{},hk:{},q:MOBILE?0:1};
+const GFX={on:{},hk:{},q:MOBILE?0:2};
 const QL={tree:2600,treeAir:9000};
+const QNAMES=['TELEFON / ESKİ PC','DÜŞÜK','ORTA','YÜKSEK'];
 let QUAL=GFX.q;
 (function(){GDEF.forEach(d=>{GFX.on[d.id]=!!d.p[GFX.q];GFX.hk[d.id]=d.hk;});
-  try{const sv=JSON.parse(localStorage.getItem('gcgfx')||'null');if(sv){if(typeof sv.q==='number')GFX.q=sv.q;Object.assign(GFX.on,sv.on||{});Object.assign(GFX.hk,sv.hk||{});}}catch(e){}
+  try{const sv=JSON.parse(localStorage.getItem('gcgfx')||'null');if(sv){if(sv.v===2){if(typeof sv.q==='number')GFX.q=sv.q;Object.assign(GFX.on,sv.on||{});}else if(typeof sv.q==='number'){GFX.q=Math.min(3,sv.q+1);GDEF.forEach(d=>{GFX.on[d.id]=!!d.p[GFX.q];});}Object.assign(GFX.hk,sv.hk||{});}}catch(e){}
   QUAL=GFX.q;})();
 GFX.hk._open=GFX.hk._open||'Alt+KeyO';GFX.hk._cyc=GFX.hk._cyc||'Alt+KeyP';
-function gsave(){try{localStorage.setItem('gcgfx',JSON.stringify({q:GFX.q,on:GFX.on,hk:GFX.hk}));}catch(e){}}
+function gsave(){try{localStorage.setItem('gcgfx',JSON.stringify({v:2,q:GFX.q,on:GFX.on,hk:GFX.hk}));}catch(e){}}
 let MIR=null,mirT=0;
 function ensureMirror(){
   if(MIR)return MIR;
@@ -3256,8 +3257,8 @@ function applyGfx(){
   scene.environmentIntensity=o.env?0.9:0;
   try{if(T_MESH&&T_MESH.material){const mt=T_MESH.material;if(mt.detailMap)mt.detailMap.isEnabled=!!o.detail;if(!mt._gcBump)mt._gcBump=mt.bumpTexture;mt.bumpTexture=o.detail?mt._gcBump:null;}}catch(e){}
   sunLight.shadowEnabled=!!o.shadow;S.qShadow=!!o.shadow;
-  S.qGrass=o.grass?(GFX.q>=2?2:1):0;if(GR)GR.cx=1e9;if(!o.grass)grassOff();
-  QL.tree=[1100,1900,2600][GFX.q];QL.treeAir=[3500,6500,9000][GFX.q];
+  S.qGrass=o.grass?(GFX.q>=3?2:1):0;try{engine.setHardwareScalingLevel(Math.max(scl,GFX.q===0?1.6:1));}catch(e){}if(GR)GR.cx=1e9;if(!o.grass)grassOff();
+  QL.tree=[600,1100,1900,2600][GFX.q];QL.treeAir=[2200,3500,6500,9000][GFX.q];
   if(window.__treeMeshes)window.__treeMeshes.forEach(m=>m.setEnabled(!!o.trees));
   window.__seaMat.setFloat('waveK',o.waves?1:0);
   window.__mirOn=!!o.planar;window.__seaMat.setFloat('useMir',o.planar?2:0);
@@ -3268,7 +3269,7 @@ function applyGfx(){
 }
 function setQuality(q,auto){
   GFX.q=QUAL=q;GDEF.forEach(d=>{GFX.on[d.id]=!!d.p[q];});gsave();applyGfx();renderGS();
-  if(S.started)say('Grafik kalitesi: '+['DÜŞÜK','ORTA','YÜKSEK'][q]+(auto?' (kare hızı düştüğü için otomatik)':''),3);
+  if(S.started)say('Grafik kalitesi: '+QNAMES[q]+(auto?' (kare hızı düştüğü için otomatik)':''),3);
 }
 function gtoggle(id){GFX.on[id]=!GFX.on[id];gsave();applyGfx();renderGS();const d=GDEF.find(x=>x.id===id);if(S.started)say(d.n+': '+(GFX.on[id]?'AÇIK':'KAPALI'),2);beep(GFX.on[id]?700:420,0.06,'square',0.05);}
 /* =================== AYARLAR SAYFASI (kontroller · grafik · ses) =================== */
@@ -3308,7 +3309,7 @@ const hkName=h=>h?h.replace(/Digit/g,'').replace(/Key/g,'').replace(/Minus/,'-')
 const comboOf=e=>(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+e.code;
 function gfxHTML(){
   const row=d=>`<div class="gr"><div class="gt"><b>${d.n}</b><small>${d.d}</small></div><button class="sw ${GFX.on[d.id]?'on':''}" data-t="${d.id}"><i></i></button><button class="hk ${CAP===d.id?'cap':''}" data-k="${d.id}">${CAP===d.id?'tuşa bas…':hkName(GFX.hk[d.id])}</button></div>`;
-  return `<div class="gpre"><span>Ön ayar:</span>${['DÜŞÜK','ORTA','YÜKSEK'].map((n,i)=>`<button class="pb ${GFX.q===i?'sel':''}" data-q="${i}">${n}</button>`).join('')}<small>Kare hızı düşerse oyun otomatik bir kademe düşürür.</small></div>
+  return `<div class="gpre"><span>Ön ayar:</span>${QNAMES.map((n,i)=>`<button class="pb ${GFX.q===i?'sel':''}" data-q="${i}">${n}</button>`).join('')}<small>Kare hızı düşerse oyun otomatik bir kademe düşürür.</small></div>
   <div class="gl">${GDEF.map(row).join('')}</div>
   <p class="gn">Kısayol: kutuya tıkla, sonra istediğin tuş veya kombinasyona bas (ör. Alt + 1). Silmek için Backspace, vazgeçmek için Esc. Ayarlar sayfası: <b>${hkName(GFX.hk._open)}</b> · Kalite döngüsü: <b>${hkName(GFX.hk._cyc)}</b></p>`;
 }
@@ -3390,7 +3391,7 @@ addEventListener('keydown',e=>{
     renderST();return;}
   const c=comboOf(e);
   if(c===GFX.hk._open){e.preventDefault();e.stopImmediatePropagation();toggleGS();return;}
-  if(c===GFX.hk._cyc){e.preventDefault();e.stopImmediatePropagation();setQuality((GFX.q+1)%3,false);return;}
+  if(c===GFX.hk._cyc){e.preventDefault();e.stopImmediatePropagation();setQuality((GFX.q+1)%4,false);return;}
   for(const d of GDEF){if(GFX.hk[d.id]&&GFX.hk[d.id]===c){e.preventDefault();e.stopImmediatePropagation();gtoggle(d.id);return;}}
 },true);
 updKeyHelp();
@@ -3413,7 +3414,7 @@ engine.runRenderLoop(()=>{
   if(S.started)drawHud();else hx.clearRect(0,0,hud.width,hud.height);
   /* kare hızı düşerse çözünürlüğü kıs */
   const fps=engine.getFps();if(fps<26)slow+=dt;else slow=Math.max(0,slow-dt);
-  if(slow>2.5&&!window.__noAuto){if(GFX.q>0)setQuality(GFX.q-1,true);else if(scl<2){scl+=0.25;engine.setHardwareScalingLevel(scl);}slow=0;}
+  if(slow>2.5&&!window.__noAuto){if(GFX.q>0)setQuality(GFX.q-1,true);else if(scl<2){scl=Math.max(scl,1.6)+0.2;engine.setHardwareScalingLevel(scl);}slow=0;}
 });
 window.__game={MODELS,scene,stepPlayer,MODES,MD,warRespawn,warStep,GCgame:()=>window.GCgame,sunDir,ccSelect,ccConfirm,showCC,openSetup,ENTM,ccFiltered,DIFFS,DF,openMenu,go,ships,BASE,WAR,flak,findSea,hRaw,get CAR(){return CAR;},MODELS,trk,fromTrack,toDeck,fromDeck,carrierCheck,S,update,startRun,begin,spawnJet,terrainH,scene,engine,camera,fwd,V,damage,breakup,boomAt,crash,PLANES,F15};
 })();
