@@ -133,3 +133,10 @@ PERFORMANS + UCUS MODELI
 - Agaclar yalnizca kameraya yakin olanlar cizilir; yeni cam, genis yapraklı agac ve cali modelleri; parlama katmani agaclari ikinci kez cizmez.
 - Hava: ters ucusta W burnu dunyaya gore yukari, S asagi cevirir. STALL: hiz kritik hizin (temiz 80 m/s, takimli 58 m/s) altina inerse burun duser, kumanda zayiflar, uyari. Tirmanista ve agir manevrada surtunme hizi dusurur.
 - Ruzgar: yon ve siddet her gorevde rastgele, esinti dalgalanir. Ucagi surukler, burnunu ruzgara cevirir ve yatirir; Q/E (dümen) ve A/D ile duzeltmen gerekir. Sol altta ruzgar oku.
+
+GRAFIK AYARLARI (Esc menusunde "GRAFIK AYARLARI" dugmesi, veya Alt+O)
+- Her ozellik icin ac/kapa anahtari ve kisayol tusu: Golgeler, Cim, Agac ve calilar, Bloom, Ates parlamasi, MSAA, Cevre yansimasi, Arazi detayi, Dalgali deniz, Su yansimasi, Hacimli bulutlar, Bulut kumeleri, Film efektleri.
+- Kisayol kutusuna tikla, istedigin tus/kombinasyona bas (varsayilan Alt+1 ... Alt+0, Alt+J/K/L). Backspace siler, Esc vazgecer.
+- On ayarlar: Dusuk / Orta / Yuksek (Alt+P ile doner). Kare hizi dusunce otomatik bir kademe iner.
+- Su yansimasi ve hacimli bulutlar agirdir; yalnizca Yuksek on ayarda varsayilan olarak acik.
+- Not: Havada G tusu silah degistirir; kalite kisayolu artik Alt+P.
